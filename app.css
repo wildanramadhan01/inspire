@@ -1,0 +1,43 @@
+/* sidebar: desktop collapse = icons only (kit-rail, 56px); below 1024px it is a drawer.
+   Smooth: the width animates and text fades out instead of disappearing, so nothing reflows — icons, group gaps and the
+   search box keep their place in both states (overrides the kit's display:none rail rules). */
+#side,#side nav{overflow-x:hidden}
+#side{transition:width .2s ease,transform .2s ease}
+main{transition:padding-left .2s ease}
+@media (min-width:1024px){
+  html.nav-collapsed #side{width:56px}
+  html.nav-collapsed main{padding-left:56px}
+}
+#side [data-label],#side [data-glabel],#side [data-hide-rail],#sideQ{transition:opacity .15s ease;white-space:nowrap}
+#side.kit-rail [data-label],#side.kit-rail [data-glabel],#side.kit-rail [data-hide-rail]{display:block!important;opacity:0;pointer-events:none}
+/* collapsed: a group name becomes a short line in the same row (text hidden, the row keeps its height) */
+#side [data-glabel]{position:relative;transition:color .15s ease}
+#side [data-glabel]::after{content:'';position:absolute;left:.5rem;width:1.125rem;top:calc(50% + 3px);height:1px;background:rgb(var(--line2));opacity:0;transition:opacity .15s ease}
+#side.kit-rail [data-glabel]{opacity:1;color:transparent}
+#side.kit-rail [data-glabel]::after{opacity:1}
+#side.kit-rail #sideQ{opacity:0;pointer-events:none}
+#side.kit-rail #sideSearch{cursor:pointer}
+#side.kit-rail nav a,#side.kit-rail [data-parent]{justify-content:flex-start;padding-left:.625rem;padding-right:.625rem}
+#side.kit-rail [data-g]+[data-g]{margin-top:0;padding-top:0;border-top:0}
+/* RKS/RK page text (rks-step.js): Tailwind preflight resets headings and lists, so the document look is set here */
+.doc-page h1{font-size:16px;font-weight:700;margin-top:.75rem}
+.doc-page h2{text-align:center;font-size:13px;font-weight:700}
+.doc-page h3{margin-top:.75rem;font-weight:700}
+.doc-page p{margin-top:.25rem}
+.doc-page hr{margin:.75rem 0;border-color:rgb(0 0 0 / .3)}
+.doc-page ul{list-style:disc;padding-left:1.25rem}
+.doc-page ol{list-style:decimal;padding-left:1.25rem}
+.doc-page blockquote{padding-left:1.25rem;font-style:italic;border-left:2px solid rgb(0 0 0 / .2)}
+/* tables with a custom Action column (Team Proyek, Periode PPL): it stays on the right like the kit's */
+table[data-role-table] tr>:last-child,#ppTable tr>:last-child{position:sticky;right:0;z-index:1;background:rgb(var(--card));box-shadow:inset 1px 0 rgb(var(--line)),-6px 0 8px -6px rgb(0 0 0/.18)}
+table[data-role-table] thead tr>:last-child,#ppTable thead tr>:last-child{background:rgb(var(--raise))}
+table[data-role-table] tbody tr:hover{background:transparent} /* rows have no click action, so no hover highlight */
+.dark table[data-role-table] tr>:last-child,.dark #ppTable tr>:last-child{box-shadow:inset 1px 0 rgb(var(--line)),-6px 0 8px -6px rgb(0 0 0/.6)}
+table[data-role-table] tbody tr:only-child>td[colspan],#ppTable tbody tr:only-child>td[colspan]{position:static;box-shadow:none} /* the empty-state row spans all columns */
+#ppTable tbody tr:hover>:last-child{background:rgb(var(--hover))}
+#ppTable tr>:last-child{width:1%;padding-left:.625rem;padding-right:.25rem} /* Action: just fits the toggle and ⋯ */
+/* collapsed: the logo folds to nothing and the expand button sits in the middle of the strip, above the search button */
+#sideHead{transition:padding .2s ease}
+#sideHead>a{max-width:160px;transition:max-width .2s ease,opacity .15s ease}
+#side.kit-rail #sideHead{padding-left:0;padding-right:0;gap:0;justify-content:center}
+#side.kit-rail #sideHead>a{max-width:0}

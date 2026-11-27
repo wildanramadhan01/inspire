@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Date Picker · ONE FIS Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>(function(){try{var p=localStorage.getItem('theme')||'system';var d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var h=document.documentElement;if(d)h.classList.add('dark');h.style.colorScheme=d?'dark':'light';}catch(e){}})();</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="kit.css">
+<!-- Play CDN for these docs only. For production, build with the Tailwind CLI and tailwind.config.js (see README.md) -->
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="tailwind.config.js"></script>
+</head>
+<body class="bg-bg text-fg antialiased min-h-screen" data-title="Date Picker" data-desc="Input tanggal dd/mm/yyyy dengan mekanisme ONE FIS: diketik per bagian seperti input tanggal bawaan atau dipilih dari kalender (pindah bulan, pilih bulan, pilih tahun). Dibuat dengan kitDateField() dan kitDateRange().">
+<!-- sidebar, header and "Lihat kode" are added by shell.js -->
+<div id="page">
+<section class="mb-8" aria-label="Jenis">
+  <h2 class="text-[15px] font-semibold">Jenis</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Semua varian komponen ini. Buka "Lihat kode" untuk menyalin markup-nya.</p>
+  <div class="grid gap-3 sm:grid-cols-2">
+  <div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Tanggal di form</p>
+    <p class="mt-0.5 text-[12px] text-mute">Cara mengetik: fokus menyorot bagian hari; angka mengisi hari → bulan → tahun (hari 4–9 dan bulan 2–9 langsung lanjut); Backspace menghapus bagian, ← → atau / pindah bagian, klik memilih bagian, tempel teks tanggal juga bisa, Alt + ↓ membuka kalender. Tanpa nilai awal; x mengosongkan isi.</p>
+    <div data-demo data-js="js25" class="mt-3 max-w-[340px]">
+      <label class="block mb-1.5 text-[12.5px] text-fg" for="dpForm-in">Tanggal Kirim<span class="text-red-500" aria-hidden="true"> *</span></label>
+      <div id="dpForm"></div>
+    </div>
+  </div>
+<script type="text/kit" id="js25">
+const f = kitDateField(document.getElementById('dpForm'), { label: 'Tanggal Kirim', form: true, onChange: v => {} });
+f.input.id = 'dpForm-in';
+</script>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Default hari ini</p>
+    <p class="mt-0.5 text-[12px] text-mute">x muncul jika tanggal diubah dan mengembalikannya ke hari ini.</p>
+    <div data-demo data-js="js26" class="mt-3 flex flex-wrap items-center gap-2">
+      <div id="dpToday"></div>
+    </div>
+  </div>
+<script type="text/kit" id="js26">
+kitDateField(document.getElementById('dpToday'), { label: 'Tanggal', value: kitIso() });
+</script>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Rentang tanggal (Mulai – Sampai)</p>
+    <p class="mt-0.5 text-[12px] text-mute">Standar toolbar tabel. Default hari ini – hari ini, maksimal 31 hari.</p>
+    <div data-demo data-js="js27" class="mt-3 w-full">
+      <div id="dpRange"></div>
+    </div>
+  </div>
+<script type="text/kit" id="js27">
+kitDateRange(document.getElementById('dpRange'), { onChange: v => {} });
+</script>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Error</p>
+    <p class="mt-0.5 text-[12px] text-mute">Pesan error sama dengan ONE FIS: "Tanggal tidak valid. Gunakan format dd/mm/yyyy.", "Isi tanggal mulai dan sampai.", "Tanggal sampai tidak boleh sebelum tanggal mulai.", dan "Rentang maksimal 31 hari." Kedua field ditandai merah.</p>
+    <div data-demo data-js="js28" class="mt-3 w-full">
+      <div id="dpErr"></div>
+    </div>
+  </div>
+<script type="text/kit" id="js28">
+kitDateRange(document.getElementById('dpErr'), { start: kitIso(0), end: kitIso(-3), def: [kitIso(), kitIso()] });
+</script>
+  </div>
+</section>
+
+<section class="mb-8" aria-label="Contoh implementasi">
+  <h2 class="text-[15px] font-semibold">Contoh implementasi</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Komponen dipakai bersama komponen lain seperti di halaman aplikasi.</p>
+  <div class="grid gap-3 ">
+  <div class="min-w-0">
+    <p class="text-[13px] font-medium">Laporan per periode</p><p class="mt-0.5 mb-3 text-[12.5px] text-mute">Rentang tanggal mengubah ringkasan langsung. Saat rentang salah, ringkasan dikosongkan.</p>
+    <div data-demo data-js="js29" class="rounded-lg border border-line bg-bg/60 p-3 sm:p-4 ">
+      <div class="max-w-[560px] space-y-3">
+        <div>
+          <span class="block mb-1.5 text-[12.5px] text-fg">Periode Laporan</span>
+          <div id="exDpRange"></div>
+        </div>
+        <div class="rounded-lg border border-line bg-card px-3.5 py-3">
+          <p class="text-[12.5px] text-mute">Total pengiriman <span id="exDpPeriod"></span></p>
+          <p id="exDpTotal" class="mt-1.5 text-[22px] leading-none tabular-nums"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+<script type="text/kit" id="js29">
+const perHari = d => 900 + (Number(d.replaceAll('-', '')) % 97) * 7; // shortcut: dummy shipments per day
+kitDateRange(document.getElementById('exDpRange'), {
+  start: kitIso(-6), end: kitIso(0), maxDays: 31,
+  onChange: ({ start, end, error }) => {
+    document.getElementById('exDpPeriod').textContent = error ? '' : kitPeriod(start, end);
+    if (error) { document.getElementById('exDpTotal').textContent = '–'; return; }
+    let n = 0;
+    for (let d = new Date(start + 'T00:00'); kitIsoOf(d) <= end; d.setDate(d.getDate() + 1)) n += perHari(kitIsoOf(d));
+    document.getElementById('exDpTotal').textContent = `${kitFmt(n)} shipment`;
+  },
+});
+</script>
+  </div>
+</section>
+</div>
+<script src="kit.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

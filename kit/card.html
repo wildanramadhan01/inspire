@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Card · ONE FIS Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>(function(){try{var p=localStorage.getItem('theme')||'system';var d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var h=document.documentElement;if(d)h.classList.add('dark');h.style.colorScheme=d?'dark':'light';}catch(e){}})();</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="kit.css">
+<!-- Play CDN for these docs only. For production, build with the Tailwind CLI and tailwind.config.js (see README.md) -->
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="tailwind.config.js"></script>
+</head>
+<body class="bg-bg text-fg antialiased min-h-screen" data-title="Card" data-desc="Wadah konten. Card halaman rounded-lg, card di dalam card rounded-lg.">
+<!-- sidebar, header and "Lihat kode" are added by shell.js -->
+<div id="page">
+<section class="mb-8" aria-label="Jenis">
+  <h2 class="text-[15px] font-semibold">Jenis</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Semua varian komponen ini. Buka "Lihat kode" untuk menyalin markup-nya.</p>
+  <div class="grid gap-3 sm:grid-cols-2">
+  <div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Card dasar</p>
+    <div data-demo class="mt-3 ">
+      <div class="w-full rounded-lg border border-line bg-card p-4">
+        <p class="text-[14px] font-medium">Judul card</p>
+        <p class="mt-1 text-soft">Isi card berupa teks, daftar, atau komponen lain.</p>
+      </div>
+    </div>
+  </div>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Card dengan header</p>
+    <div data-demo class="mt-3 ">
+      <div class="w-full rounded-lg border border-line bg-card">
+        <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-line">
+          <p class="text-[14px] font-medium">Aktivitas</p>
+          <button type="button" class="h-6 px-2.5 rounded-lg text-soft hover:bg-fg/10">Lihat semua</button>
+        </div>
+        <p class="px-4 py-3 text-soft">Header berisi judul dan aksi ringan.</p>
+      </div>
+    </div>
+  </div>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">KPI naik</p>
+    <p class="mt-0.5 text-[12px] text-mute">Angka 22px, perubahan hijau.</p>
+    <div data-demo class="mt-3 w-full max-w-[280px]">
+      <div class="rounded-lg border border-line bg-card p-3.5">
+        <p class="text-[12.5px] text-mute">Total Pengiriman</p>
+        <p class="mt-1 text-[22px] font-medium tabular-nums">1.234</p>
+        <p class="text-[12px] text-emerald-600 dark:text-emerald-400">+12% dari minggu lalu</p>
+      </div>
+    </div>
+  </div>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">KPI turun</p>
+    <p class="mt-0.5 text-[12px] text-mute">Perubahan yang buruk berwarna merah.</p>
+    <div data-demo class="mt-3 w-full max-w-[280px]">
+      <div class="rounded-lg border border-line bg-card p-3.5">
+        <p class="text-[12.5px] text-mute">Pengiriman Terlambat</p>
+        <p class="mt-1 text-[22px] font-medium tabular-nums">24</p>
+        <p class="text-[12px] text-red-600 dark:text-red-400">+3 dari kemarin</p>
+      </div>
+    </div>
+  </div>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Section card</p>
+    <p class="mt-0.5 text-[12px] text-mute">Pembungkus tabel dan daftar di halaman.</p>
+    <div data-demo class="mt-3 ">
+      <section class="w-full rounded-lg border border-line bg-card/60 p-1.5 sm:p-2">
+        <p class="px-2.5 pt-1.5 pb-2 text-[14px] font-medium">Judul section</p>
+        <div class="rounded-lg border border-line bg-card p-3 text-soft">Konten utama (misalnya tabel) ada di card dalam.</div>
+      </section>
+    </div>
+  </div>
+  </div>
+</section>
+
+<section class="mb-8" aria-label="Contoh implementasi">
+  <h2 class="text-[15px] font-semibold">Contoh implementasi</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Komponen dipakai bersama komponen lain seperti di halaman aplikasi.</p>
+  <div class="grid gap-3 ">
+  <div class="min-w-0">
+    <p class="text-[13px] font-medium">Ringkasan dashboard</p><div class="mb-3"></div>
+    <div data-demo class="rounded-lg border border-line bg-bg/60 p-3 sm:p-4 ">
+      <div class="grid gap-3 sm:grid-cols-3">
+        <div class="rounded-lg border border-line bg-card p-3.5">
+          <p class="text-[12.5px] text-mute">Total Pengiriman</p>
+          <p class="mt-1 text-[22px] font-medium tabular-nums">1.234</p>
+          <p class="text-[12px] text-emerald-600 dark:text-emerald-400">+12% dari minggu lalu</p>
+        </div>
+        <div class="rounded-lg border border-line bg-card p-3.5">
+          <p class="text-[12.5px] text-mute">Terlambat</p>
+          <p class="mt-1 text-[22px] font-medium tabular-nums">24</p>
+          <p class="text-[12px] text-red-600 dark:text-red-400">+3 dari kemarin</p>
+        </div>
+        <div class="rounded-lg border border-line bg-card p-3.5">
+          <p class="text-[12.5px] text-mute">Selesai</p>
+          <p class="mt-1 text-[22px] font-medium tabular-nums">1.180</p>
+          <p class="text-[12px] text-mute">95,6% dari total</p>
+        </div>
+      </div>
+      <div class="mt-3 rounded-lg border border-line bg-card">
+        <div class="flex items-center justify-between gap-3 px-4 py-2.5 border-b border-line">
+          <p class="text-[14px] font-medium">Aktivitas terbaru</p>
+          <button type="button" class="h-6 px-2.5 rounded-lg text-soft hover:bg-fg/10">Lihat semua</button>
+        </div>
+        <ul class="divide-y divide-line">
+          <li class="flex items-center justify-between gap-3 px-4 py-2.5"><span>MT L 9012 UA gate out dari TBBM Surabaya</span><span class="shrink-0 text-[12px] text-mute">14:05</span></li>
+          <li class="flex items-center justify-between gap-3 px-4 py-2.5"><span>Dispatching SHP-2611-0013 disetujui</span><span class="shrink-0 text-[12px] text-mute">13:40</span></li>
+          <li class="flex items-center justify-between gap-3 px-4 py-2.5"><span>AMT Budi Santoso check in</span><span class="shrink-0 text-[12px] text-mute">06:02</span></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+</div>
+<script src="kit.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

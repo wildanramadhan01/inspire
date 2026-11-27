@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Section Dashboard · ONE FIS Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>(function(){try{var p=localStorage.getItem('theme')||'system';var d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var h=document.documentElement;if(d)h.classList.add('dark');h.style.colorScheme=d?'dark':'light';}catch(e){}})();</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="kit.css">
+<!-- Play CDN for these docs only. For production, build with the Tailwind CLI and tailwind.config.js (see README.md) -->
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="tailwind.config.js"></script>
+</head>
+<body class="bg-bg text-fg antialiased min-h-screen" data-title="Section Dashboard" data-desc="Blok informasi untuk halaman dashboard: Analytics Overview, Shipment Summary, Order Preparation, dan lainnya. Dibangun dari section card, tile statistik, timeline, dan progress bar (kitTile, kitTimeline, kitBar).">
+<!-- sidebar, header and "Lihat kode" are added by shell.js -->
+<div id="page">
+<section class="mb-8" aria-label="Jenis">
+  <h2 class="text-[15px] font-semibold">Jenis</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Semua varian komponen ini. Buka "Lihat kode" untuk menyalin markup-nya.</p>
+  <div class="grid gap-3 sm:grid-cols-2">
+  <div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Header section</p>
+    <p class="mt-0.5 text-[12px] text-mute">Judul 14px di kiri, keterangan cakupan data di kanan.</p>
+    <div data-demo class="mt-3 ">
+      <div class="w-full rounded-lg border border-line bg-card/60 p-1.5 sm:p-2"><div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2.5 pt-1.5 pb-2">
+        <h3 id="svH" class="text-[14px] font-medium">Shipment Summary</h3>
+        <span class="text-[12.5px] text-mute">Hari ini · Persentase dari Total</span>
+      </div><div class="rounded-lg border border-line bg-card p-3 text-mute">Isi section</div></div>
+    </div>
+  </div>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Tile statistik</p>
+    <p class="mt-0.5 text-[12px] text-mute">Tile Total berlatar lebih gelap; tile lain boleh punya titik warna status.</p>
+    <div data-demo data-js="js69" class="mt-3 ">
+      <div id="svTile" class="w-full grid grid-cols-2 gap-1.5 sm:gap-2"></div>
+    </div>
+  </div>
+<script type="text/kit" id="js69">
+document.getElementById('svTile').innerHTML =
+  kitTile({ label: 'Total', value: 5370, unit: 'unit', sub: '87.220 KL', total: true }) +
+  kitTile({ label: 'Active', value: 4726, unit: 'unit', sub: '76.754 KL', dot: 'bg-emerald-500' });
+</script>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Tile dengan progress</p>
+    <p class="mt-0.5 text-[12px] text-mute">Nilai yang sudah tercapai dari target, dengan bar dan persentase.</p>
+    <div data-demo data-js="js70" class="mt-3 ">
+      <div id="svProg" class="w-full"></div>
+    </div>
+  </div>
+<script type="text/kit" id="js70">
+document.getElementById('svProg').innerHTML = `<div class="rounded-lg border border-line bg-card px-3.5 pt-3 pb-3">
+  <div class="flex items-baseline justify-between gap-2 text-[12.5px]"><span class="font-medium text-soft truncate">Pertalite</span><span class="text-mute tabular-nums">A040900076</span></div>
+  <div class="mt-2.5 text-[22px] leading-none tracking-tight tabular-nums">${kitFmt(184000)} <span class="text-[12.5px] tracking-normal text-mute">/ ${kitFmt(240000)} L</span></div>
+  ${kitBar(184000, 240000)}
+</div>`;
+</script>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Tile Active / Inactive</p>
+    <p class="mt-0.5 text-[12px] text-mute">Satu tile berisi dua angka dengan titik status.</p>
+    <div data-demo data-js="js71" class="mt-3 ">
+      <div id="svAmt" class="w-full"></div>
+    </div>
+  </div>
+<script type="text/kit" id="js71">
+document.getElementById('svAmt').innerHTML = `<div class="rounded-lg border border-line bg-card px-3.5 pt-3 pb-3">
+  <div class="text-[12.5px] text-mute">AMT 1</div>
+  <dl class="mt-2.5 space-y-1.5">
+    <div class="flex items-baseline justify-between gap-2"><dt class="flex items-center gap-1.5 text-[12.5px] text-dim"><span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>Active</dt><dd class="text-[17px] leading-none tabular-nums">${kitFmt(2104)}</dd></div>
+    <div class="flex items-baseline justify-between gap-2"><dt class="flex items-center gap-1.5 text-[12.5px] text-dim"><span class="w-1.5 h-1.5 rounded-full bg-zinc-400"></span>Inactive</dt><dd class="text-[17px] leading-none tabular-nums">${kitFmt(312)}</dd></div>
+  </dl>
+</div>`;
+</script>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Timeline tahapan</p>
+    <p class="mt-0.5 text-[12px] text-mute">Tahapan berurutan dengan panah di antaranya (mulai lebar sm) dan bar persentase.</p>
+    <div data-demo data-js="js72" class="mt-3 ">
+      <ol id="svTl" aria-label="Tahapan" class="w-full grid grid-cols-2 sm:grid-cols-4 gap-px rounded-lg border border-line bg-line overflow-hidden"></ol>
+    </div>
+  </div>
+<script type="text/kit" id="js72">
+kitTimeline(document.getElementById('svTl'), [['Planned', 42], ['Gate In', 27], ['Gate Out', 81], ['Delivered', 150]], 300, { bp: 'sm' });
+</script>
+  </div>
+</section>
+
+<section class="mb-8" aria-label="Contoh implementasi">
+  <h2 class="text-[15px] font-semibold">Contoh implementasi</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Komponen dipakai bersama komponen lain seperti di halaman aplikasi.</p>
+  <div class="grid gap-3 ">
+  <div class="min-w-0">
+    <p class="text-[13px] font-medium">Analytics Overview</p><p class="mt-0.5 mb-3 text-[12.5px] text-mute">Jumlah armada dan pekerja per status. Ikon info membuka tooltip penjelasan.</p>
+    <div data-demo data-js="js73" class="rounded-lg border border-line bg-bg/60 p-3 sm:p-4 ">
+            <section class="rounded-lg border border-line bg-card/60 p-1.5 sm:p-2" aria-labelledby="exAoH">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2.5 pt-1.5 pb-2">
+        <h3 id="exAoH" class="text-[14px] font-medium">Analytics Overview</h3>
+        <span class="text-[12.5px] text-mute">Seluruh region</span>
+      </div>
+              <div class="grid gap-1.5 sm:gap-2">
+                <div class="min-w-0 rounded-lg border border-line p-1.5 sm:p-2" role="group" aria-labelledby="exAoMtH">
+        <div class="flex items-center justify-between gap-3 px-1.5 pt-0.5 pb-2">
+          <h4 id="exAoMtH" class="flex items-center gap-1 text-[13px] font-medium text-soft">MT Terdaftar<span class="relative group inline-flex"><button type="button" class="grid place-items-center w-5 h-5 rounded text-mute hover:text-fg" aria-label="Informasi" aria-describedby="exAoTip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></button><span id="exAoTip" role="tooltip" class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity absolute left-0 top-full mt-1.5 z-20 w-52 sm:w-64 kit-tip rounded-lg bg-zinc-900 p-3 text-[12.5px] font-normal leading-5 text-white/85 shadow-lg">Cadangan tidak termasuk Total.</span></span></h4>
+          <span class="text-[12px] text-mute">Unit · KL</span>
+        </div>
+        <div id="exAoMt" class="grid grid-cols-2 lg:grid-cols-4 gap-1.5 sm:gap-2"></div>
+      </div>
+                <div class="min-w-0 rounded-lg border border-line p-1.5 sm:p-2" role="group" aria-labelledby="exAoAmtH">
+        <div class="flex items-center justify-between gap-3 px-1.5 pt-0.5 pb-2">
+          <h4 id="exAoAmtH" class="flex items-center gap-1 text-[13px] font-medium text-soft">AMT Terdaftar</h4>
+          <span class="text-[12px] text-mute">Orang</span>
+        </div>
+        <div id="exAoAmt" class="grid sm:grid-cols-3 gap-1.5 sm:gap-2"></div>
+      </div>
+              </div>
+            </section>
+    </div>
+  </div>
+<script type="text/kit" id="js73">
+const mt = { active: [4726, 76754], inactive: [644, 10466], cadangan: [214, 3260] };
+document.getElementById('exAoMt').innerHTML = [
+  kitTile({ label: 'Total', value: mt.active[0] + mt.inactive[0], unit: 'unit', sub: `${kitFmt(mt.active[1] + mt.inactive[1])} KL`, total: true }),
+  kitTile({ label: 'Active', value: mt.active[0], unit: 'unit', sub: `${kitFmt(mt.active[1])} KL`, dot: 'bg-emerald-500' }),
+  kitTile({ label: 'Inactive', value: mt.inactive[0], unit: 'unit', sub: `${kitFmt(mt.inactive[1])} KL`, dot: 'bg-zinc-400' }),
+  kitTile({ label: 'Cadangan', value: mt.cadangan[0], unit: 'unit', sub: `${kitFmt(mt.cadangan[1])} KL`, dot: 'bg-accent' }),
+].join('');
+const amt = [['AMT 1', 2104, 312], ['AMT 2', 1890, 401]];
+const row = (l, n, dot) => `<div class="flex items-baseline justify-between gap-2"><dt class="flex items-center gap-1.5 text-[12.5px] text-dim"><span class="w-1.5 h-1.5 rounded-full ${dot}"></span>${l}</dt><dd class="text-[17px] leading-none tabular-nums">${kitFmt(n)}</dd></div>`;
+const card = (l, a, i, total) => `<div class="rounded-lg border border-line ${total ? 'bg-active' : 'bg-card'} px-3.5 pt-3 pb-3"><div class="text-[12.5px] ${total ? 'text-soft' : 'text-mute'}">${l}</div><dl class="mt-2.5 space-y-1.5">${row('Active', a, 'bg-emerald-500')}${row('Inactive', i, 'bg-zinc-400')}</dl></div>`;
+document.getElementById('exAoAmt').innerHTML = card('Total', amt[0][1] + amt[1][1], amt[0][2] + amt[1][2], true) + amt.map(([l, a, i]) => card(l, a, i)).join('');
+</script>
+<div class="min-w-0">
+    <p class="text-[13px] font-medium">Shipment Summary</p><p class="mt-0.5 mb-3 text-[12.5px] text-mute">Tile Total di kiri dan timeline tahapan pengiriman. Panah antar-tahap muncul di layar lebar (xl).</p>
+    <div data-demo data-js="js74" class="rounded-lg border border-line bg-bg/60 p-3 sm:p-4 ">
+            <section class="rounded-lg border border-line bg-card/60 p-1.5 sm:p-2" aria-labelledby="exSsH">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2.5 pt-1.5 pb-2">
+        <h3 id="exSsH" class="text-[14px] font-medium">Shipment Summary</h3>
+        <span class="text-[12.5px] text-mute">Hari ini · Persentase dari Total</span>
+      </div>
+              <div class="grid gap-1.5 sm:gap-2 xl:grid-cols-[minmax(150px,1fr)_7fr]">
+                <div id="exSsTotal" class="grid"></div>
+                <ol id="exSsSteps" aria-label="Tahapan pengiriman" class="grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-7 gap-px rounded-lg border border-line bg-line overflow-hidden"></ol>
+              </div>
+            </section>
+    </div>
+  </div>
+<script type="text/kit" id="js74">
+const tahap = [['Planned', 182], ['Gate In', 96], ['Gate Out', 241], ['Delivery', 318], ['Arrived', 77], ['Delivered', 205], ['End Shipment', 412]];
+const total = tahap.reduce((a, [, n]) => a + n, 0);
+document.getElementById('exSsTotal').innerHTML = kitTile({ label: 'Total', value: total, sub: '100%', total: true });
+kitTimeline(document.getElementById('exSsSteps'), tahap, total, { bp: 'xl' });
+</script>
+<div class="min-w-0">
+    <p class="text-[13px] font-medium">Order Preparation</p><p class="mt-0.5 mb-3 text-[12.5px] text-mute">Volume order yang sudah dan belum dibuatkan Loading Order, total dan per produk.</p>
+    <div data-demo data-js="js75" class="rounded-lg border border-line bg-bg/60 p-3 sm:p-4 ">
+            <section class="rounded-lg border border-line bg-card/60 p-1.5 sm:p-2" aria-labelledby="exOpH">
+              <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2.5 pt-1.5 pb-2">
+        <h3 id="exOpH" class="text-[14px] font-medium">Order Preparation</h3>
+        <span class="text-[12.5px] text-mute">MOR V · Hari ini</span>
+      </div>
+              <div class="grid gap-1.5 sm:gap-2">
+                <div class="min-w-0 rounded-lg border border-line p-1.5 sm:p-2" role="group" aria-labelledby="exOpTotH">
+        <div class="flex items-center justify-between gap-3 px-1.5 pt-0.5 pb-2">
+          <h4 id="exOpTotH" class="flex items-center gap-1 text-[13px] font-medium text-soft">Total Order<span class="relative group inline-flex"><button type="button" class="grid place-items-center w-5 h-5 rounded text-mute hover:text-fg" aria-label="Informasi" aria-describedby="exOpTip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></button><span id="exOpTip" role="tooltip" class="invisible opacity-0 group-hover:visible group-hover:opacity-100 group-focus-within:visible group-focus-within:opacity-100 transition-opacity absolute left-0 top-full mt-1.5 z-20 w-52 sm:w-64 kit-tip rounded-lg bg-zinc-900 p-3 text-[12.5px] font-normal leading-5 text-white/85 shadow-lg">Belum Dibuat = Total Permintaan − Sudah Dibuat.</span></span></h4>
+          <span class="text-[12px] text-mute">Satuan · Liter</span>
+        </div>
+        <div id="exOpTotal" class="grid sm:grid-cols-3 gap-1.5 sm:gap-2"></div>
+      </div>
+                <div class="min-w-0 rounded-lg border border-line p-1.5 sm:p-2" role="group" aria-labelledby="exOpProdH">
+        <div class="flex items-center justify-between gap-3 px-1.5 pt-0.5 pb-2">
+          <h4 id="exOpProdH" class="flex items-center gap-1 text-[13px] font-medium text-soft">Rincian per Produk</h4>
+          <span class="text-[12px] text-mute">4 produk</span>
+        </div>
+        <ul id="exOpProd" class="grid sm:grid-cols-2 gap-px rounded-lg border border-line bg-line overflow-hidden"></ul>
+      </div>
+              </div>
+            </section>
+    </div>
+  </div>
+<script type="text/kit" id="js75">
+const produk = [['Pertalite', 'A040900076', 240000, 184000], ['Pertamax', 'A040900006', 96000, 96000], ['Biosolar B50', 'A040900219', 160000, 72000], ['Dexlite', 'A040900121', 48000, 16000]];
+const req = produk.reduce((a, p) => a + p[2], 0), made = produk.reduce((a, p) => a + p[3], 0);
+document.getElementById('exOpTotal').innerHTML =
+  kitTile({ label: 'Total Permintaan', value: req, unit: 'L', sub: '100%', total: true }) +
+  kitTile({ label: 'Sudah Dibuat', value: made, unit: 'L', sub: `${kitPct(made, req)} dari permintaan`, dot: 'bg-emerald-500' }) +
+  kitTile({ label: 'Belum Dibuat', value: req - made, unit: 'L', sub: `${kitPct(req - made, req)} dari permintaan`, dot: 'bg-amber-500' });
+document.getElementById('exOpProd').innerHTML = produk.map(([nama, kode, r, m]) => `<li class="bg-card px-3.5 pt-3 pb-3">
+  <div class="flex items-baseline justify-between gap-2 text-[12.5px]"><span class="font-medium text-soft truncate">${nama}</span><span class="text-mute tabular-nums">${kode}</span></div>
+  <div class="mt-2.5 text-[22px] leading-none tracking-tight tabular-nums">${kitFmt(m)} <span class="text-[12.5px] tracking-normal text-mute">/ ${kitFmt(r)} L</span></div>
+  ${kitBar(m, r, m === r ? 'bg-emerald-500' : 'bg-accent')}
+  <dl class="mt-2 flex flex-wrap gap-x-4 gap-y-0.5 text-[12px] text-mute tabular-nums"><div class="flex gap-1"><dt>Permintaan</dt><dd class="text-soft">${kitFmt(r)} L</dd></div><div class="flex gap-1"><dt>Belum dibuat</dt><dd class="${r - m ? 'text-amber-600 dark:text-amber-400' : 'text-soft'}">${kitFmt(r - m)} L</dd></div></dl>
+</li>`).join('');
+</script>
+<div class="min-w-0">
+    <p class="text-[13px] font-medium">Alert dan Tren Pengiriman</p><p class="mt-0.5 mb-3 text-[12.5px] text-mute">Dua section berdampingan: tile peringatan dan grafik batang sederhana tanpa library chart.</p>
+    <div data-demo data-js="js76" class="rounded-lg border border-line bg-bg/60 p-3 sm:p-4 ">
+            <div class="grid gap-4 lg:grid-cols-2">
+              <section class="min-w-0 rounded-lg border border-line bg-card/60 p-1.5 sm:p-2" aria-labelledby="exAlH">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2.5 pt-1.5 pb-2">
+        <h3 id="exAlH" class="text-[14px] font-medium">Alert</h3>
+        <span class="text-[12.5px] text-mute">Unit</span>
+      </div>
+                <div id="exAl" class="grid sm:grid-cols-3 gap-1.5 sm:gap-2"></div>
+              </section>
+              <section class="min-w-0 rounded-lg border border-line bg-card/60 p-1.5 sm:p-2" aria-labelledby="exTrH">
+                <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2.5 pt-1.5 pb-2">
+        <h3 id="exTrH" class="text-[14px] font-medium">Tren Pengiriman</h3>
+        <span class="text-[12.5px] text-mute">7 hari terakhir · Shipment</span>
+      </div>
+                <div class="rounded-lg border border-line bg-card px-3.5 pt-3 pb-2.5">
+                  <div id="exTr" class="flex items-end gap-2 h-32" role="img" aria-label="Grafik jumlah shipment 7 hari terakhir"></div>
+                  <div id="exTrX" class="mt-1.5 flex gap-2 text-[11.5px] text-mute tabular-nums" aria-hidden="true"></div>
+                </div>
+              </section>
+            </div>
+    </div>
+  </div>
+<script type="text/kit" id="js76">
+document.getElementById('exAl').innerHTML =
+  kitTile({ label: 'Total Alert', value: 37, unit: 'unit', total: true }) +
+  kitTile({ label: 'Block', value: 21, unit: 'unit', dot: 'bg-red-500' }) +
+  kitTile({ label: 'Rusak', value: 16, unit: 'unit', dot: 'bg-amber-500' });
+const tren = [['13/11', 1180], ['14/11', 1262], ['15/11', 1094], ['16/11', 1310], ['17/11', 1405], ['18/11', 1287], ['19/11', 1520]];
+const max = Math.max(...tren.map(t => t[1]));
+document.getElementById('exTr').innerHTML = tren.map(([d, n], i) => `<div class="flex-1 h-full flex flex-col justify-end items-center gap-1" title="${d}: ${kitFmt(n)} shipment"><span class="text-[11px] text-mute tabular-nums">${kitFmt(n)}</span><span class="w-full rounded-lg ${i === tren.length - 1 ? 'bg-accent' : 'bg-accent/30'}" style="height:${n / max * 80}%"></span></div>`).join('');
+document.getElementById('exTrX').innerHTML = tren.map(([d]) => `<span class="flex-1 text-center">${d}</span>`).join('');
+</script>
+  </div>
+</section>
+</div>
+<script src="kit.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>
