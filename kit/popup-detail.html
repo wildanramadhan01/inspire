@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Popup Detail · ONE FIS Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>(function(){try{var p=localStorage.getItem('theme')||'system';var d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var h=document.documentElement;if(d)h.classList.add('dark');h.style.colorScheme=d?'dark':'light';}catch(e){}})();</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="kit.css">
+<!-- Play CDN for these docs only. For production, build with the Tailwind CLI and tailwind.config.js (see README.md) -->
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="tailwind.config.js"></script>
+</head>
+<body class="bg-bg text-fg antialiased min-h-screen" data-title="Popup Detail" data-desc="Menampilkan data satu baris tanpa pindah halaman. Judul data kecil 12px abu-abu, nilainya 13.5px tebal.">
+<!-- sidebar, header and "Lihat kode" are added by shell.js -->
+<div id="page">
+<section class="mb-8" aria-label="Jenis">
+  <h2 class="text-[15px] font-semibold">Jenis</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Semua varian komponen ini. Buka "Lihat kode" untuk menyalin markup-nya.</p>
+  <div class="grid gap-3 sm:grid-cols-2">
+  <div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Detail sederhana</p>
+    <p class="mt-0.5 text-[12px] text-mute">Grid 2 kolom dan satu tombol Tutup.</p>
+    <div data-demo data-js="js54" class="mt-3 flex flex-wrap items-center gap-2">
+      <button id="pdABtn" type="button" class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover disabled:opacity-40 disabled:pointer-events-none">Lihat detail MT</button>
+      <dialog id="pdA" aria-labelledby="pdAH" class="w-[calc(100vw-24px)] max-h-[calc(100vh-48px)] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60 max-w-[480px]">
+        <form method="dialog" novalidate class="flex flex-col max-h-[calc(100vh-48px)]">
+          <div class="flex items-start gap-3 px-5 pt-4 pb-3.5 border-b border-line">
+
+            <div class="min-w-0 flex-1"><h3 id="pdAH" class="text-[15px] font-medium">Detail MT</h3><p class="mt-0.5 text-[12.5px] text-mute truncate">L 9012 UA</p></div>
+            <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="px-5 py-4 overflow-y-auto">
+            <dl class="grid grid-cols-2 gap-x-6 gap-y-3.5">
+              <div class="min-w-0"><dt class="text-[12px] text-mute">Kapasitas</dt><dd class="mt-0.5 font-medium truncate">16 KL</dd></div><div class="min-w-0"><dt class="text-[12px] text-mute">Status</dt><dd class="mt-0.5 font-medium truncate"><span class="inline-flex items-center gap-1.5 h-5 px-2 text-[12px] rounded-full font-medium whitespace-nowrap bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Active</span></dd></div>
+              <div class="min-w-0"><dt class="text-[12px] text-mute">Terminal</dt><dd class="mt-0.5 font-medium truncate">TBBM Surabaya</dd></div><div class="min-w-0"><dt class="text-[12px] text-mute">Diperbarui</dt><dd class="mt-0.5 font-medium truncate">19/11/2026 14:05</dd></div>
+            </dl>
+          </div>
+          <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line">
+            <button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Tutup</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
+  </div>
+<script type="text/kit" id="js54">
+const d = kitDialog(document.getElementById('pdA'));
+document.getElementById('pdABtn').addEventListener('click', d.open);
+</script>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Detail dengan section</p>
+    <p class="mt-0.5 text-[12px] text-mute">Judul section memisahkan kelompok data.</p>
+    <div data-demo data-js="js55" class="mt-3 flex flex-wrap items-center gap-2">
+      <button id="pdBBtn" type="button" class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover disabled:opacity-40 disabled:pointer-events-none">Lihat detail AMT</button>
+      <dialog id="pdB" aria-labelledby="pdBH" class="w-[calc(100vw-24px)] max-h-[calc(100vh-48px)] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60 max-w-[640px]">
+        <form method="dialog" novalidate class="flex flex-col max-h-[calc(100vh-48px)]">
+          <div class="flex items-start gap-3 px-5 pt-4 pb-3.5 border-b border-line">
+            <span class="grid place-items-center shrink-0 w-9 h-9 rounded-full bg-accent/10 text-accent" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8M16 17H8"/></svg></span>
+            <div class="min-w-0 flex-1"><h3 id="pdBH" class="text-[15px] font-medium">Detail AMT</h3><p class="mt-0.5 text-[12.5px] text-mute truncate">Ahmad Fauzi · AMT-001</p></div>
+            <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div class="px-5 py-4 overflow-y-auto">
+            <h4 class="mb-3 text-[14px] font-semibold">Data Pekerja</h4>
+            <dl class="grid grid-cols-2 gap-x-6 gap-y-3.5"><div class="min-w-0"><dt class="text-[12px] text-mute">Nama AMT</dt><dd class="mt-0.5 font-medium truncate">Ahmad Fauzi</dd></div><div class="min-w-0"><dt class="text-[12px] text-mute">Kode AMT</dt><dd class="mt-0.5 font-medium truncate">AMT-001</dd></div><div class="min-w-0"><dt class="text-[12px] text-mute">Tipe AMT</dt><dd class="mt-0.5 font-medium truncate">AMT 1</dd></div><div class="min-w-0"><dt class="text-[12px] text-mute">Status</dt><dd class="mt-0.5 font-medium truncate"><span class="inline-flex items-center gap-1.5 h-5 px-2 text-[12px] rounded-full font-medium whitespace-nowrap bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Active</span></dd></div></dl>
+            <h4 class="mt-5 mb-3 text-[14px] font-semibold">Penugasan</h4>
+            <dl class="grid grid-cols-2 gap-x-6 gap-y-3.5"><div class="min-w-0"><dt class="text-[12px] text-mute">Penugasan</dt><dd class="mt-0.5 font-medium truncate">AMT Reguler</dd></div><div class="min-w-0"><dt class="text-[12px] text-mute">MOR</dt><dd class="mt-0.5 font-medium truncate">MOR V · Jawa Timur, Bali &amp; Nusa Tenggara</dd></div><div class="min-w-0"><dt class="text-[12px] text-mute">Terminal</dt><dd class="mt-0.5 font-medium truncate">TBBM Surabaya</dd></div><div class="min-w-0"><dt class="text-[12px] text-mute">Diperbarui oleh</dt><dd class="mt-0.5 font-medium truncate">Admin ONEFIS</dd></div></dl>
+          </div>
+          <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line">
+            <button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Tutup</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
+  </div>
+<script type="text/kit" id="js55">
+const d = kitDialog(document.getElementById('pdB'));
+document.getElementById('pdBBtn').addEventListener('click', d.open);
+</script>
+  </div>
+</section>
+
+<section class="mb-8" aria-label="Contoh implementasi">
+  <h2 class="text-[15px] font-semibold">Contoh implementasi</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Komponen dipakai bersama komponen lain seperti di halaman aplikasi.</p>
+  <div class="grid gap-3 ">
+  <div class="min-w-0">
+    <p class="text-[13px] font-medium">Lihat Detail lalu Ubah</p><p class="mt-0.5 mb-3 text-[12.5px] text-mute">Satu popup untuk dua mode: Detail (Tutup + Ubah) dan Ubah (Batal + Simpan), seperti di halaman Own Use.</p>
+    <div data-demo data-js="js56" class="rounded-lg border border-line bg-bg/60 p-3 sm:p-4 ">
+      <ul id="exPdList" class="rounded-lg border border-line bg-card divide-y divide-line">
+        <li class="flex items-center justify-between gap-3 px-4 py-2.5"><span>Pertalite <span class="text-mute">· Plant 1301</span></span><span class="flex items-center gap-3"><span data-harga="0" class="tabular-nums">Rp 10.000</span><button type="button" data-detail="0" aria-label="Lihat detail Pertalite" title="Lihat Detail" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg></button></span></li>
+        <li class="flex items-center justify-between gap-3 px-4 py-2.5"><span>Pertamax <span class="text-mute">· Plant 1301</span></span><span class="flex items-center gap-3"><span data-harga="1" class="tabular-nums">Rp 12.500</span><button type="button" data-detail="1" aria-label="Lihat detail Pertamax" title="Lihat Detail" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg></button></span></li>
+      </ul>
+      <dialog id="exPd" aria-labelledby="exPdH" class="w-[calc(100vw-24px)] max-h-[calc(100vh-48px)] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60 max-w-[520px]">
+        <form method="dialog" novalidate class="flex flex-col max-h-[calc(100vh-48px)]">
+          <div class="flex items-start gap-3 px-5 pt-4 pb-3.5 border-b border-line">
+            <span id="exPdIco" class="grid place-items-center shrink-0 w-9 h-9 rounded-full bg-accent/10 text-accent" aria-hidden="true"></span>
+            <div class="min-w-0 flex-1"><h3 id="exPdH" class="text-[15px] font-medium"></h3><p id="exPdSub" class="mt-0.5 text-[12.5px] text-mute"></p></div>
+            <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+          </div>
+          <div id="exPdBody" class="px-5 py-4 overflow-y-auto"></div>
+          <div id="exPdFoot" class="flex justify-end gap-2 px-5 py-3.5 border-t border-line"></div>
+        </form>
+      </dialog>
+    </div>
+  </div>
+<script type="text/kit" id="js56">
+const data = [{ produk: 'Pertalite', plant: '1301', harga: 10000 }, { produk: 'Pertamax', plant: '1301', harga: 12500 }];
+const rp = n => 'Rp ' + n.toLocaleString('id-ID');
+const dlg = document.getElementById('exPd'), d = kitDialog(dlg);
+const kv = (l, v) => `<div><dt class="text-[12px] text-mute">${l}</dt><dd class="mt-0.5 font-medium">${v}</dd></div>`;
+let cur = null;
+const render = ubah => {
+  const r = data[cur];
+  document.getElementById('exPdIco').innerHTML = ubah ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 13H8M16 17H8"/></svg>';
+  document.getElementById('exPdH').textContent = ubah ? 'Ubah Harga' : 'Detail Harga';
+  document.getElementById('exPdSub').textContent = `${r.produk} · Plant ${r.plant}`;
+  document.getElementById('exPdBody').innerHTML = ubah
+    ? `<label for="exPdHarga" class="block mb-1.5 text-[12.5px] text-fg">Harga /Liter<span class="text-red-500" aria-hidden="true"> *</span></label><input id="exPdHarga" value="${r.harga}" inputmode="numeric" class="w-full h-9 px-3 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute">`
+    : `<dl class="grid grid-cols-2 gap-x-6 gap-y-3.5">${kv('Produk', r.produk)}${kv('Plant', r.plant)}${kv('Harga /Liter', rp(r.harga))}</dl>`;
+  document.getElementById('exPdFoot').innerHTML = ubah
+    ? '<button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Batal</button><button type="submit" class="h-9 px-4 rounded-lg bg-accent text-white font-medium hover:bg-accenthover disabled:opacity-40 disabled:pointer-events-none" disabled>Simpan</button>'
+    : '<button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Tutup</button><button type="button" data-ubah class="h-9 px-4 rounded-lg bg-accent text-white font-medium hover:bg-accenthover disabled:opacity-40 disabled:pointer-events-none">Ubah</button>';
+  if (ubah) { const h = document.getElementById('exPdHarga'); h.addEventListener('input', () => { dlg.querySelector('[type=submit]').disabled = !(+h.value > 0) || +h.value === r.harga; }); h.select(); }
+};
+document.getElementById('exPdList').addEventListener('click', e => { const b = e.target.closest('[data-detail]'); if (!b) return; cur = +b.dataset.detail; render(false); d.open(); });
+dlg.addEventListener('click', e => { if (e.target.closest('[data-ubah]')) render(true); });
+dlg.querySelector('form').addEventListener('submit', () => {
+  data[cur].harga = +document.getElementById('exPdHarga').value;
+  document.querySelector(`[data-harga="${cur}"]`).textContent = rp(data[cur].harga);
+  kitToast(`Harga ${data[cur].produk} diubah menjadi ${rp(data[cur].harga)}`);
+});
+</script>
+  </div>
+</section>
+</div>
+<script src="kit.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

@@ -1,0 +1,272 @@
+/* DocGen app shell (ONE FIS style): sidebar, navbar, hide/show sidebar, theme, notifications, profile.
+   Every page has <main class="lg:pl-[232px]">…</main>; load after kit/kit.js. The active menu follows the page's file name. */
+const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="${d}"/></svg>`;
+const item = (label, d, href = '#') => ({ label, href, icon: icon(d) });
+// signed-in account (shortcut: fixed until login exists); used by the profile menu and as "Dibuat Oleh" on new items
+const CURRENT_USER = { name: 'Wildan Ramadhan', email: 'mk.wildan.ramadhan@mitrakerja.pertamina.com', role: 'Admin', initials: 'WR' };
+// role switch (sidebar bottom). shortcut: demo switch, nothing is gated yet; pages read <html data-role> or listen for 'rolechange'
+const ROLES = ['Konseptor', 'Procurement', 'View', 'Admin'];
+const ROLE_HIDE = { Konseptor: ['Procurement Plan List', 'Master Data', 'Rancangan Kontrak'] }; // menu groups or items a role does not see
+try { if (ROLES.includes(localStorage.role)) CURRENT_USER.role = localStorage.role; } catch (e) {}
+document.documentElement.dataset.role = CURRENT_USER.role.toLowerCase();
+// WhatsApp help (floating button, bottom right). shortcut: no help-desk number yet, so wa.me opens WhatsApp to pick a contact;
+// set it as country code + number without '+', e.g. '62812…'
+const HELP_WA = '';
+const MENU = [
+  { label: 'Home', items: [
+    item('Dashboard', 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z', 'index.html'),
+  ] },
+  { label: 'Permintaan Pengadaan', items: [
+    item('Permintaan Pemilihan Penyedia Barang & Jasa', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M9 15l2 2 4-4', 'permintaan-pemilihan.html'),
+    item('Rancangan Kontrak', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h5', 'rancangan-kontrak.html'),
+  ] },
+  { label: 'Procurement Plan List', items: [
+    item('Daftar PPL', 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 12h6M9 16h6', 'daftar-ppl.html'),
+    item('Draft PPL', 'M22 2 11 13M22 2l-7 20-4-9-9-4z', 'ppl-belum-dikirim.html'),
+    item('Approval PPL', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11', 'approval-ppl.html'),
+    item('Kategorisasi PPL', 'M12 2 2 7l10 5 10-5zM2 17l10 5 10-5M2 12l10 5 10-5', 'kategorisasi-ppl.html'),
+  ] },
+  { label: 'Master Data', items: [
+    item('Periode Input dan Perubahan PPL', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01', 'periode-ppl.html'),
+  ] },
+  { label: 'E-Meterai', items: [
+    item('Modul E-Meterai', 'M5 22h14M5 18h14v-3a2 2 0 0 0-2-2h-3V9a3 3 0 1 0-4 0v4H7a2 2 0 0 0-2 2z'),
+  ] },
+  { label: 'Smart Apps', items: [
+    item('SMART GEP', 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z'),
+    item('Docgen Buyer', 'M3 3h18v5H3zM5 8v13h14V8M10 12h4'),
+  ] },
+  { label: 'Master', items: [
+    item('Dokumen Pendukung', 'M8 2h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM4 6v15a1 1 0 0 0 1 1h11M11 7h5M11 11h5M11 15h3'),
+    item('User', 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'),
+    item('Role Access', 'M2 18v3h4l7.6-7.6A5 5 0 1 0 10.6 10.4zM16.5 7.5h.01'),
+    item('Template', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M4 9h4M4 15h4'),
+    item('Lokasi', 'M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0zM12 7a3 3 0 1 0 0 6 3 3 0 0 0 0-6z'),
+    item('Kategori Bidang', 'M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6'),
+    item('Kategori Sub Bidang', 'M9 2h6v4H9zM16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2'),
+    item('Data Dropdown', 'M12 2 2 7l10 5 10-5zM2 17l10 5 10-5M2 12l10 5 10-5'),
+    item('Data Text Label', 'M3 6h18M3 12h12M3 18h16'),
+    item('Persyaratan', 'M3 17 7 5l4 12M4.5 13h5M13 15l3 3 6-7'),
+    item('Document Management', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h8M8 9h2'),
+  ] },
+];
+
+(() => {
+  // a sub page (e.g. Buat PPL) names its menu item with <body data-menu="daftar-ppl.html" data-crumb="Buat PPL">
+  const here = document.body.dataset.menu || location.pathname.split('/').pop() || 'index.html', crumb = document.body.dataset.crumb;
+  const group = MENU.find(g => g.items.some(it => it.href === here));
+  const page = group?.items.find(it => it.href === here);
+  const chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 shrink-0 text-fg" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
+  const box = 'grid place-items-center w-7 h-7 rounded-lg border border-line bg-field text-fg hover:bg-hover';
+  const pop = 'fixed z-[60] hidden rounded-lg border border-line bg-white dark:bg-raise text-fg shadow-lg max-w-[calc(100vw-16px)] p-1.5';
+
+  // logo: a plain <img> (also works from file://); in dark mode invert + hue-rotate turns the dark text light and keeps the blue bluish
+  document.body.insertAdjacentHTML('afterbegin', `<div id="scrim" class="hidden fixed inset-0 z-40 bg-black/60 lg:hidden"></div>
+<aside id="side" class="fixed inset-y-0 left-0 z-50 w-[232px] flex flex-col bg-side -translate-x-full lg:translate-x-0">
+  <div id="sideHead" class="flex items-center justify-between gap-2 h-12 pl-4 pr-2.5">
+    <a data-hide-rail href="index.html" class="min-w-0 overflow-hidden"><img src="assets/LogoDocGen2.svg" alt="DocGen" class="h-5 w-auto dark:invert dark:hue-rotate-180"></a>
+    <button id="sideToggle" type="button" aria-controls="side" class="shrink-0 grid place-items-center w-8 h-8 rounded-lg text-mute hover:bg-hover hover:text-fg"></button>
+  </div>
+  <div class="px-2.5 pt-1">
+    <label id="sideSearch" class="w-full flex items-center gap-2.5 h-9 pl-2 pr-1.5 rounded-lg bg-field border border-line text-mute focus-within:border-line3 overflow-hidden">
+      <span class="shrink-0 w-5 h-5 grid place-items-center">${icon('M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM21 21l-4.3-4.3')}</span>
+      <input id="sideQ" type="search" placeholder="Cari" aria-label="Cari menu" class="w-0 flex-1 bg-transparent outline-none text-fg placeholder:text-mute">
+    </label>
+  </div>
+  <div id="sideNav" class="flex-1 min-h-0"></div>
+  <div data-hide-rail class="shrink-0 px-2.5 py-2.5 border-t border-line">
+    <p class="px-1 pb-1.5 text-[11.5px] text-mute">Role</p>
+    <div id="roleSwitch" role="radiogroup" aria-label="Ganti role" class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-field border border-line">${ROLES.map(r => `<button type="button" role="radio" data-role="${r}" class="h-7 rounded-md text-[12px] text-mute hover:text-fg aria-checked:bg-accent aria-checked:text-white">${r}</button>`).join('')}</div>
+  </div>
+</aside>`);
+
+  const waText = encodeURIComponent(`Halo, saya butuh bantuan di INSPIRE (${document.title.split(' · ')[0]}).`);
+  document.body.insertAdjacentHTML('beforeend', `<a href="https://wa.me/${HELP_WA}?text=${waText}" target="_blank" rel="noopener" aria-label="Hubungi bantuan lewat WhatsApp" class="group fixed bottom-5 right-5 z-40 flex items-center h-12 px-3 rounded-full bg-[#25D366] text-white shadow-lg hover:bg-[#1ebe5b] focus-visible:outline-offset-4">
+    <svg viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6 shrink-0" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.29A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.33.16 11.89c0 2.1.55 4.14 1.59 5.94L.06 24l6.31-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.33 11.89-11.89 0-3.18-1.24-6.16-3.49-8.41"/></svg>
+    <span class="max-w-0 overflow-hidden whitespace-nowrap text-[13px] font-medium transition-all duration-200 group-hover:max-w-[120px] group-hover:ml-2 group-focus-visible:max-w-[120px] group-focus-visible:ml-2">Butuh bantuan?</span>
+  </a>`);
+  document.querySelector('main').insertAdjacentHTML('afterbegin', `<header class="sticky top-0 z-30 flex items-center justify-between gap-3 h-12 px-3 sm:px-4 lg:px-5 bg-side">
+  <div class="flex items-center gap-2 min-w-0">
+    <button id="navToggle" type="button" aria-controls="side" class="lg:hidden grid place-items-center w-7 h-7 -ml-1 rounded-lg text-fg hover:bg-hover"></button>
+    <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-[13px] text-mute min-w-0"><span class="truncate">${K.esc(group?.label || '')}</span>${chev}${crumb ? `<a href="${K.esc(here)}" class="truncate hover:text-fg">${K.esc(page?.label || '')}</a>${chev}<span class="truncate text-fg" aria-current="page">${K.esc(crumb)}</span>` : `<span class="truncate text-fg" aria-current="page">${K.esc(page?.label || '')}</span>`}</nav>
+  </div>
+  <div class="flex items-center gap-2">
+    <button id="themeBtn" type="button" class="${box}" aria-label="Ganti tema" title="Ganti tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 hidden dark:block" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 block dark:hidden" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+    <button id="guideBtn" type="button" aria-haspopup="dialog" class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-line bg-field text-[12.5px] text-fg hover:bg-hover">${icon('M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z')}<span class="hidden sm:inline">Panduan Pengguna</span></button>
+    <button id="notifBtn" type="button" class="relative ${box}" aria-label="Notifikasi">${icon('M10.27 21a2 2 0 0 0 3.46 0M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33')}<span data-dot hidden class="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-field"></span></button>
+    <button id="profBtn" type="button" class="ml-0.5 grid place-items-center w-7 h-7 rounded-full bg-accent text-white text-[11px] font-semibold ring-2 ring-line hover:ring-line3" aria-label="Profil: ${K.esc(CURRENT_USER.name)}">${K.esc(CURRENT_USER.initials)}</button>
+  </div>
+</header>
+<div id="notifPanel" role="dialog" aria-label="Notifikasi" class="${pop} w-[340px]"></div>
+<div id="profPanel" role="dialog" aria-label="Profil" class="${pop} w-[360px]">
+  <div class="flex items-center gap-3 px-2.5 py-2">
+    <span class="grid place-items-center w-9 h-9 rounded-full bg-accent text-white text-[12.5px] font-semibold shrink-0">${K.esc(CURRENT_USER.initials)}</span>
+    <span class="min-w-0"><span class="block text-[13.5px] font-medium truncate">${K.esc(CURRENT_USER.name)}</span><span class="block text-[12px] text-mute truncate" title="${K.esc(CURRENT_USER.email)}">${K.esc(CURRENT_USER.email)}</span><span id="profRole" class="mt-1 inline-flex">${kitBadge(CURRENT_USER.role, { color: 'info' })}</span></span>
+  </div>
+  <div class="my-1 h-px bg-line"></div>
+  <button type="button" data-logout class="w-full flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-left text-red-500 hover:bg-hover">${icon('M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9')}Keluar</button>
+</div>`);
+
+  // Sidebar + menu search (same filtering as the kit's sidebar example)
+  const nav = document.getElementById('sideNav'), q = document.getElementById('sideQ');
+  const renderNav = () => {
+    const s = q.value.trim().toLowerCase();
+    const hide = ROLE_HIDE[CURRENT_USER.role] || [];
+    const menu = MENU.filter(g => !hide.includes(g.label)).map(g => ({ ...g, items: g.items.filter(it => !hide.includes(it.label)) })).filter(g => g.items.length);
+    const groups = s ? menu.map(g => ({ ...g, items: g.items.filter(it => it.label.toLowerCase().includes(s)) })).filter(g => g.items.length) : menu;
+    kitSidebar(nav, groups, here);
+    if (!groups.length) nav.innerHTML = '<p class="px-5 py-3 text-mute">Menu tidak ditemukan</p>';
+  };
+  const roleSw = document.getElementById('roleSwitch');
+  const setRole = (r, save) => {
+    CURRENT_USER.role = r; html.dataset.role = r.toLowerCase();
+    roleSw.querySelectorAll('[data-role]').forEach(b => b.setAttribute('aria-checked', b.dataset.role === r));
+    document.getElementById('profRole').innerHTML = kitBadge(r, { color: 'info' });
+    if (!save) return;
+    renderNav();
+    try { localStorage.role = r; } catch (e) {}
+    dispatchEvent(new CustomEvent('rolechange', { detail: r }));
+    kitToast(`Role diganti ke ${r}`, 'info');
+  };
+  roleSw.addEventListener('click', e => { const b = e.target.closest('[data-role]'); if (b && b.dataset.role !== CURRENT_USER.role) setRole(b.dataset.role, true); });
+  q.addEventListener('input', renderNav);
+  renderNav();
+
+  // Sidebar collapse. Desktop: the button in the logo row narrows the sidebar to icons only (kit-rail) and remembers it;
+  // hovering an icon shows the menu name in a popup. Below 1024px the navbar button opens the sidebar as a drawer.
+  const PANEL = { // assets/icons/Panel Open.svg and Panel Close.svg from ONE FIS
+    open: '<svg viewBox="0 0 16 16" fill="none" class="w-4 h-4" aria-hidden="true"><path d="M6 2V14M9.33333 6L11.3333 8L9.33333 10M3.33333 2H12.6667C13.403 2 14 2.59695 14 3.33333V12.6667C14 13.403 13.403 14 12.6667 14H3.33333C2.59695 14 2 13.403 2 12.6667V3.33333C2 2.59695 2.59695 2 3.33333 2Z" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    close: '<svg viewBox="0 0 16 16" fill="none" class="w-4 h-4" aria-hidden="true"><path d="M6 2V14M10.6667 10L8.66667 8L10.6667 6M3.33333 2H12.6667C13.403 2 14 2.59695 14 3.33333V12.6667C14 13.403 13.403 14 12.6667 14H3.33333C2.59695 14 2 13.403 2 12.6667V3.33333C2 2.59695 2.59695 2 3.33333 2Z" stroke="currentColor" stroke-width="1.33" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+  const html = document.documentElement, side = document.getElementById('side'), scrim = document.getElementById('scrim');
+  const toggle = document.getElementById('navToggle'), sideToggle = document.getElementById('sideToggle');
+  const lg = matchMedia('(min-width: 1024px)');
+  let drawerOpen = false;
+  const rail = () => lg.matches && html.classList.contains('nav-collapsed');
+  const paint = () => {
+    side.classList.toggle('kit-rail', rail());
+    // in icon-only mode the names come from our popup, so the native title tooltips are parked in data-tip
+    const sq = document.getElementById('sideSearch'); rail() ? sq.dataset.tip = 'Cari menu' : delete sq.dataset.tip;
+    side.querySelectorAll('nav [title], nav [data-tip]').forEach(a => { if (rail() && a.title) { a.dataset.tip = a.title; a.removeAttribute('title'); } else if (!rail() && a.dataset.tip) { a.title = a.dataset.tip; delete a.dataset.tip; } });
+    const s = rail() ? 'Lebarkan sidebar' : 'Ringkas sidebar';
+    sideToggle.innerHTML = rail() ? PANEL.open : PANEL.close;
+    sideToggle.setAttribute('aria-expanded', !rail()); sideToggle.setAttribute('aria-label', s); sideToggle.title = lg.matches ? s + ' (Ctrl \\)' : 'Tutup menu';
+    toggle.innerHTML = drawerOpen ? PANEL.close : PANEL.open;
+    toggle.setAttribute('aria-expanded', drawerOpen); toggle.setAttribute('aria-label', drawerOpen ? 'Tutup menu' : 'Buka menu');
+  };
+  const drawer = open => { drawerOpen = open; side.classList.toggle('-translate-x-full', !open); scrim.classList.toggle('hidden', !open); paint(); };
+  const collapse = on => { html.classList.toggle('nav-collapsed', on); try { localStorage.navCollapsed = on ? '1' : '0'; } catch (e) {} tipHide(); paint(); };
+  toggle.addEventListener('click', () => drawer(!drawerOpen));
+  sideToggle.addEventListener('click', () => lg.matches ? collapse(!html.classList.contains('nav-collapsed')) : drawer(false));
+  scrim.addEventListener('click', () => drawer(false));
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape' && drawerOpen) drawer(false);
+    if ((e.ctrlKey || e.metaKey) && e.key === '\\' && lg.matches) { e.preventDefault(); collapse(!html.classList.contains('nav-collapsed')); }
+  });
+  lg.addEventListener('change', () => drawer(false));
+  // menu-name popup for the icon-only sidebar (hover or keyboard focus), to the right of the icon
+  document.body.insertAdjacentHTML('beforeend', '<div id="railTip" role="tooltip" class="fixed z-[70] hidden px-3 py-2 rounded-lg bg-zinc-900 text-white text-[13px] shadow-lg whitespace-nowrap pointer-events-none"></div>');
+  const tip = document.getElementById('railTip');
+  const tipHide = () => tip.classList.add('hidden');
+  const tipShow = ev => {
+    const a = ev.target.closest?.('[data-tip]');
+    if (!a || !rail()) return tipHide();
+    const r = a.getBoundingClientRect();
+    tip.textContent = a.dataset.tip; tip.classList.remove('hidden');
+    Object.assign(tip.style, { left: r.right + 10 + 'px', top: r.top + r.height / 2 - tip.offsetHeight / 2 + 'px' });
+  };
+  // collapsed: the search box stays (same menu positions) as a search button; clicking it widens the sidebar and focuses it
+  document.getElementById('sideSearch').addEventListener('mousedown', ev => { if (!rail()) return; ev.preventDefault(); collapse(false); setTimeout(() => q.focus(), 200); });
+  side.addEventListener('mouseover', tipShow); side.addEventListener('focusin', tipShow);
+  side.addEventListener('mouseleave', tipHide); side.addEventListener('focusout', tipHide);
+  paint();
+  setRole(CURRENT_USER.role);
+
+  // Navbar: theme, notifications, profile
+  // Panduan Pengguna (navbar): a popup listing the user guides; each one opens in a preview popup or downloads.
+  // shortcut: the guides are fixed text here and download as .html; point `file` at the official PDF when there is one
+  const mark = (c, t) => `<mark style="background-color:${c};color:${c === '#ef4444' ? '#fff' : '#000'};padding:0 4px;border-radius:4px">${t}</mark>`;
+  const sec = (h, body) => `<section><h4>${h}</h4>${body}</section>`;
+  const GUIDES = [
+    { title: 'Panduan RKS', desc: 'Cara mengisi Rencana Kerja dan Syarat-syarat (RKS)', body: [
+      sec('1. Siapkan data', '<p>Lengkapi <b>Detail Pengadaan</b> terlebih dahulu. Halaman RKS terisi otomatis dari data tersebut (nomor, judul, lokasi, jenis kontrak).</p>'),
+      sec('2. Pilih template', '<p>Di step <b>RKS</b>, pilih template sesuai jenis pengadaan. Template RKS kosong bisa diunduh lewat tombol <b>Download</b>.</p>'),
+      sec('3. Baca dan edit dokumen', `<p>Buka tab <b>Halaman RKS</b>, baca dari awal sampai akhir, lalu edit langsung di halaman:</p><ul><li>Bagian ${mark('#ef4444', 'merah')} <b>wajib</b> diisi.</li><li>Bagian ${mark('#fde047', 'kuning')} boleh direvisi (opsional).</li><li>Toolbar menyediakan gaya paragraf, jenis dan ukuran font, tebal/miring/garis bawah, sorotan, perataan, dan daftar.</li></ul>`),
+      sec('4. Simpan dan generate', '<p>Setiap perubahan <b>tersimpan otomatis</b>. Setelah selesai, klik <b>Generate RKS/RK</b> untuk membuat dokumen final; tombol ini aktif setiap kali ada perubahan baru.</p>'),
+      sec('5. Ajukan persetujuan', '<p>Lengkapi Dokumen Pendukung, lalu di step <b>Persetujuan</b> periksa tab Detail dan Pratinjau, kemudian klik <b>Submit</b>.</p>'),
+    ].join('') },
+    { title: 'Panduan RK', desc: 'Cara mengisi Rancangan Kontrak (RK)', body: [
+      sec('1. Siapkan data', '<p>Pastikan <b>Detail Pengadaan</b> sudah lengkap. Halaman RK mengambil judul, lokasi, dan nomor pengadaan dari data tersebut.</p>'),
+      sec('2. Buka Halaman RK', '<p>Di step <b>RKS</b>, buka tab <b>Halaman RK</b>. Template RK kosong bisa diunduh lewat tombol <b>Download</b> › Download Template RK.</p>'),
+      sec('3. Lengkapi para pihak dan pasal', `<p>Isi identitas PIHAK PERTAMA dan PIHAK KEDUA, objek kontrak, dan nilai kontrak:</p><ul><li>Bagian ${mark('#ef4444', 'merah')} <b>wajib</b> diisi, misalnya nama penyedia dan nilai kontrak.</li><li>Bagian ${mark('#fde047', 'kuning')} boleh disesuaikan, misalnya cara pembayaran.</li></ul>`),
+      sec('4. Simpan dan generate', '<p>Perubahan <b>tersimpan otomatis</b>. Klik <b>Generate RKS/RK</b> untuk membuat RK final bersama RKS.</p>'),
+      sec('5. Ajukan persetujuan', '<p>Setelah RKS dan RK digenerate, lanjutkan ke Dokumen Pendukung dan <b>Persetujuan</b>, lalu klik <b>Submit</b>.</p>'),
+    ].join('') },
+  ];
+  // the guide as a page: white paper in both themes (the same text is the downloaded file)
+  const PAGE_CSS = 'font:13px/1.6 Inter,Arial,sans-serif;color:#1f2937';
+  const pageHtml = g => `<article style="${PAGE_CSS}"><h1 style="font-size:18px;margin:0 0 2px">${g.title}</h1><p style="margin:0 0 16px;color:#6b7280">${g.desc}</p><div class="guide-doc">${g.body}</div></article>`;
+  const fileOf = g => URL.createObjectURL(new Blob([`<!DOCTYPE html><html lang="id"><head><meta charset="UTF-8"><title>${g.title}</title><style>body{max-width:720px;margin:40px auto;padding:0 24px}.guide-doc h4{margin:16px 0 4px;font-size:14px}.guide-doc ul{margin:6px 0;padding-left:20px}.guide-doc p{margin:0}</style></head><body>${pageHtml(g)}</body></html>`], { type: 'text/html' }));
+  const fname = g => g.title + '.html';
+  const gb2 = 'inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap h-7 px-2.5 rounded-lg border border-line bg-field text-soft text-[12.5px] hover:bg-hover';
+  const dlIco = icon('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3'), xIco = icon('M18 6 6 18M6 6l12 12');
+  const dlgCls = 'w-[calc(100vw-24px)] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60';
+  document.body.insertAdjacentHTML('beforeend', `<style>.guide-doc h4{margin:16px 0 4px;font-size:14px;font-weight:600}.guide-doc ul{margin:6px 0;padding-left:20px;list-style:disc}.guide-doc li+li{margin-top:4px}</style>
+  <dialog id="guideDlg" aria-labelledby="guideH" class="${dlgCls} max-w-[560px]">
+    <div class="flex items-center gap-3 px-5 pt-4 pb-3.5 border-b border-line">
+      <div class="min-w-0 flex-1"><h3 id="guideH" class="text-[15px] font-medium">Panduan Pengguna</h3><p class="mt-0.5 text-[12.5px] text-mute">Dokumen panduan penggunaan DocGen</p></div>
+      <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${xIco}</button>
+    </div>
+    <ul class="m-5 rounded-lg border border-line bg-card divide-y divide-line">${GUIDES.map((g, i) => `<li class="flex items-center gap-2.5 px-3 py-2.5">
+      <span class="grid place-items-center shrink-0 w-8 h-8 rounded-lg bg-raise text-mute">${icon('M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4')}</span>
+      <span class="min-w-0 flex-1"><span class="block truncate font-medium">${g.title}</span><span class="block truncate text-[12px] text-mute">${g.desc}</span></span>
+      <button type="button" data-guide="${i}" aria-haspopup="dialog" class="${gb2}" aria-label="Lihat ${g.title}">${icon('M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z')}<span class="hidden sm:inline">Lihat Dokumen</span></button>
+      <button type="button" data-guide-dl="${i}" class="${gb2} !px-2" aria-label="Unduh ${g.title}" title="Unduh">${dlIco}</button>
+    </li>`).join('')}</ul>
+  </dialog>
+  <dialog id="guideDocDlg" aria-labelledby="guideDocH" class="${dlgCls} max-w-[800px] h-[calc(100vh-48px)]">
+    <div class="flex flex-col h-full">
+      <div class="flex items-center gap-3 px-5 pt-4 pb-3.5 border-b border-line">
+        <div class="min-w-0 flex-1"><h3 id="guideDocH" class="text-[15px] font-medium truncate"></h3><p id="guideDocSub" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
+        <button type="button" id="guideDocDl" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover shrink-0">${dlIco}Unduh</button>
+        <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${xIco}</button>
+      </div>
+      <div class="flex-1 min-h-0 overflow-auto p-3 bg-bg/40"><div id="guideDocBody" class="mx-auto max-w-[640px] rounded-md border border-line bg-white shadow-sm px-8 py-8"></div></div>
+    </div>
+  </dialog>`);
+  const guide = kitDialog(document.getElementById('guideDlg')), guideDoc = kitDialog(document.getElementById('guideDocDlg'));
+  const download = g => { const a = Object.assign(document.createElement('a'), { href: fileOf(g), download: fname(g) }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+  let shown = null;
+  document.getElementById('guideBtn').addEventListener('click', guide.open);
+  document.getElementById('guideDlg').addEventListener('click', ev => {
+    const v = ev.target.closest('[data-guide]'), d = ev.target.closest('[data-guide-dl]');
+    if (d) download(GUIDES[+d.dataset.guideDl]);
+    if (!v) return;
+    shown = GUIDES[+v.dataset.guide];
+    document.getElementById('guideDocH').textContent = shown.title;
+    document.getElementById('guideDocSub').textContent = shown.desc;
+    document.getElementById('guideDocBody').innerHTML = pageHtml(shown);
+    guideDoc.open();
+  });
+  document.getElementById('guideDocDl').addEventListener('click', () => download(shown));
+  document.getElementById('themeBtn').addEventListener('click', () => kitTheme(html.classList.contains('dark') ? 'light' : 'dark'));
+  // Notifications: approval updates by others on the user's PPL, and PPL assigned to the user (approver, PIC). A click opens
+  // the PPL's Lihat Detail on its page (?ppc=). Read state lasts for the session. shortcut: fixed list matching the sample
+  // PPL in daftar-ppl.js; replace with the notification API
+  const read = new Set(JSON.parse(sessionStorage.notifRead || '[]'));
+  const NOTIF = [
+    ['n5', 'Siti Rahmawati menunjuk Anda sebagai PIC Penanggung Jawab PPL 26000102 · Jasa Pengamanan Fisik Kantor Pusat 2027', '23/11/2026, 14:40', 'Ditugaskan ke Anda', 'ppl-belum-dikirim.html?ppc=26000102'],
+    ['n4', 'Irwan E Hutagalung menolak PPL 26000104 · Pengadaan APD dan Peralatan HSSE RU II. Periksa alasan penolakan lalu perbaiki.', '22/11/2026, 18:22', 'Update approval', 'daftar-ppl.html?ppc=26000104'],
+    ['n3', 'Yohanes Ndapa mengirim PPL 26000106 untuk Anda setujui · Jasa Pemanduan dan Penundaan Kapal', '19/11/2026, 15:30', 'Ditugaskan ke Anda', 'approval-ppl.html?ppc=26000106'],
+    ['n2', 'Pandu Setiadi menolak PPL 26000107 · Pengadaan Fender dan Perlengkapan Dermaga', '19/11/2026, 13:15', 'Update approval', 'daftar-ppl.html?ppc=26000107'],
+    ['n1', 'Dedi Sugiri menyetujui PPL 26000110 · Pengadaan CCTV dan Access Control', '17/11/2026, 12:20', 'Update approval', 'daftar-ppl.html?ppc=26000110'],
+  ].map(([id, text, time, source, href]) => ({ id, text, time, source, href, unread: !read.has(id) && id >= 'n3' }));
+  const saveRead = () => { sessionStorage.notifRead = JSON.stringify(NOTIF.filter(x => !x.unread).map(x => x.id)); };
+  kitNotif(document.getElementById('notifBtn'), document.getElementById('notifPanel'), NOTIF, { onOpenItem: x => { saveRead(); location.href = x.href; } });
+  document.getElementById('notifPanel').addEventListener('click', e => { if (e.target.closest('[data-all]')) saveRead(); });
+  const profPanel = document.getElementById('profPanel'), prof = kitPopover(document.getElementById('profBtn'), profPanel);
+  profPanel.querySelector('[data-logout]').addEventListener('click', async () => {
+    prof.close();
+    if (await kitConfirm({ tone: 'warning', title: 'Keluar dari aplikasi?', desc: 'Anda perlu masuk lagi untuk membuka DocGen.', ok: 'Keluar' })) kitToast('Anda sudah keluar', 'info');
+  });
+})();
