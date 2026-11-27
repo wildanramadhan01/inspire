@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dropdown · ONE FIS Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>(function(){try{var p=localStorage.getItem('theme')||'system';var d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var h=document.documentElement;if(d)h.classList.add('dark');h.style.colorScheme=d?'dark':'light';}catch(e){}})();</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="kit.css">
+<!-- Play CDN for these docs only. For production, build with the Tailwind CLI and tailwind.config.js (see README.md) -->
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="tailwind.config.js"></script>
+</head>
+<body class="bg-bg text-fg antialiased min-h-screen" data-title="Dropdown" data-desc="Pilihan dari daftar. Pilih satu atau pilih banyak dengan checkbox. Dibuat dengan kitDropdown().">
+<!-- sidebar, header and "Lihat kode" are added by shell.js -->
+<div id="page">
+<section class="mb-8" aria-label="Jenis">
+  <h2 class="text-[15px] font-semibold">Jenis</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Semua varian komponen ini. Buka "Lihat kode" untuk menyalin markup-nya.</p>
+  <div class="grid gap-3 sm:grid-cols-2">
+  <div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Pilih satu</p>
+    <p class="mt-0.5 text-[12px] text-mute">Menu tertutup setelah memilih.</p>
+    <div data-demo data-js="js7" class="mt-3 flex flex-wrap items-center gap-2">
+      <button id="ddOne" type="button" data-placeholder="Pilih produk" class="ddb"></button>
+    </div>
+  </div>
+<script type="text/kit" id="js7">
+kitDropdown(document.getElementById('ddOne'), [['pertalite', 'Pertalite'], ['pertamax', 'Pertamax'], ['biosolar', 'Biosolar']]);
+</script>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Pilih banyak</p>
+    <p class="mt-0.5 text-[12px] text-mute">Checkbox di setiap opsi, menu tetap terbuka.</p>
+    <div data-demo data-js="js8" class="mt-3 flex flex-wrap items-center gap-2">
+      <button id="ddMulti" type="button" data-placeholder="Pilih status" class="ddb"></button>
+    </div>
+  </div>
+<script type="text/kit" id="js8">
+kitDropdown(document.getElementById('ddMulti'), [['aktif', 'Aktif'], ['nonaktif', 'Nonaktif'], ['menunggu', 'Menunggu']], { multi: true });
+</script>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Dengan nilai awal</p>
+    <p class="mt-0.5 text-[12px] text-mute">Nilai yang sudah tersimpan ditampilkan saat form dibuka.</p>
+    <div data-demo data-js="js9" class="mt-3 flex flex-wrap items-center gap-2">
+      <button id="ddInit" type="button" class="ddb"></button>
+    </div>
+  </div>
+<script type="text/kit" id="js9">
+kitDropdown(document.getElementById('ddInit'), [['1', 'Shift 1'], ['2', 'Shift 2'], ['3', 'Shift 3']], { selected: ['2'] });
+</script>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Disabled</p>
+    <p class="mt-0.5 text-[12px] text-mute">Belum bisa dipilih karena bergantung pada field lain.</p>
+    <div data-demo data-js="js10" class="mt-3 flex flex-wrap items-center gap-2">
+      <button id="ddDis" type="button" data-placeholder="Pilih MOR dulu" class="ddb" disabled></button>
+    </div>
+  </div>
+<script type="text/kit" id="js10">
+kitDropdown(document.getElementById('ddDis'), [['t1', 'Terminal 1']]);
+</script>
+  </div>
+</section>
+
+<section class="mb-8" aria-label="Contoh implementasi">
+  <h2 class="text-[15px] font-semibold">Contoh implementasi</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Komponen dipakai bersama komponen lain seperti di halaman aplikasi.</p>
+  <div class="grid gap-3 ">
+  <div class="min-w-0">
+    <p class="text-[13px] font-medium">Filter daftar</p><p class="mt-0.5 mb-3 text-[12.5px] text-mute">Dropdown multi-pilih dipakai sebagai filter, digabung dengan pencarian.</p>
+    <div data-demo data-js="js11" class="rounded-lg border border-line bg-bg/60 p-3 sm:p-4 ">
+      <div class="flex flex-wrap items-center gap-2 mb-3">
+        <label class="flex w-full sm:w-56 items-center gap-2.5 h-9 px-3 rounded-lg border border-line bg-field text-mute focus-within:border-line3">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+          <input id="exDdQ" type="search" placeholder="Cari SPBU" aria-label="Cari SPBU" class="w-full bg-transparent outline-none text-fg placeholder:text-mute">
+        </label>
+        <button id="exDdProduk" type="button" data-placeholder="Semua produk" class="ddb"></button>
+        <button id="exDdStatus" type="button" data-placeholder="Semua status" class="ddb"></button>
+        <span id="exDdInfo" class="ml-auto text-[12.5px] text-mute"></span>
+      </div>
+      <ul id="exDdList" class="rounded-lg border border-line bg-card divide-y divide-line"></ul>
+    </div>
+  </div>
+<script type="text/kit" id="js11">
+const data = [
+  { nama: 'SPBU 54.601.01', produk: 'Pertalite', status: 'Aktif' },
+  { nama: 'SPBU 54.601.12', produk: 'Pertamax', status: 'Aktif' },
+  { nama: 'SPBU 54.602.07', produk: 'Biosolar', status: 'Nonaktif' },
+  { nama: 'SPBU 54.603.03', produk: 'Pertalite', status: 'Aktif' },
+  { nama: 'SPBU 54.604.15', produk: 'Pertamax', status: 'Nonaktif' },
+  { nama: 'SPBU 54.605.09', produk: 'Biosolar', status: 'Aktif' },
+];
+const sel = { produk: [], status: [] };
+const list = document.getElementById('exDdList'), info = document.getElementById('exDdInfo'), q = document.getElementById('exDdQ');
+const badge = s => `<span class="inline-flex items-center h-5 px-2 rounded-full text-[12px] font-medium whitespace-nowrap ${s === 'Aktif' ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300' : 'bg-zinc-500/15 text-dim'}">${s}</span>`;
+const render = () => {
+  const cari = q.value.trim().toLowerCase();
+  const hasil = data.filter(r => (!cari || r.nama.toLowerCase().includes(cari)) && (!sel.produk.length || sel.produk.includes(r.produk)) && (!sel.status.length || sel.status.includes(r.status)));
+  list.innerHTML = hasil.map(r => `<li class="flex items-center justify-between gap-3 px-3 py-2"><span>${r.nama} <span class="text-mute">· ${r.produk}</span></span>${badge(r.status)}</li>`).join('') || '<li class="px-3 py-6 text-center text-mute">Tidak ada SPBU yang cocok.</li>';
+  kitMark(list, cari);
+  info.textContent = `${hasil.length} dari ${data.length} SPBU`;
+};
+kitDropdown(document.getElementById('exDdProduk'), [['Pertalite', 'Pertalite'], ['Pertamax', 'Pertamax'], ['Biosolar', 'Biosolar']], { multi: true, onChange: v => { sel.produk = v; render(); } });
+kitDropdown(document.getElementById('exDdStatus'), [['Aktif', 'Aktif'], ['Nonaktif', 'Nonaktif']], { multi: true, onChange: v => { sel.status = v; render(); } });
+q.addEventListener('input', render);
+render();
+</script>
+  </div>
+</section>
+</div>
+<script src="kit.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>
