@@ -398,7 +398,7 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
     let first = null;
     fields.forEach(f => {
       const c = $(f.k), locked = f.dis || c?.disabled || (c?.readOnly && c.tagName === 'INPUT') || (f.dep && !ctl[f.dep].get()[0]); // fields nobody can fill are not checked
-      const bad = !!(f.req && !locked && empty(f, v[f.k]));
+      const bad = !!(KIT_ENFORCE_REQUIRED && f.req && !locked && empty(f, v[f.k]));
       const box = el.querySelector(`[data-f="${f.k}"]`);
       box.querySelector('[data-err]').classList.toggle('hidden', !bad);
       const target = f.t === 'tags' || f.t === 'tree' ? box.querySelector('[data-box]') : f.t === 'checks' || f.t === 'radio' ? null : $(f.k);

@@ -159,7 +159,7 @@
       if (!pplShown(k, f) || (WD && !APPROVER_KEYS.includes(k))) return;
       const v = val(k);
       if (t === 'date' && v === null) return bad.push([k, 'Format tanggal dd/mm/yyyy.']);
-      if (req && !v) return bad.push([k, `${t === 'dd' || t === 'radio' ? 'Pilih' : t === 'file' ? 'Unggah' : 'Isi'} ${l.replace(/^Upload /, '').toLowerCase()}.`]);
+      if (KIT_ENFORCE_REQUIRED && req && !v) return bad.push([k, `${t === 'dd' || t === 'radio' ? 'Pilih' : t === 'file' ? 'Unggah' : 'Isi'} ${l.replace(/^Upload /, '').toLowerCase()}.`]);
       if (t === 'email' && v && !/^\S+@\S+\.\S+$/.test(v)) bad.push([k, 'Format email tidak valid.']);
     });
     if (!WD && val('mulai') && val('berakhir') && val('berakhir') < val('mulai')) bad.push(['berakhir', 'Waktu berakhir tidak boleh sebelum waktu mulai.']);
@@ -242,10 +242,10 @@
     if (first) {
       box(first).scrollIntoView({ block: 'center', behavior: 'smooth' });
       (box(first).querySelector('input, textarea, .ddb'))?.focus({ preventScroll: true });
-      return kitToast('Lengkapi field yang wajib diisi', 'error');
+      return kitToast(KIT_ENFORCE_REQUIRED ? 'Lengkapi field yang wajib diisi' : 'Periksa kembali field yang ditandai', 'error');
     }
     if (!(await kitConfirm(WD ? { tone: 'info', title: 'Simpan perubahan approver?', desc: `PPL ${EDIT.ppc} tetap menunggu persetujuan, sekarang oleh ${val('approver')}.`, ok: 'Submit' }
-      : { tone: 'info', title: 'Submit PPL?', desc: `PPL "${val('judul')}" dikirim ke ${val('approver')} untuk disetujui.`, ok: 'Submit' }))) return;
+      : { tone: 'info', title: 'Submit PPL?', desc: `PPL "${val('judul') || 'tanpa judul'}" dikirim ke ${val('approver') || 'approver'} untuk disetujui.`, ok: 'Submit' }))) return;
     const r = save('Waiting');
     sessionStorage.pplToast = WD ? `Perubahan penanggung jawab & approver PPL ${r.ppc} tersimpan` : `PPL ${r.ppc} ${EDIT ? 'disubmit ulang' : 'disubmit'} dan menunggu persetujuan di menu Approval PPL`;
     location.href = 'daftar-ppl.html';

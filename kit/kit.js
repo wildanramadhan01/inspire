@@ -23,6 +23,9 @@ const KIT_BADGE_COLOR = {
 };
 // top of a menu/popup h px tall under the control rect r: below it, or above it when it would be cut off at the bottom of
 // the screen and there is more room above (dropdowns, tag select, calendar)
+// Mandatory fields (red *): false = the prototype lets every form save or submit with them empty; the * stays as a marker.
+// Format checks (email, dates, TKDN ≤ 100%) still run on values that are filled. Set true to enforce them again.
+const KIT_ENFORCE_REQUIRED = false;
 const kitTop = (r, h, gap = 4) => Math.max(8, innerHeight - r.bottom - gap - 8 >= h || innerHeight - r.bottom >= r.top ? r.bottom + gap : r.top - h - gap);
 const KIT_STATUS_COLOR = { success: 'green', warning: 'yellow', danger: 'red', info: 'blue', neutral: 'gray' }; // DESIGN.md §1 status → colour
 const KIT_BADGE = Object.fromEntries(Object.entries(KIT_STATUS_COLOR).map(([k, c]) => [k, KIT_BADGE_COLOR[c].soft])); // kept for older code

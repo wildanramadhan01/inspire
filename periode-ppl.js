@@ -12,7 +12,7 @@
   const MAX_DAY = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
   const DESC = { Periodic: 'Input rencana pengadaan untuk periode baru', Conditional: 'Penambahan atau perubahan rencana pengadaan di tahun berjalan' };
   // dates are 'MM-DD' (no year); tahun '' = Over Years
-  const dm = v => { const [m, d] = v.split('-'); return `${+d} ${BULAN[+m - 1]}`; };
+  const dm = v => { if (!v) return '-'; const [m, d] = v.split('-'); return `${+d} ${BULAN[+m - 1]}`; };
   let rows = [
     ['ALL', 'Periodic', '10-01', '12-31', ''],
     ['ALL', 'Conditional', '01-01', '09-30', ''],
@@ -180,7 +180,8 @@
   form.addEventListener('submit', ev => {
     ev.preventDefault();
     const v = { kode: kode.get()[0], aktivitas: akt.get()[0], deskripsi: $('fDesc').value.trim(), mulai: getDm(mulai), selesai: getDm(selesai), tahun: isOver() ? '' : thn.get()[0] || '', aktif: aktif.getAttribute('aria-checked') === 'true' };
-    const bad = { fKode: !v.kode, fAkt: !v.aktivitas, fDesc: !v.deskripsi, fMulai: !okDm(v.mulai), fSelesai: !okDm(v.selesai), fTahun: !isOver() && !v.tahun };
+    const R = KIT_ENFORCE_REQUIRED; // empty mandatory fields pass unless enforced; a filled date must still be a real date
+    const bad = { fKode: R && !v.kode, fAkt: R && !v.aktivitas, fDesc: R && !v.deskripsi, fMulai: v.mulai ? !okDm(v.mulai) : R, fSelesai: v.selesai ? !okDm(v.selesai) : R, fTahun: R && !isOver() && !v.tahun };
     Object.entries(bad).forEach(([id, on]) => show(id, on));
     const first = Object.keys(bad).find(id => bad[id]);
     if (first) { ($(first).matches('.ddb, textarea') ? $(first) : $(first).querySelector('.ddb, input')).focus(); return; }

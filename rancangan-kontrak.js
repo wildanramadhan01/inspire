@@ -213,7 +213,7 @@
     ['rkJenis', 'rkJudul'].forEach(id => showErr(id, false)); showErr('rkEks', false, $('rkEks'));
     dirty = false;
   };
-  const validate = () => [showErr('rkJenis', !jenis.get().length), showErr('rkJudul', !$('rkJudul').value.trim()), showErr('rkEks', !eks.get(), $('rkEks'))].some(Boolean);
+  const validate = () => { const R = KIT_ENFORCE_REQUIRED; return [showErr('rkJenis', R && !jenis.get().length), showErr('rkJudul', R && !$('rkJudul').value.trim()), showErr('rkEks', R && !eks.get(), $('rkEks'))].some(Boolean); };
 
   const shown = () => {
     const s = q.value.trim().toLowerCase(), st = status.get();
@@ -280,7 +280,7 @@
   $('rkSave').addEventListener('click', () => { store(); kitToast('Draft tersimpan'); });
   $('rkSubmit').addEventListener('click', async () => {
     if (validate()) { form.querySelector('[aria-invalid=true]')?.focus(); kitToast('Lengkapi field wajib', 'error'); return; }
-    if (!(await kitConfirm({ tone: 'info', title: 'Submit rancangan kontrak?', desc: `${get().judul} akan dikirim untuk direview dan statusnya menjadi In Progress.`, ok: 'Submit' }))) return;
+    if (!(await kitConfirm({ tone: 'info', title: 'Submit rancangan kontrak?', desc: `${get().judul || 'Rancangan kontrak ini'} akan dikirim untuk direview dan statusnya menjadi In Progress.`, ok: 'Submit' }))) return;
     store(); cur.status = 'In Progress'; cur.log.push({ ...who(CURRENT_USER.name), status: ['Diajukan', 'blue'], at: new Date(), ket: 'Rancangan kontrak diajukan untuk direview.' }); renderList(); paint();
     kitToast('Rancangan kontrak berhasil disubmit');
   });

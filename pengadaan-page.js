@@ -404,14 +404,15 @@ function pengadaanPage({ title, noun, rows, split = false }) {
   });
   form.addEventListener('submit', ev => {
     const v = { nama: $('fNama').value.trim(), kbo: $('fKbo').value.trim(), jenis: dd.jenis.get()[0], lokasi: dd.lokasi.get()[0], tanggal: tgl.get(), konseptor: dd.konseptor.get()[0] };
+    const R = KIT_ENFORCE_REQUIRED; // mandatory fields (red *) are only checked when enforced
     const bad = [
-      showErr('fNama', !v.nama), showErr('fKbo', !v.kbo),
-      showErr('fJenis', !v.jenis), showErr('fLokasi', !v.lokasi), showErr('fKonseptor', !v.konseptor),
-      showErr('fTanggal', !v.tanggal, null),
+      showErr('fNama', R && !v.nama), showErr('fKbo', R && !v.kbo),
+      showErr('fJenis', R && !v.jenis), showErr('fLokasi', R && !v.lokasi), showErr('fKonseptor', R && !v.konseptor),
+      showErr('fTanggal', R && !v.tanggal, null),
     ];
-    tgl.setError(!v.tanggal);
+    tgl.setError(R && !v.tanggal);
     if (bad.some(Boolean)) { ev.preventDefault(); form.querySelector('[aria-invalid=true]')?.focus(); return; }
-    const r = { ...v, rks: $('fRks').value, status: 'Draft' };
+    const r = { ...v, nama: v.nama || '(Tanpa nama)', rks: $('fRks').value, status: 'Draft' };
     rows.unshift(r);
     view.added(r);
     kitToast('Data tersimpan');
