@@ -27,10 +27,10 @@ function pengadaanPage({ title, noun, rows, split = false }) {
   <dialog id="pgDlg" aria-labelledby="pgDlgH" class="${dlg} max-w-[560px]">
     <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
       <div class="min-w-0"><h3 id="pgDlgH" class="text-[15px] font-medium">Detail ${e(noun)}</h3><p id="pgDlgSub" class="mt-0.5 text-[12.5px] text-mute"></p></div>
-      <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${x}</button>
+      <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${x}</button>
     </div>
     <dl id="pgDlgBody" class="grid grid-cols-2 gap-x-6 gap-y-3.5 px-5 py-4"></dl>
-    <div class="flex justify-end px-5 py-3.5 border-t border-line"><button type="button" data-close class="${btn2}">Tutup</button></div>
+    <div class="flex justify-end px-5 py-3.5 border-t border-line"><button type="button" data-close class="${btn2}">Close</button></div>
   </dialog>`;
   // list (left) + detail (right); on desktop both fill the window height and scroll on their own
   const splitHtml = `<div id="pgSplit" class="grid gap-4 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)] lg:h-[calc(100vh-140px)]">
@@ -47,19 +47,19 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       <div class="flex items-center gap-3">
         <div class="flex-1 min-w-0 overflow-x-auto"><ol id="dtSteps" class="flex items-center gap-1.5 w-max" aria-label="Tahapan"></ol></div>
         <div class="flex shrink-0 items-center gap-2">
-          <button id="dtPrev" type="button" class="${btn2} inline-flex items-center gap-1.5 !pl-3">${icon('m15 18-6-6 6-6')}Sebelumnya</button>
-          <button id="dtNext" type="button" class="${btn2} inline-flex items-center gap-1.5 !pr-3">Selanjutnya${icon('m9 18 6-6-6-6')}</button>
+          <button id="dtPrev" type="button" class="${btn2} inline-flex items-center gap-1.5 !pl-3">${icon('m15 18-6-6 6-6')}Previous</button>
+          <button id="dtNext" type="button" class="${btn2} inline-flex items-center gap-1.5 !pr-3">Next${icon('m9 18 6-6-6-6')}</button>
         </div>
       </div>
       <!-- each form section is its own box (detail-pekerjaan.js) -->
       <div id="dtBody" class="flex-1 min-h-0 overflow-y-auto">
-        <!-- step header: name and what the step holds; on the right Gunakan Template (Detail Pengadaan) or Tambah Anggota (Team Proyek), then Simpan sebagai Draft -->
+        <!-- step header: name and what the step holds; on the right Gunakan Template (Detail Pengadaan) or Tambah Anggota (Anggota), then Simpan sebagai Draft -->
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3 px-5 py-3.5 rounded-lg border border-line bg-card">
           <div class="min-w-[12rem] flex-1"><h3 id="dtStepH" class="text-[14px] font-semibold"></h3><p id="dtStepD" class="mt-0.5 text-[12.5px] text-mute"></p></div>
           <div id="dtStepActs" class="flex flex-wrap items-center gap-2 max-w-full">
-            <button id="dtTemplate" type="button" class="${btn2} inline-flex items-center gap-1.5 shrink-0 hidden">${icon('M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M4 9h4M4 15h4')}Gunakan Template</button>
+            <button id="dtTemplate" type="button" class="${btn2} inline-flex items-center gap-1.5 shrink-0 hidden">${icon('M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M4 9h4M4 15h4')}Use Template</button>
             <button id="dtStepAdd" type="button" class="${btn2} inline-flex items-center gap-1.5 shrink-0 hidden">${icon('M12 5v14M5 12h14')}Tambah Anggota</button>
-            <button id="dtSave" type="button" class="${btn2} inline-flex items-center gap-1.5 shrink-0">${icon('M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7')}Simpan sebagai Draft</button>
+            <button id="dtSave" type="button" class="${btn2} inline-flex items-center gap-1.5 shrink-0">${icon('M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7')}Save as Draft</button>
             <button id="dtSubmit" type="button" class="${btn1} hidden">${icon('M22 2 11 13M22 2l-7 20-4-9-9-4z')}Submit</button>
           </div>
         </div>
@@ -69,7 +69,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
           <!-- role View approves: Reject / Approve, only while In Progress (app.js role switch) -->
           <button id="dtReject" type="button" class="hidden inline-flex items-center gap-1.5 h-9 px-4 shrink-0 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700">${icon('M18 6 6 18M6 6l12 12')}Reject</button>
           <button id="dtApprove" type="button" class="hidden inline-flex items-center gap-1.5 h-9 px-4 shrink-0 rounded-lg bg-emerald-600 text-white font-medium hover:bg-emerald-700">${icon('M20 6 9 17l-5-5')}Approve</button>
-          <button id="dtLink" type="button" aria-label="Salin Link" title="Salin Link" class="grid place-items-center w-9 h-9 shrink-0 rounded-lg border border-line bg-field text-soft hover:bg-hover">${ICON.link}</button>
+          <button id="dtLink" type="button" aria-label="Copy Link" title="Copy Link" class="grid place-items-center w-9 h-9 shrink-0 rounded-lg border border-line bg-field text-soft hover:bg-hover">${ICON.link}</button>
         </div>
         <div id="dtForm" class="space-y-3"></div>
         <div id="dtTeam" class="hidden"></div>
@@ -88,7 +88,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
     <button id="newBtn" type="button" class="${btn1}">${plus}Buat ${e(noun)}</button>
     <!-- Buat mode (split): Kembali -->
     <div id="pgCreateBar" class="hidden flex flex-wrap items-center gap-2">
-      <button id="dtBack" type="button" class="${btn2} inline-flex items-center gap-1.5">${icon('M19 12H5M12 19l-7-7 7-7')}Kembali</button>
+      <button id="dtBack" type="button" class="${btn2} inline-flex items-center gap-1.5">${icon('M19 12H5M12 19l-7-7 7-7')}Back</button>
     </div>
   </div>
   ${split ? splitHtml : tableHtml}
@@ -97,7 +97,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       <div class="flex items-start gap-3 px-5 pt-4 pb-3.5 border-b border-line">
         <span class="grid place-items-center shrink-0 w-9 h-9 rounded-full bg-accent/10 text-accent" aria-hidden="true">${plus}</span>
         <div class="min-w-0 flex-1"><h3 id="newDlgH" class="text-[15px] font-medium">Buat ${e(noun)}</h3><p class="mt-0.5 text-[12.5px] text-mute truncate">${e(noun)} baru disimpan dengan status Draft</p></div>
-        <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${x}</button>
+        <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${x}</button>
       </div>
       <div class="px-5 py-4 overflow-y-auto grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
         <div class="sm:col-span-2">${lab('Nama Pengadaan', 'fNama')}<input id="fNama" data-req placeholder="Contoh: Pengadaan Barang Fire Truck di FT Waingapu" aria-describedby="fNamaErr" class="${input}">${err('fNama', 'Isi nama pengadaan.')}</div>
@@ -109,8 +109,8 @@ function pengadaanPage({ title, noun, rows, split = false }) {
         ${ddField('fKonseptor', 'Konseptor', 'Pilih konseptor')}
       </div>
       <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line">
-        <button type="button" data-close class="${btn2}">Batal</button>
-        <button type="submit" class="${btn1}" disabled>Simpan</button>
+        <button type="button" data-close class="${btn2}">Cancel</button>
+        <button type="submit" class="${btn1}" disabled>Save</button>
       </div>
     </form>
   </dialog>
@@ -147,9 +147,9 @@ function pengadaanPage({ title, noun, rows, split = false }) {
         : k === 'rks' ? `<span class="font-medium text-fg">${e(r.rks)}</span>`
         : e(r[k]),
       actions: () => [
-        { key: 'detail', label: 'Lihat Detail', icon: ICON.detail },
+        { key: 'detail', label: 'View Detail', icon: ICON.detail },
         { key: 'rk', label: 'Dokumen RK', icon: ICON.rk },
-        { key: 'link', label: 'Salin Link Dokumen Pekerjaan', icon: ICON.link },
+        { key: 'link', label: 'Copy Link', icon: ICON.link },
       ],
       onAction: (key, r) => {
         if (key === 'detail') {
@@ -166,7 +166,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
   };
 
   const splitView = () => {
-    const STEPS = ['Detail Pengadaan', 'Team Proyek', 'RKS', 'Dokumen Pendukung', 'Persetujuan'];
+    const STEPS = ['Detail Pengadaan', 'Anggota', 'RKS', 'Dokumen Pendukung', 'Persetujuan'];
     const STEP_DESC = ['Informasi pekerjaan, ketentuan pemilihan penyedia, dan nilai pengadaan', 'Anggota tim per peran dalam pengadaan ini', 'Rencana Kerja dan Syarat-syarat pengadaan', 'Dokumen pendukung yang dilampirkan pada pengadaan', 'Alur dan status persetujuan pengadaan'];
     let cur = null, step = 1, form = null, team = null, rks = null, dok = null, pst = null, dirty = false, creating = false;
     const list = $('pgList'), q = $('pgQ'), save = $('dtSave');
@@ -256,7 +256,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
           </ol>
           <p class="mt-3">Terima kasih atas perhatian dan kerja samanya!</p>
         </div>
-        <div class="mt-5 flex justify-end"><button type="submit" class="h-9 px-4 rounded-lg bg-accent text-white font-medium hover:bg-accenthover">Mengerti</button></div>
+        <div class="mt-5 flex justify-end"><button type="submit" class="h-9 px-4 rounded-lg bg-accent text-white font-medium hover:bg-accenthover">Got It</button></div>
       </form>`;
       document.body.appendChild(d);
       d.addEventListener('close', () => d.remove());
@@ -280,7 +280,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       $('pgTitle').textContent = on ? `Buat ${noun}` : title;
       $('dtHead').classList.toggle('hidden', on); // the page title already says Buat …
     };
-    const discardOk = async () => !dirty || kitConfirm({ tone: 'warning', title: 'Buang perubahan?', desc: creating ? `${noun} baru belum disimpan.` : `Perubahan pada ${cur.rks} belum disimpan.`, ok: 'Buang' });
+    const discardOk = async () => !dirty || kitConfirm({ tone: 'warning', title: 'Buang perubahan?', desc: creating ? `${noun} baru belum disimpan.` : `Perubahan pada ${cur.rks} belum disimpan.`, ok: 'Discard' });
     const create = async () => {
       if (!(await discardOk())) return;
       setCreating(true);
@@ -354,16 +354,18 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       ['dtApprove', 'dtReject'].forEach(id => $(id).classList.toggle('hidden', creating || !viewOnly()));
     };
     addEventListener('rolechange', () => { if (creating) renderSteps(); else { const s = step; open(cur); step = s; renderSteps(); } });
-    const decide = (status, msg, badge, ket) => {
-      (cur.decisions ||= []).push({ m: { nama: CURRENT_USER.name, jabatan: CURRENT_USER.role }, status: badge, at: new Date(), ket, file: '' });
+    // d = kitDecision result: Catatan (optional, else the default text) and Lampiran (file names shown in Riwayat)
+    const decide = (status, msg, badge, ket, d) => {
+      (cur.decisions ||= []).push({ m: { nama: CURRENT_USER.name, jabatan: CURRENT_USER.role }, status: badge, at: new Date(), ket: d.catatan || ket, file: d.lampiran.map(f => f.name).join(', ') });
       Object.assign(cur, { status, done: undefined }); renderList(); renderSteps(); kitToast(msg);
     };
     $('dtApprove').addEventListener('click', async () => {
-      if (await kitConfirm({ tone: 'success', title: 'Approve pengadaan?', desc: `${cur.nama} akan disetujui dan statusnya menjadi Signed.`, ok: 'Approve' })) decide('Signed', 'Pengadaan disetujui', ['Disetujui', 'green'], 'Pengadaan disetujui.');
+      const d = await kitDecision({ tone: 'success', title: 'Approve pengadaan?', desc: `${cur.nama} akan disetujui dan statusnya menjadi Signed.`, ok: 'Approve' });
+      if (d) decide('Signed', 'Pengadaan disetujui', ['Disetujui', 'green'], 'Pengadaan disetujui.', d);
     });
     $('dtReject').addEventListener('click', async () => {
-      const why = await kitConfirm({ tone: 'warning', title: 'Reject pengadaan?', desc: `${cur.nama} dikembalikan ke Konseptor dengan status Draft.`, ok: 'Reject', reason: { label: 'Alasan penolakan', placeholder: 'Tulis alasan penolakan' } });
-      if (why) decide('Draft', 'Pengadaan ditolak', ['Ditolak', 'red'], why);
+      const d = await kitDecision({ tone: 'warning', title: 'Reject pengadaan?', desc: `${cur.nama} dikembalikan ke Konseptor dengan status Draft.`, ok: 'Reject', note: 'Alasan', required: true });
+      if (d) decide('Draft', 'Pengadaan ditolak', ['Ditolak', 'red'], 'Pengadaan ditolak.', d);
     });
     $('dtLink').addEventListener('click', () => copyLink(cur)); // same link as Salin Link Dokumen Pekerjaan in the table view
     open(rows[0]);

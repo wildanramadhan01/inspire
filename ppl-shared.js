@@ -3,6 +3,11 @@
 // shortcut: option lists are placeholders until the master data (menu Master Data) is connected
 const YEARS = ['2025', '2026', '2027', '2028'];
 const PPL_F = { // [key, label, type, required, options | extra]
+  rencana: ['Jenis Rencana Pengadaan', 'radio', 1, ['Periodic', 'Conditional']],
+  kondisional: ['Jenis PPL Conditional', 'radio', 1, ['Ubah PPL Periodic', 'Tambah PPL Conditional']],
+  refPpc: ['PPL Periodic yang Diubah', 'dd', 1, []], // options: PPL_PERIODIC
+  justKet: ['Keterangan', 'area', 1, 'Jelaskan alasan PPL Conditional ini dibutuhkan'],
+  justDoc: ['Upload Dokumen Justifikasi', 'file', 1, '.pdf,.docx'],
   tahun: ['Tahun Periode', 'dd', 1, YEARS],
   kbo: ['KBO', 'text', 1, 'Contoh: KPI45500'],
   namaKbo: ['Nama KBO', 'text', 1, 'Contoh: HSSE RU II'],
@@ -19,6 +24,7 @@ const PPL_F = { // [key, label, type, required, options | extra]
   lokasi: ['Lokasi Pelaksana Pemilihan Penyedia', 'dd', 1, ['Kantor Pusat', 'Regional 1 - Sumatra', 'Regional 2 - Jawa Bagian Barat', 'Regional 3 - Jatimbalinus', 'Regional 4 - Kalimantan', 'Regional 5 - Sulawesi & Papua']],
   ruangLingkup: ['Rencana Ruang Lingkup Pengadaan', 'area', 1, 'Uraikan ruang lingkup pekerjaan yang direncanakan'],
   metode: ['Usulan Metode Pemenuhan Kebutuhan', 'dd', 0, ['Tender', 'Pengadaan Langsung', 'Sinergi Pertamina Group', 'Penunjukan Langsung']],
+  publikasi: ['Publikasi', 'toggle', 0],
   nilai: ['Estimasi Nilai Anggaran', 'money', 1],
   kimap: ['Service Master / KIMAP', 'text', 0, 'Kode service master atau KIMAP'],
   pembiayaan: ['Jenis Pembiayaan', 'radio', 0, ['Operasional (termasuk ABO khusus)', 'Investasi']],
@@ -33,13 +39,43 @@ const PPL_F = { // [key, label, type, required, options | extra]
 };
 // groups: [title, fields, full-width fields]
 const PPL_GROUPS = [
+  ['Jenis Rencana Pengadaan', ['rencana', 'kondisional', 'refPpc']],
+  ['PPL Conditional Justifikasi', ['justKet', 'justDoc'], ['justKet']],
   ['Informasi PPL', ['tahun', 'kbo', 'namaKbo', 'fungsi']],
   ['Penanggung Jawab & Approver', ['pic', 'picEmail', 'approver', 'approverEmail']],
-  ['Detail Pengadaan', ['judul', 'jenis', 'sifat', 'pelaksana', 'lokasi', 'kodeStatus', 'metode', 'ruangLingkup'], ['judul', 'ruangLingkup']],
+  ['Detail Pengadaan', ['judul', 'jenis', 'sifat', 'pelaksana', 'lokasi', 'kodeStatus', 'metode', 'publikasi', 'ruangLingkup'], ['judul', 'ruangLingkup']],
   ['Anggaran', ['nilai', 'kimap', 'tahunBeban', 'pembiayaan', 'pembebanan']], // radios last, as in Detail Pengadaan
   ['Rencana Waktu Pemanfaatan Kontrak oleh FPP', ['mulai', 'berakhir']],
   ['Kualifikasi Penyedia & TKDN', ['kbup', 'golongan', 'tkdnKat', 'tkdn']],
 ];
+// fields shown only for some answers (form and Lihat Detail); f = the form's values
+const PPL_WHEN = {
+  kondisional: f => f.rencana === 'Conditional',
+  refPpc: f => f.rencana === 'Conditional' && f.kondisional === 'Ubah PPL Periodic',
+  justKet: f => f.rencana === 'Conditional' && f.kondisional === 'Tambah PPL Conditional',
+  justDoc: f => f.rencana === 'Conditional' && f.kondisional === 'Tambah PPL Conditional',
+  publikasi: f => /tender/i.test(f.metode || ''), // open methods only; Penunjukan Langsung and Sinergi are closed
+};
+const pplShown = (k, f) => !PPL_WHEN[k] || PPL_WHEN[k](f);
+// Approved Periodic PPL that a Conditional "Ubah PPL Periodic" can change: [ppc, judul, Informasi PPL values].
+// shortcut: the approved sample rows of Daftar PPL (daftar-ppl.js), kept in step by hand until there is a PPL API
+const PPL_PERIODIC = [
+  ['26000105', 'Jasa Inspeksi Peralatan Pemadam Kebakaran', { tahun: '2026', kbo: 'KPI45500', namaKbo: 'HSSE RU II', fungsi: 'HSSE RU II' }],
+  ['26000108', 'Program Pelatihan UMKM Binaan 2027', { tahun: '2027', kbo: 'KPI61100', namaKbo: 'CSR & SMEPP Management', fungsi: 'CSR & SMEPP Management' }],
+  ['26000110', 'Pengadaan CCTV dan Access Control', { tahun: '2026', kbo: 'KPI11500', namaKbo: 'Security Physical', fungsi: 'Security Physical' }],
+];
+
+// Withdraw (PPL Module flow 18.1 / 18.2): the maker cancels a Waiting PPL; Konseptor and Admin only
+const pplCanWithdraw = r => r.status === 'Waiting' && ['Konseptor', 'Admin'].includes(CURRENT_USER.role);
+const pplStamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
+const pplAskWithdraw = r => kitConfirm({ tone: 'danger', title: 'Withdraw PPL?', desc: `PPL ${r.ppc} dibatalkan dan statusnya menjadi Withdraw. PPL yang di-withdraw tidak bisa diubah atau disubmit lagi.`, ok: 'Withdraw', reason: { label: 'Alasan Withdraw', placeholder: 'Tulis alasan PPL dibatalkan' } });
+// stores the Withdraw (status, reason, a Log History entry) by PPC like the other status changes; returns the patch
+const pplWithdraw = (r, why) => {
+  const all = JSON.parse(sessionStorage.pplPatch || '{}'), p = all[r.ppc] || {};
+  all[r.ppc] = { ...p, status: 'Withdraw', withdrawWhy: why, events: [...(p.events || r.events || []), { status: 'Withdraw', kondisi: r.kondisi, aksi: 'PPL di-withdraw oleh pembuat', oleh: CURRENT_USER.name, at: pplStamp(), catatan: why }] };
+  sessionStorage.pplPatch = JSON.stringify(all);
+  return all[r.ppc];
+};
 
 const pplFieldName = k => k === 'cur' ? 'Mata Uang' : PPL_F[k][0];
 // a field value as shown: '-' when empty, dates dd/mm/yyyy, % on TKDN
@@ -54,7 +90,7 @@ const pplFormOf = r => {
   if (r.form) return r.form;
   const [namaKbo, kbo = ''] = (r.kbo || '').split(' - ');
   const [approver, approverEmail = ''] = (r.approver[0] || '').split(' - ');
-  return { judul: r.judul, pic: r.pic, pelaksana: r.pelaksana, fungsi: r.fungsi, jenis: r.jenis, tahun: r.tahun, namaKbo, kbo, approver, approverEmail };
+  return { rencana: r.rencana, kondisional: r.kondisional, refPpc: r.refPpc, justKet: r.justKet, justDoc: r.justDoc, judul: r.judul, pic: r.pic, pelaksana: r.pelaksana, fungsi: r.fungsi, jenis: r.jenis, tahun: r.tahun, namaKbo, kbo, approver, approverEmail };
 };
 // the change log grouped by save (sid), newest first
 const pplSaves = changes => Object.values(changes.reduce((g, c) => { (g[c.sid ?? c.at + c.oleh] ||= []).push(c); return g; }, {})).reverse();

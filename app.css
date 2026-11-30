@@ -17,7 +17,11 @@ main{transition:padding-left .2s ease}
 #side.kit-rail [data-glabel]::after{opacity:1}
 #side.kit-rail #sideQ{opacity:0;pointer-events:none}
 #side.kit-rail #sideSearch{cursor:pointer}
-#side.kit-rail nav a,#side.kit-rail [data-parent]{justify-content:flex-start;padding-left:.625rem;padding-right:.625rem}
+/* icon-only: each item is centred in the strip; its text is taken out of the row so the icon sits in the middle, and the scrollbar is hidden (the list still scrolls) */
+#side.kit-rail nav a,#side.kit-rail [data-parent]{justify-content:center;padding-left:0;padding-right:0;width:100%}
+#side.kit-rail nav [data-label]{position:absolute;width:0;overflow:hidden}
+#side.kit-rail nav{scrollbar-width:none}
+#side.kit-rail nav::-webkit-scrollbar{display:none}
 #side.kit-rail [data-g]+[data-g]{margin-top:0;padding-top:0;border-top:0}
 /* RKS/RK page text (rks-step.js): Tailwind preflight resets headings and lists, so the document look is set here */
 .doc-page h1{font-size:16px;font-weight:700;margin-top:.75rem}
@@ -28,7 +32,7 @@ main{transition:padding-left .2s ease}
 .doc-page ul{list-style:disc;padding-left:1.25rem}
 .doc-page ol{list-style:decimal;padding-left:1.25rem}
 .doc-page blockquote{padding-left:1.25rem;font-style:italic;border-left:2px solid rgb(0 0 0 / .2)}
-/* tables with a custom Action column (Team Proyek, Periode PPL): it stays on the right like the kit's */
+/* tables with a custom Action column (Anggota, Periode PPL): it stays on the right like the kit's */
 table[data-role-table] tr>:last-child,#ppTable tr>:last-child{position:sticky;right:0;z-index:1;background:rgb(var(--card));box-shadow:inset 1px 0 rgb(var(--line)),-6px 0 8px -6px rgb(0 0 0/.18)}
 table[data-role-table] thead tr>:last-child,#ppTable thead tr>:last-child{background:rgb(var(--raise))}
 table[data-role-table] tbody tr:hover{background:transparent} /* rows have no click action, so no hover highlight */
@@ -41,3 +45,11 @@ table[data-role-table] tbody tr:only-child>td[colspan],#ppTable tbody tr:only-ch
 #sideHead>a{max-width:160px;transition:max-width .2s ease,opacity .15s ease}
 #side.kit-rail #sideHead{padding-left:0;padding-right:0;gap:0;justify-content:center}
 #side.kit-rail #sideHead>a{max-width:0}
+/* content motion (app.js): the page content fades up on every menu change; sections below the fold fade up once when
+   scrolled into view (.rv → .is-in). Only the first view: content already on screen is never re-animated. Off with reduced motion. */
+@keyframes page-in{from{opacity:0;transform:translateY(8px)}}
+@media (prefers-reduced-motion:no-preference){
+  main>:not(header){animation:page-in .32s cubic-bezier(.2,.8,.2,1) both}
+  .rv{opacity:0;transform:translateY(14px)}
+  .rv.is-in{opacity:1;transform:none;transition:opacity .45s cubic-bezier(.2,.8,.2,1),transform .45s cubic-bezier(.2,.8,.2,1)}
+}

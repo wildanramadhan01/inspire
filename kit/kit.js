@@ -168,7 +168,7 @@ function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100],
   // resizable (as ONE FIS): a small line between header cells; drag or ←/→ moves the boundary of columns i and i+1, double-click restores the content widths
   const nCells = cols.length + (numbered ? 1 : 0) + (actions ? 1 : 0);
   let cw = null; // header cell widths (px) once the user resized, kept across re-renders (sort, page, filter)
-  const rs = (i, l) => resizable && i < nCells - 1 - (actions ? 1 : 0) ? `<span class="col-rs" data-col="${i}" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Ubah lebar kolom ${K.esc(l)}" title="Geser untuk ubah lebar, klik dua kali untuk kembali ke lebar awal"></span>` : '';
+  const rs = (i, l) => resizable && i < nCells - 1 - (actions ? 1 : 0) ? `<span class="col-rs" data-col="${i}" role="separator" aria-orientation="vertical" tabindex="0" aria-label="Resize column ${K.esc(l)}" title="Geser untuk ubah lebar, klik dua kali untuk kembali ke lebar awal"></span>` : '';
   const filt = {}; // column key → selected values (as text)
   let data = rows, pop = null;
   const box = table.closest('[data-table]') || table.parentElement;
@@ -207,7 +207,7 @@ function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100],
     const stkNo = stickyLeft ? ' kit-stk' : '';
     const th = ([k, l, sortable = true, filter = false], ci) => {
       const on = filt[k]?.length;
-      return `<th scope="col" class="py-2 px-3 text-left font-medium whitespace-nowrap${stk(ci) || (resizable ? ' relative' : '')}">${rs(ci + (numbered ? 1 : 0), l)}<div class="flex items-center gap-1">${sortable ? `<button type="button" data-sort="${k}" class="inline-flex items-center gap-1 rounded hover:text-fg ${st.key === k && st.dir ? 'text-accent' : ''}">${K.esc(l)}<span aria-hidden="true" class="text-[11px]">${st.key === k && st.dir === 1 ? '↑' : st.key === k && st.dir === -1 ? '↓' : '↑↓'}</span></button>` : `<span>${K.esc(l)}</span>`}${filter ? `<button type="button" data-filter="${k}" aria-label="Filter ${K.esc(l)}${on ? ` (${on} dipilih)` : ''}" title="Filter" class="grid place-items-center w-5 h-5 rounded hover:bg-hover hover:text-fg ${on ? 'text-accent' : ''}">${KIT_FUNNEL}</button>${on ? `<button type="button" data-fclear="${k}" aria-label="Hapus filter ${K.esc(l)}" title="Hapus filter" class="grid place-items-center w-5 h-5 rounded text-red-500 hover:bg-red-500/10">${KIT_X}</button>` : ''}` : ''}</div></th>`;
+      return `<th scope="col" class="py-2 px-3 text-left font-medium whitespace-nowrap${stk(ci) || (resizable ? ' relative' : '')}">${rs(ci + (numbered ? 1 : 0), l)}<div class="flex items-center gap-1">${sortable ? `<button type="button" data-sort="${k}" class="inline-flex items-center gap-1 rounded hover:text-fg ${st.key === k && st.dir ? 'text-accent' : ''}">${K.esc(l)}<span aria-hidden="true" class="text-[11px]">${st.key === k && st.dir === 1 ? '↑' : st.key === k && st.dir === -1 ? '↓' : '↑↓'}</span></button>` : `<span>${K.esc(l)}</span>`}${filter ? `<button type="button" data-filter="${k}" aria-label="Filter ${K.esc(l)}${on ? ` (${on} dipilih)` : ''}" title="Filter" class="grid place-items-center w-5 h-5 rounded hover:bg-hover hover:text-fg ${on ? 'text-accent' : ''}">${KIT_FUNNEL}</button>${on ? `<button type="button" data-fclear="${k}" aria-label="Clear filter ${K.esc(l)}" title="Clear filter" class="grid place-items-center w-5 h-5 rounded text-red-500 hover:bg-red-500/10">${KIT_X}</button>` : ''}` : ''}</div></th>`;
     };
     table.innerHTML = `<thead><tr class="bg-raise text-[12.5px] text-mute">${numbered ? `<th scope="col" class="w-12 py-2 px-3 text-left font-medium${stkNo || (resizable ? ' relative' : '')}">${rs(0, 'No.')}No.</th>` : ''}${cols.map(th).join('')}${actions ? '<th scope="col" class="w-14 py-2 px-3 text-center font-medium kit-stk kit-stk-r">Action</th>' : ''}</tr></thead>
       <tbody class="divide-y divide-line">${slice.length ? slice.map((r, i) => `<tr class="hover:bg-hover">${numbered ? `<td class="py-2 px-3 tabular-nums text-mute${stkNo}">${off + i + 1}</td>` : ''}${cols.map(([k], ci) => `<td class="py-2 px-3 truncate tabular-nums${stk(ci)}">${render ? render(r, k) : K.esc(r[k])}</td>`).join('')}${actions ? `<td class="py-1.5 px-3 kit-stk kit-stk-r">${actBtn(r)}</td>` : ''}</tr>`).join('') : `<tr><td colspan="${n}" class="py-10 text-center text-mute">${K.esc(tb.error ? 'Perbaiki rentang tanggal untuk menampilkan data.' : tb.q || Object.values(filt).some(v => v.length) ? 'Tidak ada data yang cocok dengan pencarian atau filter.' : empty)}</td></tr>`}</tbody>`;
@@ -219,10 +219,10 @@ function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100],
     foot.querySelector('[data-info]').textContent = `Menampilkan ${shown.length ? off + 1 : 0} sampai ${Math.min(off + st.per, shown.length)} dari ${kitFmt(shown.length)} data`;
     const p = st.page, arrow = 'grid place-items-center w-9 h-9 rounded-lg border border-line bg-field text-fg hover:bg-hover disabled:border-transparent disabled:bg-raise disabled:text-mute/50 disabled:cursor-not-allowed';
     const chev = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="${d}"/></svg>`;
-    foot.querySelector('[data-pages]').innerHTML = `<button type="button" data-p="${p - 1}" class="${arrow} mr-1" aria-label="Halaman sebelumnya" ${p === 1 ? 'disabled' : ''}>${chev('m15 18-6-6 6-6')}</button>`
+    foot.querySelector('[data-pages]').innerHTML = `<button type="button" data-p="${p - 1}" class="${arrow} mr-1" aria-label="Previous page" ${p === 1 ? 'disabled' : ''}>${chev('m15 18-6-6 6-6')}</button>`
       + kitPageList(p, pages).map(x => x === '…' ? '<span class="grid place-items-center w-9 h-9 text-mute" aria-hidden="true">…</span>'
         : `<button type="button" data-p="${x}" class="grid place-items-center min-w-9 h-9 px-2 rounded-lg tabular-nums ${x === p ? 'bg-hover text-fg font-medium' : 'text-soft hover:bg-hover hover:text-fg'}" ${x === p ? 'aria-current="page"' : ''} aria-label="Halaman ${x}">${x}</button>`).join('')
-      + `<button type="button" data-p="${p + 1}" class="${arrow} ml-1" aria-label="Halaman berikutnya" ${p === pages ? 'disabled' : ''}>${chev('m9 18 6-6-6-6')}</button>`;
+      + `<button type="button" data-p="${p + 1}" class="${arrow} ml-1" aria-label="Next page" ${p === pages ? 'disabled' : ''}>${chev('m9 18 6-6-6-6')}</button>`;
   };
   // tone 'red' | 'green' colours an action without the separator a danger (destructive) action gets
   const toneOf = a => a.danger || a.tone === 'red' ? 'text-red-500 hover:bg-red-500/10' : a.tone === 'green' ? 'text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10' : '';
@@ -231,7 +231,7 @@ function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100],
     const acts = actions(r), i = data.indexOf(r);
     if (!acts.length) return '';
     if (acts.length === 1) { const a = acts[0]; return `<button type="button" data-act="${K.esc(a.key)}" data-row="${i}" aria-label="${K.esc(a.label)}" title="${K.esc(a.label)}" class="${btnCls(a)}">${a.icon || K.esc(a.label)}</button>`; }
-    return `<button type="button" data-actmenu="${i}" aria-haspopup="menu" aria-label="Aksi" title="Aksi" class="${btnCls({})}">${KIT_MORE}</button>`;
+    return `<button type="button" data-actmenu="${i}" aria-haspopup="menu" aria-label="More actions" title="More actions" class="${btnCls({})}">${KIT_MORE}</button>`;
   };
   const closePop = () => { pop?.remove(); pop = null; };
   document.addEventListener('kit:popover', e => { if (e.detail !== pop) closePop(); });
@@ -353,6 +353,56 @@ function kitDialog(dlg) {
   dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) dlg.close(); });
   return { open: () => dlg.showModal(), close: () => dlg.close() };
 }
+// Document preview popup (one per page, reused). pages: HTML strings, each on an A4 sheet; with more than one, thumbnails sit on the left
+// and the wheel scrolls through the pages (header and thumbnail follow). body: any HTML instead (iframe, img, table). download: { href, name } or a function.
+function kitPreview({ title = '', sub = '', pages = null, body = '', download = null } = {}) {
+  const $ = id => document.getElementById(id);
+  const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="${d}"/></svg>`;
+  const sheet = (html, i, n) => `<div style="position:relative;width:600px;min-height:848px;padding:56px 60px;background:#fff;color:#111;font:12px/1.6 Inter,Arial,sans-serif">${html}${n > 1 ? `<span style="position:absolute;bottom:24px;left:0;right:0;text-align:center;font-size:10px;color:#777">${i + 1} / ${n}</span>` : ''}</div>`;
+  const st = kitPreview.st ||= {};
+  if (!$('kitPrev')) {
+    document.body.insertAdjacentHTML('beforeend', `<dialog id="kitPrev" aria-labelledby="kitPrevH" class="w-[calc(100vw-24px)] max-w-[1100px] h-[calc(100vh-48px)] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60">
+      <div class="flex flex-col h-full">
+        <div class="flex items-center gap-3 px-5 pt-4 pb-3.5 border-b border-line">
+          <div class="min-w-0 flex-1"><h3 id="kitPrevH" class="text-[15px] font-medium truncate"></h3><p id="kitPrevSub" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
+          <button type="button" id="kitPrevDl" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover shrink-0">${ico('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3')}Download</button>
+          <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${ico('M18 6 6 18M6 6l12 12')}</button>
+        </div>
+        <div class="flex flex-1 min-h-0">
+          <nav id="kitPrevThumbs" aria-label="Halaman dokumen" class="hidden flex-col gap-3 w-[156px] shrink-0 overflow-y-auto p-3 border-r border-line bg-raise/40"></nav>
+          <div id="kitPrevMain" class="flex-1 min-w-0 overflow-auto p-4 bg-zinc-300 dark:bg-black/60"></div>
+        </div>
+      </div>
+    </dialog>`);
+    const dlg = $('kitPrev'); kitDialog(dlg);
+    dlg.addEventListener('close', () => { if (!dlg.open) $('kitPrevMain').innerHTML = ''; }); // stops a PDF viewer ('close' arrives late: skip if reopened)
+    $('kitPrevDl').addEventListener('click', () => { const d = st.download; if (typeof d === 'function') d(); else if (d) Object.assign(document.createElement('a'), { href: d.href, download: d.name }).click(); });
+    $('kitPrevThumbs').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b) { $('kitPrevMain').querySelector(`[data-page="${b.dataset.pg}"]`).scrollIntoView({ block: 'start' }); st.mark(+b.dataset.pg); } });
+    $('kitPrevMain').addEventListener('scroll', () => {
+      if (!st.n) return;
+      const m = $('kitPrevMain'), y = m.getBoundingClientRect().top + m.clientHeight / 3;
+      st.mark(Math.max(0, [...m.querySelectorAll('[data-page]')].findLastIndex(p => p.getBoundingClientRect().top <= y)));
+    }, { passive: true });
+  }
+  const n = pages ? pages.length : 0;
+  Object.assign(st, { download, n, cur: -1, mark: i => {
+    if (i === st.cur) return; st.cur = i;
+    $('kitPrevSub').textContent = [sub, n > 1 && `Halaman ${i + 1} dari ${n}`].filter(Boolean).join(' · ');
+    $('kitPrevThumbs').querySelectorAll('[data-pg]').forEach((b, j) => { b.setAttribute('aria-current', j === i); if (j === i) b.scrollIntoView({ block: 'nearest' }); });
+  } });
+  $('kitPrevH').textContent = title;
+  $('kitPrevSub').textContent = sub;
+  $('kitPrevDl').classList.toggle('hidden', !download);
+  $('kitPrevThumbs').classList.toggle('sm:flex', n > 1);
+  $('kitPrevThumbs').innerHTML = n > 1 ? pages.map((p, i) => `<button type="button" data-pg="${i}" aria-label="Halaman ${i + 1}" class="group text-center">
+      <span class="block w-[120px] h-[170px] mx-auto overflow-hidden rounded border border-line bg-white group-hover:border-accent/60 group-aria-[current=true]:border-accent group-aria-[current=true]:ring-2 group-aria-[current=true]:ring-accent/30"><span class="block" style="zoom:.2">${sheet(p, i, n)}</span></span>
+      <span class="block mt-1 text-[12px] text-mute group-aria-[current=true]:text-fg group-aria-[current=true]:font-medium">${i + 1}</span></button>`).join('') : '';
+  $('kitPrev').showModal();
+  const m = $('kitPrevMain'), fit = Math.min(1, (m.clientWidth - 32) / 600);
+  m.innerHTML = n ? `<div class="flex flex-col items-center gap-4">${pages.map((p, i) => `<div data-page="${i}" class="shrink-0 shadow-md" style="zoom:${fit}">${sheet(p, i, n)}</div>`).join('')}</div>` : body;
+  m.scrollTop = 0;
+  if (n) st.mark(0);
+}
 // Dark mode: 'light' | 'dark' | 'system' stored in localStorage.theme (same as ONE FIS)
 function kitTheme(mode) {
   try { localStorage.setItem('theme', mode); } catch {}
@@ -377,8 +427,9 @@ const KIT_ICO = {
   ok: '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
   trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
 };
-function kitConfirm({ title, desc = '', ok = 'Ya', cancel = 'Batal', tone = 'info', reason = null } = {}) {
-  const t = { danger: ['bg-red-500/10 text-red-500', KIT_ICO.trash, 'bg-red-600 hover:bg-red-700'], warning: ['bg-red-500/10 text-red-500', KIT_ICO.warn, 'bg-accent hover:bg-accenthover'], info: ['bg-accent/10 text-accent', KIT_ICO.info, 'bg-accent hover:bg-accenthover'], success: ['bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', KIT_ICO.ok, 'bg-accent hover:bg-accenthover'] }[tone];
+const KIT_TONE = { danger: ['bg-red-500/10 text-red-500', KIT_ICO.trash, 'bg-red-600 hover:bg-red-700'], warning: ['bg-red-500/10 text-red-500', KIT_ICO.warn, 'bg-accent hover:bg-accenthover'], info: ['bg-accent/10 text-accent', KIT_ICO.info, 'bg-accent hover:bg-accenthover'], success: ['bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', KIT_ICO.ok, 'bg-accent hover:bg-accenthover'] };
+function kitConfirm({ title, desc = '', ok = 'Yes', cancel = 'Cancel', tone = 'info', reason = null } = {}) {
+  const t = KIT_TONE[tone];
   const d = document.createElement('dialog'), id = 'kc' + Math.random().toString(36).slice(2, 8);
   d.setAttribute('role', 'alertdialog');
   d.setAttribute('aria-labelledby', id + 'h');
@@ -408,6 +459,42 @@ function kitConfirm({ title, desc = '', ok = 'Ya', cancel = 'Batal', tone = 'inf
     (r || d.querySelector('[data-no]')).focus();
   });
 }
+// Approve / Reject popup: a note field and optional Lampiran (uploaded files). note = its label; required = OK stays disabled until it is filled
+// (Reject: note 'Alasan', required). Resolves { catatan, lampiran: File[] } on OK, null on cancel.
+function kitDecision({ title, desc = '', ok = 'Yes', tone = 'info', note = 'Catatan', required = false } = {}) {
+  const t = KIT_TONE[tone];
+  const d = document.createElement('dialog'), id = 'kd' + Math.random().toString(36).slice(2, 8);
+  d.setAttribute('role', 'alertdialog');
+  d.setAttribute('aria-labelledby', id + 'h');
+  d.setAttribute('aria-describedby', id + 'p');
+  d.className = 'w-[calc(100vw-24px)] max-w-[460px] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60';
+  d.innerHTML = `<form method="dialog" class="p-5" novalidate>
+    <span class="grid place-items-center w-10 h-10 rounded-full ${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">${t[1]}</svg></span>
+    <h2 id="${id}h" class="mt-4 text-[15px] font-medium">${K.esc(title)}</h2>
+    <p id="${id}p" class="mt-1 text-[13px] leading-5 text-dim">${K.esc(desc)}</p>
+    <label for="${id}c" class="block mt-4 mb-1.5 text-[12.5px] text-fg">${K.esc(note)}${required ? '<span class="text-red-500" aria-hidden="true"> *</span>' : ''}</label>
+    <textarea id="${id}c" rows="3" ${required ? 'required' : ''} placeholder="${required ? `Tulis ${K.esc(note.toLowerCase())}` : `Tulis ${K.esc(note.toLowerCase())} (opsional)`}" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea>
+    <p class="mt-4 mb-1.5 text-[12.5px] text-fg">Lampiran</p>
+    <div id="${id}u"></div>
+    <div class="mt-5 flex justify-end gap-2">
+      <button type="button" data-no class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Batal</button>
+      <button type="submit" data-yes ${required ? 'disabled' : ''} class="h-9 px-4 rounded-lg text-white font-medium disabled:opacity-40 disabled:pointer-events-none ${t[2]}">${K.esc(ok)}</button>
+    </div></form>`;
+  document.body.appendChild(d);
+  const up = kitUpload(d.querySelector('#' + id + 'u'), { accept: '.pdf,.docx,.xlsx,.jpg,.png', maxMB: 10, multiple: true });
+  const ta = d.querySelector('textarea'), yes = d.querySelector('[data-yes]');
+  if (required) ta.addEventListener('input', () => { yes.disabled = !ta.value.trim(); });
+  return new Promise(res => {
+    let settled = false;
+    const done = v => { if (settled) return; settled = true; if (d.open) d.close(); d.remove(); res(v); };
+    d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); if (required && !ta.value.trim()) return; done({ catatan: ta.value.trim(), lampiran: up.get() }); });
+    d.querySelector('[data-no]').addEventListener('click', () => done(null));
+    d.addEventListener('click', e => { if (e.target === d) done(null); });
+    d.addEventListener('close', () => done(null));
+    d.showModal();
+    ta.focus();
+  });
+}
 // File upload: renders a drop zone into el. accept = '.pdf,.jpg', maxMB, multiple. onChange(files) after every change; returns { get, clear }.
 function kitUpload(el, { accept = '', maxMB = 5, multiple = false, hint, onChange = () => {} } = {}) {
   let files = [];
@@ -416,7 +503,7 @@ function kitUpload(el, { accept = '', maxMB = 5, multiple = false, hint, onChang
   const size = b => b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1).replace('.', ',')} MB`;
   el.innerHTML = `<label for="${id}" data-zone class="flex flex-col items-center justify-center gap-1.5 px-4 py-5 rounded-lg border border-dashed border-line2 bg-field text-center cursor-pointer hover:bg-hover focus-within:border-accent">
       <span class="grid place-items-center w-9 h-9 rounded-full bg-accent/10 text-accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></span>
-      <span><span data-pick class="font-medium text-accent">Pilih file</span> <span class="text-soft">atau tarik ke sini</span></span>
+      <span><span data-pick class="font-medium text-accent">Choose File</span> <span class="text-soft">atau tarik ke sini</span></span>
       <span class="text-[12px] text-mute">${K.esc(hint || [exts.map(x => x.replace('.', '').toUpperCase()).join(', '), `maks. ${maxMB} MB`].filter(Boolean).join(' · '))}</span>
       <input id="${id}" type="file" class="sr-only" ${accept ? `accept="${K.esc(accept)}"` : ''} ${multiple ? 'multiple' : ''}>
     </label>
@@ -424,8 +511,8 @@ function kitUpload(el, { accept = '', maxMB = 5, multiple = false, hint, onChang
     <ul data-files class="mt-2 space-y-1.5 empty:hidden"></ul>`;
   const zone = el.querySelector('[data-zone]'), input = el.querySelector('input'), err = el.querySelector('[data-err]'), list = el.querySelector('[data-files]');
   const paint = () => {
-    list.innerHTML = files.map((f, i) => `<li class="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-line bg-card"><span class="grid place-items-center shrink-0 w-7 h-7 rounded-lg bg-raise text-mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg></span><span class="min-w-0 flex-1"><span class="block truncate">${K.esc(f.name)}</span><span class="block text-[12px] text-mute">${size(f.size)}</span></span><button type="button" data-rm="${i}" aria-label="Hapus ${K.esc(f.name)}" title="Hapus" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></li>`).join('');
-    el.querySelector('[data-pick]').textContent = !multiple && files.length ? 'Ganti file' : 'Pilih file';
+    list.innerHTML = files.map((f, i) => `<li class="flex items-center gap-2.5 px-3 py-2 rounded-lg border border-line bg-card"><span class="grid place-items-center shrink-0 w-7 h-7 rounded-lg bg-raise text-mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg></span><span class="min-w-0 flex-1"><span class="block truncate">${K.esc(f.name)}</span><span class="block text-[12px] text-mute">${size(f.size)}</span></span><button type="button" data-rm="${i}" aria-label="Remove ${K.esc(f.name)}" title="Remove" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></li>`).join('');
+    el.querySelector('[data-pick]').textContent = !multiple && files.length ? 'Change File' : 'Choose File';
   };
   const add = picked => {
     const bad = [];
@@ -493,7 +580,7 @@ function kitTimeline(el, stages, total, { bp = 'xl', pct = true } = {}) {
 // Navbar notifications: btn holds a <span data-dot hidden>; panel is a "hidden fixed z-[60]" popover box.
 // items = [{ text, time, source, unread }]; onOpenItem(item) runs when one is clicked (it is marked read first). Returns { add, unread }.
 function kitNotif(btn, panel, items, { onOpenItem = () => {} } = {}) {
-  panel.innerHTML = `<div class="flex items-center justify-between gap-3 px-2.5 pt-1.5 pb-2"><span class="text-[14px] font-medium">Notifikasi</span><button type="button" data-all class="text-[12.5px] text-accent hover:underline disabled:text-mute disabled:no-underline">Tandai semua dibaca</button></div><div data-list class="max-h-[60vh] overflow-y-auto"></div>`;
+  panel.innerHTML = `<div class="flex items-center justify-between gap-3 px-2.5 pt-1.5 pb-2"><span class="text-[14px] font-medium">Notifikasi</span><button type="button" data-all class="text-[12.5px] text-accent hover:underline disabled:text-mute disabled:no-underline">Mark All as Read</button></div><div data-list class="max-h-[60vh] overflow-y-auto"></div>`;
   const render = () => {
     const n = items.filter(x => x.unread).length;
     btn.querySelector('[data-dot]').hidden = !n;
@@ -519,7 +606,7 @@ function kitUpdates(btn, panel, versions, { name = 'Aplikasi' } = {}) {
   d.setAttribute('aria-label', `Update ${name}`);
   d.className = 'w-[calc(100vw-24px)] max-w-[760px] max-h-[calc(100vh-48px)] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60';
   d.innerHTML = `<div class="flex flex-col max-h-[calc(100vh-48px)]">
-    <div class="flex items-start justify-between gap-3 px-5 pt-4 pb-3 border-b border-line"><div class="min-w-0"><p class="text-[12px] font-medium tracking-wide text-accent uppercase">Update ${K.esc(name)}</p><h2 data-h class="mt-1 text-[17px] font-medium"></h2><p data-meta class="mt-0.5 text-[12.5px] text-mute"></p></div><button type="button" data-x aria-label="Tutup" class="grid place-items-center w-7 h-7 -mr-1.5 rounded-lg text-mute hover:text-fg hover:bg-hover">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button></div>
+    <div class="flex items-start justify-between gap-3 px-5 pt-4 pb-3 border-b border-line"><div class="min-w-0"><p class="text-[12px] font-medium tracking-wide text-accent uppercase">Update ${K.esc(name)}</p><h2 data-h class="mt-1 text-[17px] font-medium"></h2><p data-meta class="mt-0.5 text-[12.5px] text-mute"></p></div><button type="button" data-x aria-label="Close" class="grid place-items-center w-7 h-7 -mr-1.5 rounded-lg text-mute hover:text-fg hover:bg-hover">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button></div>
     <div class="flex min-h-0 flex-1"><nav data-nav aria-label="Versi" class="hidden sm:block w-48 shrink-0 overflow-y-auto border-r border-line p-2"></nav><div data-body class="min-w-0 flex-1 overflow-y-auto px-5 py-4 space-y-5"></div></div></div>`;
   document.body.appendChild(d);
   const list = () => {
@@ -629,7 +716,7 @@ function kitDateField(el, { label = 'Tanggal', prefix = '', value = '', def = va
   let val = value;
   const p = value ? kitDmy(value).split('/') : ['', '', '']; // parts dd, mm, yyyy
   let seg = 0, fresh = true, extErr = false; // part being typed, whether the next digit starts it over, error set from outside (a range)
-  el.innerHTML = `<label class="ddb cursor-text ${form ? 'w-full !justify-start' : ''}">${prefix ? `<span class="text-mute">${K.esc(prefix)}</span>` : ''}<input type="text" inputmode="numeric" placeholder="${K.esc(placeholder)}" maxlength="10" autocomplete="off" aria-label="${K.esc(label)} (dd/mm/yyyy)" class="${form ? 'flex-1 min-w-0' : 'w-[88px]'} bg-transparent outline-none text-fg tabular-nums placeholder:text-mute"><button type="button" data-x class="invisible grid place-items-center w-5 h-5 shrink-0 rounded text-mute hover:text-fg" aria-label="${def ? `Kembalikan ${K.esc(label.toLowerCase())} ke default` : `Kosongkan ${K.esc(label.toLowerCase())}`}" title="${def ? 'Kembalikan ke default' : 'Kosongkan'}">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button><button type="button" data-cal class="grid place-items-center w-5 h-5 shrink-0 -mr-1 rounded text-mute hover:text-fg" aria-label="Buka kalender ${K.esc(label.toLowerCase())}" aria-haspopup="dialog" aria-expanded="false">${KIT_CAL_ICON}</button></label>`;
+  el.innerHTML = `<label class="ddb cursor-text ${form ? 'w-full !justify-start' : ''}">${prefix ? `<span class="text-mute">${K.esc(prefix)}</span>` : ''}<input type="text" inputmode="numeric" placeholder="${K.esc(placeholder)}" maxlength="10" autocomplete="off" aria-label="${K.esc(label)} (dd/mm/yyyy)" class="${form ? 'flex-1 min-w-0' : 'w-[88px]'} bg-transparent outline-none text-fg tabular-nums placeholder:text-mute"><button type="button" data-x class="invisible grid place-items-center w-5 h-5 shrink-0 rounded text-mute hover:text-fg" aria-label="${def ? `Kembalikan ${K.esc(label.toLowerCase())} ke default` : `Kosongkan ${K.esc(label.toLowerCase())}`}" title="${def ? 'Reset to default' : 'Kosongkan'}">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button><button type="button" data-cal class="grid place-items-center w-5 h-5 shrink-0 -mr-1 rounded text-mute hover:text-fg" aria-label="Open calendar ${K.esc(label.toLowerCase())}" aria-haspopup="dialog" aria-expanded="false">${KIT_CAL_ICON}</button></label>`;
   const box = el.querySelector('label'), input = el.querySelector('input'), x = el.querySelector('[data-x]'), calBtn = el.querySelector('[data-cal]');
   const text = () => p.every(v => !v) ? '' : p.map((v, i) => v ? v.padStart(KIT_LEN[i], '0') : KIT_PH[i]).join('/');
   const show = select => {
@@ -729,7 +816,7 @@ function kitTagSelect(el, opts, { selected = [], placeholder = 'Pilih', label = 
   (el.closest('dialog') || document.body).appendChild(menu); // inside a modal the list must live in the dialog (top layer)
   const isOpen = () => !menu.classList.contains('hidden');
   const chips = () => {
-    chipsEl.innerHTML = sel.map((v, i) => `<span class="inline-flex items-center gap-1 max-w-full h-6 pl-2 pr-0.5 rounded-lg border border-line bg-raise text-[12.5px] font-medium text-fg"><span class="truncate">${K.esc(name(v))}</span><button type="button" data-rm="${i}" aria-label="Hapus ${K.esc(name(v))}" title="Hapus" class="grid place-items-center shrink-0 w-5 h-5 rounded text-red-500 hover:bg-red-500/10">${KIT_X}</button></span>`).join('');
+    chipsEl.innerHTML = sel.map((v, i) => `<span class="inline-flex items-center gap-1 max-w-full h-6 pl-2 pr-0.5 rounded-lg border border-line bg-raise text-[12.5px] font-medium text-fg"><span class="truncate">${K.esc(name(v))}</span><button type="button" data-rm="${i}" aria-label="Remove ${K.esc(name(v))}" title="Remove" class="grid place-items-center shrink-0 w-5 h-5 rounded text-red-500 hover:bg-red-500/10">${KIT_X}</button></span>`).join('');
     q.placeholder = sel.length ? '' : placeholder;
   };
   const list = () => {
@@ -777,15 +864,15 @@ function kitFileField(el, { accept = '', maxMB = 5, label = 'File', placeholder 
   el.innerHTML = `<div data-box class="flex items-center gap-2 h-9 pl-3 pr-1 rounded-lg border border-line bg-field focus-within:border-line3">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0 text-mute" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
       <span data-name class="flex-1 min-w-0 truncate text-mute">${K.esc(placeholder)}</span>
-      <button type="button" data-rm aria-label="Hapus file" title="Hapus file" class="hidden grid place-items-center shrink-0 w-6 h-6 rounded-lg text-red-500 hover:bg-red-500/10">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>
-      <label for="${id}" class="shrink-0 grid place-items-center h-7 px-3 rounded-lg border border-line bg-card text-soft hover:bg-hover cursor-pointer">Pilih file</label>
+      <button type="button" data-rm aria-label="Remove file" title="Remove file" class="hidden grid place-items-center shrink-0 w-6 h-6 rounded-lg text-red-500 hover:bg-red-500/10">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>
+      <label for="${id}" class="shrink-0 grid place-items-center h-7 px-3 rounded-lg border border-line bg-card text-soft hover:bg-hover cursor-pointer">Choose File</label>
       <input id="${id}" type="file" class="sr-only" ${accept ? `accept="${K.esc(accept)}"` : ''} aria-label="${K.esc(label)}">
     </div>
     <p data-hint class="mt-1 text-[12px] text-mute">${K.esc([exts.map(x => x.replace('.', '').toUpperCase()).join(', '), `maks. ${maxMB} MB`].filter(Boolean).join(' · '))}</p>`;
   const box = el.querySelector('[data-box]'), input = el.querySelector('input'), nameEl = el.querySelector('[data-name]'), rm = el.querySelector('[data-rm]'), hint = el.querySelector('[data-hint]');
   const hintText = hint.textContent;
   const paint = (err = '') => {
-    nameEl.innerHTML = file ? `<span class="text-fg">${K.esc(file.name)}</span> <span class="text-mute">· ${size(file.size)}</span>` : K.esc(placeholder);
+    nameEl.innerHTML = file ? `<span class="text-fg">${K.esc(file.name)}</span>${file.size ? ` <span class="text-mute">· ${size(file.size)}</span>` : ''}` : K.esc(placeholder);
     nameEl.classList.toggle('text-mute', !file);
     rm.classList.toggle('hidden', !file); // a class, not the hidden attribute: .grid would override it
     hint.textContent = err || hintText;
@@ -804,7 +891,8 @@ function kitFileField(el, { accept = '', maxMB = 5, label = 'File', placeholder 
   box.addEventListener('dragleave', () => box.classList.remove('!border-accent'));
   box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('!border-accent'); pick(e.dataTransfer.files[0]); });
   rm.addEventListener('click', () => { file = null; paint(); onChange(null); input.focus(); });
-  return { get: () => file, clear: () => { file = null; paint(); }, setError: msg => paint(msg) };
+  // set({ name }): show a file saved earlier (only its name is known)
+  return { get: () => file, set: f => { file = f; paint(); }, clear: () => { file = null; paint(); }, setError: msg => paint(msg) };
 }
 // Search clear (x), as in ONE FIS: put after a search input; shown only while it has text (kit.css), a click empties it,
 // re-runs its own filter (input event) and focuses it. Runs for every input[type=search] on the page at load; call it for search fields added later.
@@ -812,7 +900,7 @@ function kitSearchClear(input) {
   if (input.dataset.kitClear) return;
   input.dataset.kitClear = '1';
   if (!input.placeholder) input.placeholder = ' '; // the x hides via :placeholder-shown
-  input.insertAdjacentHTML('afterend', `<button type="button" class="in-clear shrink-0 place-items-center w-5 h-5 -mr-1 rounded text-mute hover:text-fg hover:bg-hover" aria-label="Hapus isi pencarian" title="Hapus">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>`);
+  input.insertAdjacentHTML('afterend', `<button type="button" class="in-clear shrink-0 place-items-center w-5 h-5 -mr-1 rounded text-mute hover:text-fg hover:bg-hover" aria-label="Clear search" title="Clear">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>`);
   input.nextElementSibling.addEventListener('click', e => {
     e.preventDefault(); e.stopPropagation();
     input.value = '';

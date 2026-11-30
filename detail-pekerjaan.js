@@ -239,11 +239,11 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
       case 'sum': return `<div class="flex flex-wrap gap-2"><button id="${i}Round" type="button" data-placeholder="Pembulatan" class="ddb !h-9 !min-w-[8rem]" aria-label="Pembulatan"></button><input id="${i}" disabled class="${input} !w-auto flex-1 min-w-[7rem] tabular-nums" aria-label="Hasil pembulatan"></div>`;
       // tree: chosen items as chips; the button opens the tree popup (treePicker) built from f.tree(value of f.dep)
       case 'tree': return `<div class="flex gap-2 items-start"><button id="${i}Pick" type="button" class="${btn2}">${plus}${e(f.btn)}</button><div id="${i}" data-box class="flex-1 min-w-0 flex flex-wrap items-center gap-1.5 min-h-9 px-2 py-1.5 rounded-lg border border-line bg-field"></div></div>`;
-      case 'tags': return `<div class="flex gap-2 items-start"><div id="${i}" class="flex-1 min-w-0"></div><button id="${i}Add" type="button" class="${btn2}">${plus}Tambah</button></div>`;
+      case 'tags': return `<div class="flex gap-2 items-start"><div id="${i}" class="flex-1 min-w-0"></div><button id="${i}Add" type="button" class="${btn2}">${plus}Add</button></div>`;
       // ddcheck: the dropdown in the left column; the Mengecualikan toggle and the excluded-value dropdown in the right one
       case 'ddcheck': return `<div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">${dd(f)}<div class="flex flex-wrap items-center gap-x-3 gap-y-2"><span class="flex items-center gap-2 shrink-0"><button id="${i}Ex" type="button" class="tog off" role="switch" aria-checked="false" aria-labelledby="${i}ExL"></button><label id="${i}ExL" for="${i}Ex" class="cursor-pointer">Mengecualikan</label></span><button id="${i}Kec" type="button" data-placeholder="Pilih yang dikecualikan" aria-label="${e(f.l)} yang dikecualikan" class="ddb flex-1 basis-32 !h-9 min-w-0" disabled></button></div></div>`;
       case 'lookup': return combo(i, 'Cari kode atau nama rencana pengadaan') + `<p id="${i}Ok" role="status" class="hidden mt-1.5 flex items-center gap-1.5 text-[12.5px] text-emerald-600 dark:text-emerald-400"><svg viewBox="0 0 24 24" fill="currentColor" class="w-4 h-4 shrink-0" aria-hidden="true"><path fill-rule="evenodd" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm4.7 7.7a1 1 0 0 0-1.4-1.4L11 12.6l-2.3-2.3a1 1 0 0 0-1.4 1.4l3 3a1 1 0 0 0 1.4 0l5-5Z" clip-rule="evenodd"/></svg><span>Plan Code <b class="font-semibold"></b> tersedia dan siap digunakan.</span></p>`;
-      case 'radio': return `<div id="${i}" role="radiogroup" aria-label="${e(f.l)}" class="flex flex-wrap items-center gap-x-5 gap-y-1.5 min-h-9">${f.o.map(o => `<label class="inline-flex items-start gap-2 min-w-0 ${f.dis ? 'text-mute cursor-not-allowed' : 'cursor-pointer'}"><input type="radio" class="rb mt-[3px]" name="${i}" value="${e(o)}" ${dis}><span class="min-w-0">${e(o)}</span></label>`).join('')}</div>`;
+      case 'radio': return `<div id="${i}" role="radiogroup" aria-label="${e(f.l)}" class="flex flex-wrap gap-2">${f.o.map(o => `<label class="rbc"><input type="radio" class="rb" name="${i}" value="${e(o)}" ${dis}><span>${e(o)}</span></label>`).join('')}</div>`;
       case 'checks': return `<div id="${i}" role="group" aria-label="${e(f.l)}" class="grid gap-2 sm:grid-cols-2">${f.o.map(o => `<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="cb" value="${e(o)}">${e(o)}</label>`).join('')}</div>`;
     }
   };
@@ -299,7 +299,7 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
       const box = $(f.k);
       const paint = () => {
         const off = $(f.k + 'Pick').disabled;
-        box.innerHTML = sel.length ? (off ? '' : `<button type="button" data-clear class="self-start grid place-items-center shrink-0 w-5 h-6 rounded text-fg hover:bg-hover" aria-label="Hapus semua pilihan ${e(f.l)}" title="Hapus semua">${xs.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>`) + '<div class="flex flex-1 min-w-0 flex-wrap gap-1.5">' + sel.map((x, n) => `<span class="inline-flex items-center gap-1 max-w-full h-6 pl-2 pr-1 rounded-md border border-line2 text-[12.5px] text-fg" title="${e(x)}"><span class="truncate">${e(x)}</span>${off ? '' : `<button type="button" data-rm="${n}" class="grid place-items-center shrink-0 w-4 h-4 rounded text-red-500 hover:bg-red-500/10" aria-label="Hapus ${e(x)}">${xs}</button>`}</span>`).join('') + '</div>'
+        box.innerHTML = sel.length ? (off ? '' : `<button type="button" data-clear class="self-start grid place-items-center shrink-0 w-5 h-6 rounded text-fg hover:bg-hover" aria-label="Clear all ${e(f.l)}" title="Clear all">${xs.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>`) + '<div class="flex flex-1 min-w-0 flex-wrap gap-1.5">' + sel.map((x, n) => `<span class="inline-flex items-center gap-1 max-w-full h-6 pl-2 pr-1 rounded-md border border-line2 text-[12.5px] text-fg" title="${e(x)}"><span class="truncate">${e(x)}</span>${off ? '' : `<button type="button" data-rm="${n}" class="grid place-items-center shrink-0 w-4 h-4 rounded text-red-500 hover:bg-red-500/10" aria-label="Remove ${e(x)}">${xs}</button>`}</span>`).join('') + '</div>'
           : `<span class="px-1 text-mute">${off ? 'Pilih syarat KBUP terlebih dahulu' : e(f.none)}</span>`;
       };
       ctl[f.k] = { get: () => sel, set: x => { sel = [...x]; paint(); }, paint };
@@ -345,7 +345,7 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
     const off = !ctl[f.dep].get()[0], box = el.querySelector(`[data-f="${f.k}"]`);
     box.querySelectorAll('input, button').forEach(n => { if (!n.closest('.group')) n.disabled = off; }); // .group = tooltip icon, stays usable
     box.querySelector('[data-req]')?.classList.toggle('hidden', off);
-    if (f.t === 'radio') box.querySelectorAll('label').forEach(l => { l.classList.toggle('text-mute', off); l.classList.toggle('cursor-not-allowed', off); l.classList.toggle('cursor-pointer', !off); });
+    // radio cards look disabled from CSS (label.rbc:has(:disabled))
     if (f.t === 'tree') { $(f.k).classList.toggle('!bg-raise', off); ctl[f.k].paint(); }
     if (off) box.querySelector('[data-err]').classList.add('hidden');
   });
@@ -368,7 +368,7 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
     }
     const chev = dd || c.getAttribute('role') === 'combobox';
     c.classList.add(dd ? 'ddb-x' : chev ? '!pr-14' : '!pr-8'); // ddb-x (kit.css): room for the X left of the dropdown chevron
-    box.insertAdjacentHTML('beforeend', `<button type="button" aria-label="Hapus isi ${e(f.l)}" title="Hapus isian" class="hidden absolute ${area ? 'top-2' : 'top-1/2 -translate-y-1/2'} ${chev ? 'right-8' : 'right-2'} place-items-center w-5 h-5 rounded text-mute hover:text-fg hover:bg-hover">${xs.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>`);
+    box.insertAdjacentHTML('beforeend', `<button type="button" aria-label="Clear ${e(f.l)}" title="Clear" class="hidden absolute ${area ? 'top-2' : 'top-1/2 -translate-y-1/2'} ${chev ? 'right-8' : 'right-2'} place-items-center w-5 h-5 rounded text-mute hover:text-fg hover:bg-hover">${xs.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>`);
     const x = box.lastElementChild;
     const has = () => dd ? ctl[f.k].get().length > 0 : !!c.value;
     x.addEventListener('click', () => {
@@ -469,7 +469,7 @@ function alamatPicker(onPick) {
     document.body.insertAdjacentHTML('beforeend', `<dialog id="alamatDlg" aria-labelledby="alamatDlgH" class="w-[calc(100vw-24px)] max-w-[960px] max-h-[calc(100vh-48px)] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60">
       <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
         <h3 id="alamatDlgH" class="text-[15px] font-medium">Pilih Alamat Korespondensi</h3>
-        <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${x}</button>
+        <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${x}</button>
       </div>
       <div class="p-3 sm:p-4"><div data-table class="rounded-lg border border-line bg-card/60 p-1.5 sm:p-2">
         <div data-toolbar class="flex flex-wrap items-start gap-2 px-1 pb-2"></div>
@@ -482,7 +482,7 @@ function alamatPicker(onPick) {
     kitTable(document.getElementById('alamatTable'), [['nama', 'Nama', true, true], ['alamat', 'Alamat', true], ['pick', 'Action', false]], ALAMAT_LIST, {
       toolbar: { label: 'alamat', search: ['nama', 'alamat'] },
       render: (r, k) => k === 'alamat' ? `<div class="whitespace-normal min-w-[320px] max-w-[620px] leading-5">${K.esc(r.alamat)}</div>`
-        : k === 'pick' ? `<button type="button" data-pick="${ALAMAT_LIST.indexOf(r)}" class="h-7 px-2.5 rounded-lg text-accent font-medium hover:bg-accent/10">Pilih</button>`
+        : k === 'pick' ? `<button type="button" data-pick="${ALAMAT_LIST.indexOf(r)}" class="h-7 px-2.5 rounded-lg text-accent font-medium hover:bg-accent/10">Select</button>`
         : K.esc(r[k]),
     });
     el.addEventListener('click', e => { const b = e.target.closest('[data-pick]'); if (b) { alamatDlg.close(); alamatDlg.onPick(ALAMAT_LIST[+b.dataset.pick].alamat); } });
@@ -503,7 +503,7 @@ function treePicker({ title, sub, nodes, open = Infinity }, selected, onSave) {
   const btn1 = 'h-9 px-4 rounded-lg bg-accent text-white font-medium hover:bg-accenthover';
   const node = (n, d) => n.c?.length
     ? `<li data-g><div class="flex items-start gap-1 rounded-lg hover:bg-hover">
-        <button type="button" data-tog aria-expanded="${d < open}" aria-label="Buka/tutup ${e(n.t)}" class="grid place-items-center shrink-0 w-7 h-8 text-mute hover:text-fg">${chev.replace('transition-transform', `transition-transform${d < open ? ' rotate-90' : ''}`)}</button>
+        <button type="button" data-tog aria-expanded="${d < open}" aria-label="Expand/collapse ${e(n.t)}" class="grid place-items-center shrink-0 w-7 h-8 text-mute hover:text-fg">${chev.replace('transition-transform', `transition-transform${d < open ? ' rotate-90' : ''}`)}</button>
         <label class="flex flex-1 min-w-0 items-start gap-2.5 py-[7px] pr-2 cursor-pointer"><input type="checkbox" class="cb mt-[2px]" data-all><span class="flex-1 min-w-0 ${d ? '' : 'font-medium'}" data-txt>${e(n.t)}</span><span data-n class="shrink-0 text-[12px] text-mute tabular-nums"></span></label>
       </div><ul data-items class="ml-[14px] border-l border-line pl-2${d < open ? '' : ' hidden'}">${n.c.map(c => node(c, d + 1)).join('')}</ul></li>`
     : `<li><label class="flex items-start gap-2.5 py-1.5 pl-[30px] pr-2 rounded-lg cursor-pointer hover:bg-hover"><input type="checkbox" class="cb mt-[2px]" data-leaf value="${e(n.t)}" ${sel.has(n.t) ? 'checked' : ''}><span class="flex-1 min-w-0 text-soft" data-txt>${e(n.t)}</span></label></li>`;
@@ -512,17 +512,17 @@ function treePicker({ title, sub, nodes, open = Infinity }, selected, onSave) {
     <div class="flex flex-col max-h-[calc(100vh-48px)]">
       <div class="flex items-start justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
         <div class="min-w-0"><h3 id="treeDlgH" class="text-[15px] font-medium">${e(title)}</h3><p class="mt-0.5 text-[12.5px] text-mute">${e(sub || '')}</p></div>
-        <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${x}</button>
+        <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${x}</button>
       </div>
       ${nodes.length ? `<div class="flex flex-wrap items-center gap-2 px-5 pt-3">
         <label class="flex flex-1 min-w-[200px] items-center gap-2.5 h-9 px-3 rounded-lg border border-line bg-field text-mute focus-within:border-line3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><input type="search" data-q placeholder="Cari kode atau nama" aria-label="Cari ${e(title.replace('Pilih ', ''))}" class="w-full bg-transparent outline-none text-fg placeholder:text-mute"></label>
-        <button type="button" data-fold class="h-9 px-3 rounded-lg text-soft hover:bg-hover hover:text-fg">${open === Infinity ? 'Tutup semua' : 'Buka semua'}</button>
+        <button type="button" data-fold class="h-9 px-3 rounded-lg text-soft hover:bg-hover hover:text-fg">${open === Infinity ? 'Collapse All' : 'Expand All'}</button>
       </div>` : ''}
       <div data-tree class="flex-1 min-h-0 overflow-y-auto px-3 py-2 text-[13px]">${nodes.length ? `<ul>${nodes.map(n => node(n, 0)).join('')}</ul><p data-none class="hidden py-10 text-center text-mute">Tidak ada yang cocok.</p>`
         : '<p class="py-10 text-center text-mute">Belum ada data untuk kategori ini.</p>'}</div>
       <div class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 border-t border-line">
-        <div class="flex items-center gap-3 text-[12.5px]"><span data-count class="text-mute"></span><button type="button" data-clear class="text-accent hover:underline">Hapus pilihan</button></div>
-        <div class="flex gap-2"><button type="button" data-close class="${btn2}">Batal</button><button type="button" data-save class="${btn1}">Simpan</button></div>
+        <div class="flex items-center gap-3 text-[12.5px]"><span data-count class="text-mute"></span><button type="button" data-clear class="text-accent hover:underline">Clear Selection</button></div>
+        <div class="flex gap-2"><button type="button" data-close class="${btn2}">Cancel</button><button type="button" data-save class="${btn1}">Save</button></div>
       </div>
     </div>
   </dialog>`);
@@ -549,7 +549,7 @@ function treePicker({ title, sub, nodes, open = Infinity }, selected, onSave) {
   dlg.querySelector('[data-fold]')?.addEventListener('click', ev => {
     const on = ev.currentTarget.textContent === 'Buka semua';
     dlg.querySelectorAll('[data-g]').forEach(g => fold(g, on));
-    ev.currentTarget.textContent = on ? 'Tutup semua' : 'Buka semua';
+    ev.currentTarget.textContent = on ? 'Collapse All' : 'Expand All';
   });
   q?.addEventListener('input', () => {
     const s = q.value.trim().toLowerCase();

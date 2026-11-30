@@ -6,7 +6,7 @@ const item = (label, d, href = '#') => ({ label, href, icon: icon(d) });
 const CURRENT_USER = { name: 'Wildan Ramadhan', email: 'mk.wildan.ramadhan@mitrakerja.pertamina.com', role: 'Admin', initials: 'WR' };
 // role switch (sidebar bottom). shortcut: demo switch, nothing is gated yet; pages read <html data-role> or listen for 'rolechange'
 const ROLES = ['Konseptor', 'Procurement', 'View', 'Admin'];
-const ROLE_HIDE = { Konseptor: ['Procurement Plan List', 'Master Data', 'Rancangan Kontrak'] }; // menu groups or items a role does not see
+const ROLE_HIDE = { Konseptor: ['Procurement Plan List', 'Periode Input dan Perubahan PPL', 'Rancangan Kontrak'] }; // menu groups or items a role does not see
 try { if (ROLES.includes(localStorage.role)) CURRENT_USER.role = localStorage.role; } catch (e) {}
 document.documentElement.dataset.role = CURRENT_USER.role.toLowerCase();
 // WhatsApp help (floating button, bottom right). shortcut: no help-desk number yet, so wa.me opens WhatsApp to pick a contact;
@@ -16,27 +16,18 @@ const MENU = [
   { label: 'Home', items: [
     item('Dashboard', 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z', 'index.html'),
   ] },
-  { label: 'Permintaan Pengadaan', items: [
-    item('Permintaan Pemilihan Penyedia Barang & Jasa', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M9 15l2 2 4-4', 'permintaan-pemilihan.html'),
-    item('Rancangan Kontrak', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h5', 'rancangan-kontrak.html'),
-  ] },
   { label: 'Procurement Plan List', items: [
     item('Daftar PPL', 'M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2M9 5a2 2 0 0 0 2 2h2a2 2 0 0 0 2-2M9 5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2M9 12h6M9 16h6', 'daftar-ppl.html'),
     item('Draft PPL', 'M22 2 11 13M22 2l-7 20-4-9-9-4z', 'ppl-belum-dikirim.html'),
     item('Approval PPL', 'M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11', 'approval-ppl.html'),
     item('Kategorisasi PPL', 'M12 2 2 7l10 5 10-5zM2 17l10 5 10-5M2 12l10 5 10-5', 'kategorisasi-ppl.html'),
   ] },
-  { label: 'Master Data', items: [
-    item('Periode Input dan Perubahan PPL', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01', 'periode-ppl.html'),
-  ] },
-  { label: 'E-Meterai', items: [
-    item('Modul E-Meterai', 'M5 22h14M5 18h14v-3a2 2 0 0 0-2-2h-3V9a3 3 0 1 0-4 0v4H7a2 2 0 0 0-2 2z'),
-  ] },
-  { label: 'Smart Apps', items: [
-    item('SMART GEP', 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z'),
-    item('Docgen Buyer', 'M3 3h18v5H3zM5 8v13h14V8M10 12h4'),
+  { label: 'Permintaan Pengadaan', items: [
+    item('Permintaan Pemilihan Penyedia Barang & Jasa', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M9 15l2 2 4-4', 'permintaan-pemilihan.html'),
+    item('Rancangan Kontrak', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h5', 'rancangan-kontrak.html'),
   ] },
   { label: 'Master', items: [
+    item('Periode Input dan Perubahan PPL', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01', 'periode-ppl.html'),
     item('Dokumen Pendukung', 'M8 2h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM4 6v15a1 1 0 0 0 1 1h11M11 7h5M11 11h5M11 15h3'),
     item('User', 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'),
     item('Role Access', 'M2 18v3h4l7.6-7.6A5 5 0 1 0 10.6 10.4zM16.5 7.5h.01'),
@@ -48,6 +39,13 @@ const MENU = [
     item('Data Text Label', 'M3 6h18M3 12h12M3 18h16'),
     item('Persyaratan', 'M3 17 7 5l4 12M4.5 13h5M13 15l3 3 6-7'),
     item('Document Management', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h8M8 9h2'),
+  ] },
+  { label: 'E-Meterai', items: [
+    item('Modul E-Meterai', 'M5 22h14M5 18h14v-3a2 2 0 0 0-2-2h-3V9a3 3 0 1 0-4 0v4H7a2 2 0 0 0-2 2z'),
+  ] },
+  { label: 'Smart Apps', items: [
+    item('SMART GEP', 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z'),
+    item('Docgen Buyer', 'M3 3h18v5H3zM5 8v13h14V8M10 12h4'),
   ] },
 ];
 
@@ -64,7 +62,7 @@ const MENU = [
   document.body.insertAdjacentHTML('afterbegin', `<div id="scrim" class="hidden fixed inset-0 z-40 bg-black/60 lg:hidden"></div>
 <aside id="side" class="fixed inset-y-0 left-0 z-50 w-[232px] flex flex-col bg-side -translate-x-full lg:translate-x-0">
   <div id="sideHead" class="flex items-center justify-between gap-2 h-12 pl-4 pr-2.5">
-    <a data-hide-rail href="index.html" class="min-w-0 overflow-hidden"><img src="assets/LogoDocGen2.svg" alt="DocGen" class="h-5 w-auto dark:invert dark:hue-rotate-180"></a>
+    <a data-hide-rail href="index.html" class="min-w-0 overflow-hidden"><img src="assets/LogoDocGen2.svg" alt="DocGen" class="h-4 w-auto dark:invert dark:hue-rotate-180"></a>
     <button id="sideToggle" type="button" aria-controls="side" class="shrink-0 grid place-items-center w-8 h-8 rounded-lg text-mute hover:bg-hover hover:text-fg"></button>
   </div>
   <div class="px-2.5 pt-1">
@@ -91,8 +89,8 @@ const MENU = [
     <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-[13px] text-mute min-w-0"><span class="truncate">${K.esc(group?.label || '')}</span>${chev}${crumb ? `<a href="${K.esc(here)}" class="truncate hover:text-fg">${K.esc(page?.label || '')}</a>${chev}<span class="truncate text-fg" aria-current="page">${K.esc(crumb)}</span>` : `<span class="truncate text-fg" aria-current="page">${K.esc(page?.label || '')}</span>`}</nav>
   </div>
   <div class="flex items-center gap-2">
+    <button id="guideBtn" type="button" aria-haspopup="dialog" class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-line bg-field text-[12.5px] text-fg hover:bg-hover">${icon('M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z')}<span class="hidden sm:inline">User Guide</span></button>
     <button id="themeBtn" type="button" class="${box}" aria-label="Ganti tema" title="Ganti tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 hidden dark:block" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 block dark:hidden" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
-    <button id="guideBtn" type="button" aria-haspopup="dialog" class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-line bg-field text-[12.5px] text-fg hover:bg-hover">${icon('M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z')}<span class="hidden sm:inline">Panduan Pengguna</span></button>
     <button id="notifBtn" type="button" class="relative ${box}" aria-label="Notifikasi">${icon('M10.27 21a2 2 0 0 0 3.46 0M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33')}<span data-dot hidden class="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-field"></span></button>
     <button id="profBtn" type="button" class="ml-0.5 grid place-items-center w-7 h-7 rounded-full bg-accent text-white text-[11px] font-semibold ring-2 ring-line hover:ring-line3" aria-label="Profil: ${K.esc(CURRENT_USER.name)}">${K.esc(CURRENT_USER.initials)}</button>
   </div>
@@ -104,7 +102,7 @@ const MENU = [
     <span class="min-w-0"><span class="block text-[13.5px] font-medium truncate">${K.esc(CURRENT_USER.name)}</span><span class="block text-[12px] text-mute truncate" title="${K.esc(CURRENT_USER.email)}">${K.esc(CURRENT_USER.email)}</span><span id="profRole" class="mt-1 inline-flex">${kitBadge(CURRENT_USER.role, { color: 'info' })}</span></span>
   </div>
   <div class="my-1 h-px bg-line"></div>
-  <button type="button" data-logout class="w-full flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-left text-red-500 hover:bg-hover">${icon('M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9')}Keluar</button>
+  <button type="button" data-logout class="w-full flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-left text-red-500 hover:bg-hover">${icon('M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9')}Log Out</button>
 </div>`);
 
   // Sidebar + menu search (same filtering as the kit's sidebar example)
@@ -150,9 +148,9 @@ const MENU = [
     side.querySelectorAll('nav [title], nav [data-tip]').forEach(a => { if (rail() && a.title) { a.dataset.tip = a.title; a.removeAttribute('title'); } else if (!rail() && a.dataset.tip) { a.title = a.dataset.tip; delete a.dataset.tip; } });
     const s = rail() ? 'Lebarkan sidebar' : 'Ringkas sidebar';
     sideToggle.innerHTML = rail() ? PANEL.open : PANEL.close;
-    sideToggle.setAttribute('aria-expanded', !rail()); sideToggle.setAttribute('aria-label', s); sideToggle.title = lg.matches ? s + ' (Ctrl \\)' : 'Tutup menu';
+    sideToggle.setAttribute('aria-expanded', !rail()); sideToggle.setAttribute('aria-label', s); sideToggle.title = lg.matches ? s + ' (Ctrl \\)' : 'Close menu';
     toggle.innerHTML = drawerOpen ? PANEL.close : PANEL.open;
-    toggle.setAttribute('aria-expanded', drawerOpen); toggle.setAttribute('aria-label', drawerOpen ? 'Tutup menu' : 'Buka menu');
+    toggle.setAttribute('aria-expanded', drawerOpen); toggle.setAttribute('aria-label', drawerOpen ? 'Close menu' : 'Open menu');
   };
   const drawer = open => { drawerOpen = open; side.classList.toggle('-translate-x-full', !open); scrim.classList.toggle('hidden', !open); paint(); };
   const collapse = on => { html.classList.toggle('nav-collapsed', on); try { localStorage.navCollapsed = on ? '1' : '0'; } catch (e) {} tipHide(); paint(); };
@@ -183,7 +181,7 @@ const MENU = [
   setRole(CURRENT_USER.role);
 
   // Navbar: theme, notifications, profile
-  // Panduan Pengguna (navbar): a popup listing the user guides; each one opens in a preview popup or downloads.
+  // User Guide (navbar): a popup listing the user guides; each one opens in a preview popup or downloads.
   // shortcut: the guides are fixed text here and download as .html; point `file` at the official PDF when there is one
   const mark = (c, t) => `<mark style="background-color:${c};color:${c === '#ef4444' ? '#fff' : '#000'};padding:0 4px;border-radius:4px">${t}</mark>`;
   const sec = (h, body) => `<section><h4>${h}</h4>${body}</section>`;
@@ -214,41 +212,26 @@ const MENU = [
   document.body.insertAdjacentHTML('beforeend', `<style>.guide-doc h4{margin:16px 0 4px;font-size:14px;font-weight:600}.guide-doc ul{margin:6px 0;padding-left:20px;list-style:disc}.guide-doc li+li{margin-top:4px}</style>
   <dialog id="guideDlg" aria-labelledby="guideH" class="${dlgCls} max-w-[560px]">
     <div class="flex items-center gap-3 px-5 pt-4 pb-3.5 border-b border-line">
-      <div class="min-w-0 flex-1"><h3 id="guideH" class="text-[15px] font-medium">Panduan Pengguna</h3><p class="mt-0.5 text-[12.5px] text-mute">Dokumen panduan penggunaan DocGen</p></div>
-      <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${xIco}</button>
+      <div class="min-w-0 flex-1"><h3 id="guideH" class="text-[15px] font-medium">User Guide</h3><p class="mt-0.5 text-[12.5px] text-mute">Dokumen panduan penggunaan aplikasi Inspire</p></div>
+      <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${xIco}</button>
     </div>
     <ul class="m-5 rounded-lg border border-line bg-card divide-y divide-line">${GUIDES.map((g, i) => `<li class="flex items-center gap-2.5 px-3 py-2.5">
       <span class="grid place-items-center shrink-0 w-8 h-8 rounded-lg bg-raise text-mute">${icon('M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4')}</span>
       <span class="min-w-0 flex-1"><span class="block truncate font-medium">${g.title}</span><span class="block truncate text-[12px] text-mute">${g.desc}</span></span>
-      <button type="button" data-guide="${i}" aria-haspopup="dialog" class="${gb2}" aria-label="Lihat ${g.title}">${icon('M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z')}<span class="hidden sm:inline">Lihat Dokumen</span></button>
-      <button type="button" data-guide-dl="${i}" class="${gb2} !px-2" aria-label="Unduh ${g.title}" title="Unduh">${dlIco}</button>
+      <button type="button" data-guide="${i}" aria-haspopup="dialog" class="${gb2}" aria-label="View ${g.title}">${icon('M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z')}<span class="hidden sm:inline">View Document</span></button>
+      <button type="button" data-guide-dl="${i}" class="${gb2} !px-2" aria-label="Download ${g.title}" title="Download">${dlIco}</button>
     </li>`).join('')}</ul>
-  </dialog>
-  <dialog id="guideDocDlg" aria-labelledby="guideDocH" class="${dlgCls} max-w-[800px] h-[calc(100vh-48px)]">
-    <div class="flex flex-col h-full">
-      <div class="flex items-center gap-3 px-5 pt-4 pb-3.5 border-b border-line">
-        <div class="min-w-0 flex-1"><h3 id="guideDocH" class="text-[15px] font-medium truncate"></h3><p id="guideDocSub" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
-        <button type="button" id="guideDocDl" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover shrink-0">${dlIco}Unduh</button>
-        <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${xIco}</button>
-      </div>
-      <div class="flex-1 min-h-0 overflow-auto p-3 bg-bg/40"><div id="guideDocBody" class="mx-auto max-w-[640px] rounded-md border border-line bg-white shadow-sm px-8 py-8"></div></div>
-    </div>
   </dialog>`);
-  const guide = kitDialog(document.getElementById('guideDlg')), guideDoc = kitDialog(document.getElementById('guideDocDlg'));
+  const guide = kitDialog(document.getElementById('guideDlg'));
   const download = g => { const a = Object.assign(document.createElement('a'), { href: fileOf(g), download: fname(g) }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
-  let shown = null;
   document.getElementById('guideBtn').addEventListener('click', guide.open);
   document.getElementById('guideDlg').addEventListener('click', ev => {
     const v = ev.target.closest('[data-guide]'), d = ev.target.closest('[data-guide-dl]');
     if (d) download(GUIDES[+d.dataset.guideDl]);
     if (!v) return;
-    shown = GUIDES[+v.dataset.guide];
-    document.getElementById('guideDocH').textContent = shown.title;
-    document.getElementById('guideDocSub').textContent = shown.desc;
-    document.getElementById('guideDocBody').innerHTML = pageHtml(shown);
-    guideDoc.open();
+    const g = GUIDES[+v.dataset.guide];
+    kitPreview({ title: g.title, sub: g.desc, pages: [pageHtml(g)], download: () => download(g) });
   });
-  document.getElementById('guideDocDl').addEventListener('click', () => download(shown));
   document.getElementById('themeBtn').addEventListener('click', () => kitTheme(html.classList.contains('dark') ? 'light' : 'dark'));
   // Notifications: approval updates by others on the user's PPL, and PPL assigned to the user (approver, PIC). A click opens
   // the PPL's Lihat Detail on its page (?ppc=). Read state lasts for the session. shortcut: fixed list matching the sample
@@ -267,6 +250,29 @@ const MENU = [
   const profPanel = document.getElementById('profPanel'), prof = kitPopover(document.getElementById('profBtn'), profPanel);
   profPanel.querySelector('[data-logout]').addEventListener('click', async () => {
     prof.close();
-    if (await kitConfirm({ tone: 'warning', title: 'Keluar dari aplikasi?', desc: 'Anda perlu masuk lagi untuk membuka DocGen.', ok: 'Keluar' })) kitToast('Anda sudah keluar', 'info');
+    if (await kitConfirm({ tone: 'warning', title: 'Keluar dari aplikasi?', desc: 'Anda perlu masuk lagi untuk membuka DocGen.', ok: 'Log Out' })) kitToast('Anda sudah keluar', 'info');
   });
+})();
+
+// Scroll reveal (styles in app.css): a <section> in main that starts below the screen fades up once when it scrolls in.
+// Sections already on screen when they appear are left alone (the page-in animation covers them), so re-rendered
+// content does not flicker. New sections from later renders are picked up by the MutationObserver.
+(() => {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('IntersectionObserver' in window)) return;
+  const main = document.querySelector('main');
+  const io = new IntersectionObserver(es => es.forEach(en => {
+    if (!en.isIntersecting) return;
+    en.target.classList.add('is-in');
+    io.unobserve(en.target);
+  }), { rootMargin: '0px 0px -40px 0px' });
+  const watch = el => {
+    if (el.dataset.rv || el.parentElement.closest('.rv')) return; // once, and not inside a section that reveals itself
+    el.dataset.rv = '1';
+    if (el.getBoundingClientRect().top < innerHeight) return;
+    el.classList.add('rv');
+    io.observe(el);
+  };
+  const scan = n => { if (n.nodeType !== 1) return; if (n.matches('section')) watch(n); n.querySelectorAll('section').forEach(watch); };
+  scan(main);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(scan))).observe(main, { childList: true, subtree: true });
 })();
