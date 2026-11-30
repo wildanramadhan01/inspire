@@ -427,6 +427,7 @@ document.addEventListener('click', e => {
 });
 // Confirmation popup (same look as ONE FIS): resolves true on OK, false on cancel/Esc/backdrop.
 // tone = 'danger' (red icon + red button) | 'warning' (red icon) | 'info' | 'success'. reason = { label, placeholder } adds a required textarea and resolves with its text.
+// note = a sentence shown in an info bar under the description (same bar as the page tips), e.g. what the action means for the item.
 const KIT_ICO = {
   warn: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
   info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
@@ -434,7 +435,7 @@ const KIT_ICO = {
   trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
 };
 const KIT_TONE = { danger: ['bg-red-500/10 text-red-500', KIT_ICO.trash, 'bg-red-600 hover:bg-red-700'], warning: ['bg-red-500/10 text-red-500', KIT_ICO.warn, 'bg-accent hover:bg-accenthover'], info: ['bg-accent/10 text-accent', KIT_ICO.info, 'bg-accent hover:bg-accenthover'], success: ['bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', KIT_ICO.ok, 'bg-accent hover:bg-accenthover'] };
-function kitConfirm({ title, desc = '', ok = 'Yes', cancel = 'Cancel', tone = 'info', reason = null } = {}) {
+function kitConfirm({ title, desc = '', ok = 'Yes', cancel = 'Cancel', tone = 'info', reason = null, note = '' } = {}) {
   const t = KIT_TONE[tone];
   const d = document.createElement('dialog'), id = 'kc' + Math.random().toString(36).slice(2, 8);
   d.setAttribute('role', 'alertdialog');
@@ -445,6 +446,7 @@ function kitConfirm({ title, desc = '', ok = 'Yes', cancel = 'Cancel', tone = 'i
     <span class="grid place-items-center w-10 h-10 rounded-full ${t[0]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5" aria-hidden="true">${t[1]}</svg></span>
     <h2 id="${id}h" class="mt-4 text-[15px] font-medium">${K.esc(title)}</h2>
     <p id="${id}p" class="mt-1 text-[13px] leading-5 text-dim">${K.esc(desc)}</p>
+    ${note ? `<div role="note" class="flex items-start gap-2.5 mt-4 px-3.5 py-2.5 rounded-lg border border-accent/30 bg-accent/5 text-[13px] leading-5 text-soft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 mt-0.5 shrink-0 text-accent" aria-hidden="true">${KIT_ICO.info}</svg><p>${K.esc(note)}</p></div>` : ''}
     ${reason ? `<label for="${id}r" class="block mt-4 mb-1.5 text-[12.5px] text-fg">${K.esc(reason.label || 'Alasan')}<span class="text-red-500" aria-hidden="true"> *</span></label><textarea id="${id}r" rows="3" required placeholder="${K.esc(reason.placeholder || 'Tulis alasan')}" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea>` : ''}
     <div class="mt-5 flex justify-end gap-2">
       <button type="button" data-no class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">${K.esc(cancel)}</button>

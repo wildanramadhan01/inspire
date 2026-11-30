@@ -1,9 +1,9 @@
 /* Procurement Plan List › Daftar PPL › Buat PPL: the PPL form in grouped boxes, with Simpan sebagai Draft and Submit at the
    top right. Draft saves without checks (New - Draft); Submit checks required fields, asks to confirm, then the PPL is
    New - Waiting. Saved PPL are passed to the PPL pages through sessionStorage ('pplNew').
-   buat-ppl.html?edit=1 is Ubah PPL (action Ubah on a Draft or Rejected PPL, row in sessionStorage 'pplEdit'): tabs Form PPL
-   (filled from the PPL), Riwayat Perubahan Data (field, before, after; added on every save) and Riwayat Penolakan. Saving a
-   Rejected PPL gives Revise - Draft (shown in Daftar PPL) or Revise - Waiting; changes are stored by PPC ('pplPatch').
+   buat-ppl.html?edit=1 is Ubah PPL (action Ubah on a Draft PPL, row in sessionStorage 'pplEdit'): tabs Form PPL
+   (filled from the PPL), Riwayat Perubahan Data (field, before, after; added on every save) and Riwayat Penolakan. A PPL sent
+   back by Revise (Approval PPL) stays Revise - Draft (shown in Daftar PPL) until submitted again (Revise - Waiting); changes are stored by PPC ('pplPatch').
    buat-ppl.html?edit=1&withdraw=1 is Withdraw (action on a Waiting PPL): only Penanggung Jawab & Approver can change; Submit
    keeps it Waiting, Withdraw (with a reason) makes it Withdraw. Jenis Rencana Pengadaan comes first: Conditional asks
    Ubah PPL Periodic (pick an approved Periodic PPL, Informasi PPL is copied and locked) or Tambah PPL Conditional
