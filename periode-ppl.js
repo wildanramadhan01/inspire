@@ -15,9 +15,9 @@
   const dm = v => { const [m, d] = v.split('-'); return `${+d} ${BULAN[+m - 1]}`; };
   let rows = [
     ['ALL', 'Periodic', '10-01', '12-31', ''],
-    ['ALL', 'Conditional', '01-01', '03-31', ''],
+    ['ALL', 'Conditional', '01-01', '09-30', ''],
     ['RU IV', 'Periodic', '10-01', '12-31', '2027'],
-    ['RU IV', 'Conditional', '01-01', '03-31', '2027'],
+    ['RU IV', 'Conditional', '01-01', '09-30', '2027'],
   ].map(([kode, aktivitas, mulai, selesai, tahun], i) => ({ id: i + 1, kode, aktivitas, deskripsi: DESC[aktivitas], aktif: true, mulai, selesai, tahun }));
   let nextId = rows.length + 1;
 
