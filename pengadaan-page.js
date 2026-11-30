@@ -53,7 +53,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       </div>
       <!-- each form section is its own box (detail-pekerjaan.js) -->
       <div id="dtBody" class="flex-1 min-h-0 overflow-y-auto">
-        <!-- step header: name and what the step holds; on the right Gunakan Template (Detail Pekerjaan) or Tambah Anggota (Team Proyek), then Simpan sebagai Draft -->
+        <!-- step header: name and what the step holds; on the right Gunakan Template (Detail Pengadaan) or Tambah Anggota (Team Proyek), then Simpan sebagai Draft -->
         <div class="flex flex-wrap items-center justify-between gap-3 mb-3 px-5 py-3.5 rounded-lg border border-line bg-card">
           <div class="min-w-[12rem] flex-1"><h3 id="dtStepH" class="text-[14px] font-semibold"></h3><p id="dtStepD" class="mt-0.5 text-[12.5px] text-mute"></p></div>
           <div id="dtStepActs" class="flex flex-wrap items-center gap-2 max-w-full">
@@ -166,7 +166,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
   };
 
   const splitView = () => {
-    const STEPS = ['Detail Pekerjaan', 'Team Proyek', 'RKS', 'Dokumen Pendukung', 'Persetujuan'];
+    const STEPS = ['Detail Pengadaan', 'Team Proyek', 'RKS', 'Dokumen Pendukung', 'Persetujuan'];
     const STEP_DESC = ['Informasi pekerjaan, ketentuan pemilihan penyedia, dan nilai pengadaan', 'Anggota tim per peran dalam pengadaan ini', 'Rencana Kerja dan Syarat-syarat pengadaan', 'Dokumen pendukung yang dilampirkan pada pengadaan', 'Alur dan status persetujuan pengadaan'];
     let cur = null, step = 1, form = null, team = null, rks = null, dok = null, pst = null, dirty = false, creating = false;
     const list = $('pgList'), q = $('pgQ'), save = $('dtSave');
@@ -218,7 +218,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       $('dtView').innerHTML = !roStep ? '' : step === 1 ? dpViewHTML(form.get()) : step === 2 ? teamView(team.get()) : '';
       if (roStep && step === 4) pst.pratinjau($('dtView'));
       $('dtPst').classList.toggle('hidden', step !== 5);
-      if (step === 3) rks.refresh(); // the preview shows the current Detail Pekerjaan
+      if (step === 3) rks.refresh(); // the preview shows the current Detail Pengadaan
       if (step === 5) pst.refresh(); // Persetujuan shows what the other steps hold now
       $('dtStepH').textContent = STEPS[step - 1];
       $('dtStepD').textContent = STEP_DESC[step - 1];
@@ -337,10 +337,10 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       } else { cur.detail = v; cur.team = team.get(); cur.rksDoc = rks.get(); cur.dok = dok.get(); dirty = false; }
     };
     save.addEventListener('click', () => { store(); kitToast('Draft tersimpan'); });
-    // Submit (step Persetujuan): required Detail Pekerjaan fields filled, confirm, then the Draft goes to the first Reviewer
+    // Submit (step Persetujuan): required Detail Pengadaan fields filled, confirm, then the Draft goes to the first Reviewer
     // (In Progress; Lacak Approval: Konseptor done)
     $('dtSubmit').addEventListener('click', async () => {
-      if (form.validate()) { kitToast('Lengkapi field wajib di Detail Pekerjaan', 'error'); go(1); return; }
+      if (form.validate()) { kitToast('Lengkapi field wajib di Detail Pengadaan', 'error'); go(1); return; }
       const judul = form.get().judul || 'Pengadaan ini';
       if (!(await kitConfirm({ tone: 'info', title: 'Submit pengadaan?', desc: `${judul} akan dikirim ke Reviewer untuk direview dan statusnya menjadi In Progress.`, ok: 'Submit' }))) return;
       store();

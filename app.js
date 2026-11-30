@@ -14,7 +14,7 @@ document.documentElement.dataset.role = CURRENT_USER.role.toLowerCase();
 const HELP_WA = '';
 const MENU = [
   { label: 'Home', items: [
-    item('Dashboard', 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z', 'dashboard.html'),
+    item('Dashboard', 'M3 3h7v9H3zM14 3h7v5h-7zM14 12h7v9h-7zM3 16h7v5H3z', 'index.html'),
   ] },
   { label: 'Permintaan Pengadaan', items: [
     item('Permintaan Pemilihan Penyedia Barang & Jasa', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M9 15l2 2 4-4', 'permintaan-pemilihan.html'),
@@ -53,7 +53,7 @@ const MENU = [
 
 (() => {
   // a sub page (e.g. Buat PPL) names its menu item with <body data-menu="daftar-ppl.html" data-crumb="Buat PPL">
-  const here = document.body.dataset.menu || location.pathname.split('/').pop() || 'dashboard.html', crumb = document.body.dataset.crumb;
+  const here = document.body.dataset.menu || location.pathname.split('/').pop() || 'index.html', crumb = document.body.dataset.crumb;
   const group = MENU.find(g => g.items.some(it => it.href === here));
   const page = group?.items.find(it => it.href === here);
   const chev = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3 shrink-0 text-fg" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>';
@@ -64,7 +64,7 @@ const MENU = [
   document.body.insertAdjacentHTML('afterbegin', `<div id="scrim" class="hidden fixed inset-0 z-40 bg-black/60 lg:hidden"></div>
 <aside id="side" class="fixed inset-y-0 left-0 z-50 w-[232px] flex flex-col bg-side -translate-x-full lg:translate-x-0">
   <div id="sideHead" class="flex items-center justify-between gap-2 h-12 pl-4 pr-2.5">
-    <a data-hide-rail href="dashboard.html" class="min-w-0 overflow-hidden"><img src="assets/LogoDocGen2.svg" alt="DocGen" class="h-5 w-auto dark:invert dark:hue-rotate-180"></a>
+    <a data-hide-rail href="index.html" class="min-w-0 overflow-hidden"><img src="assets/LogoDocGen2.svg" alt="DocGen" class="h-5 w-auto dark:invert dark:hue-rotate-180"></a>
     <button id="sideToggle" type="button" aria-controls="side" class="shrink-0 grid place-items-center w-8 h-8 rounded-lg text-mute hover:bg-hover hover:text-fg"></button>
   </div>
   <div class="px-2.5 pt-1">
@@ -189,14 +189,14 @@ const MENU = [
   const sec = (h, body) => `<section><h4>${h}</h4>${body}</section>`;
   const GUIDES = [
     { title: 'Panduan RKS', desc: 'Cara mengisi Rencana Kerja dan Syarat-syarat (RKS)', body: [
-      sec('1. Siapkan data', '<p>Lengkapi <b>Detail Pekerjaan</b> terlebih dahulu. Halaman RKS terisi otomatis dari data tersebut (nomor, judul, lokasi, jenis kontrak).</p>'),
+      sec('1. Siapkan data', '<p>Lengkapi <b>Detail Pengadaan</b> terlebih dahulu. Halaman RKS terisi otomatis dari data tersebut (nomor, judul, lokasi, jenis kontrak).</p>'),
       sec('2. Pilih template', '<p>Di step <b>RKS</b>, pilih template sesuai jenis pengadaan. Template RKS kosong bisa diunduh lewat tombol <b>Download</b>.</p>'),
       sec('3. Baca dan edit dokumen', `<p>Buka tab <b>Halaman RKS</b>, baca dari awal sampai akhir, lalu edit langsung di halaman:</p><ul><li>Bagian ${mark('#ef4444', 'merah')} <b>wajib</b> diisi.</li><li>Bagian ${mark('#fde047', 'kuning')} boleh direvisi (opsional).</li><li>Toolbar menyediakan gaya paragraf, jenis dan ukuran font, tebal/miring/garis bawah, sorotan, perataan, dan daftar.</li></ul>`),
       sec('4. Simpan dan generate', '<p>Setiap perubahan <b>tersimpan otomatis</b>. Setelah selesai, klik <b>Generate RKS/RK</b> untuk membuat dokumen final; tombol ini aktif setiap kali ada perubahan baru.</p>'),
       sec('5. Ajukan persetujuan', '<p>Lengkapi Dokumen Pendukung, lalu di step <b>Persetujuan</b> periksa tab Detail dan Pratinjau, kemudian klik <b>Submit</b>.</p>'),
     ].join('') },
     { title: 'Panduan RK', desc: 'Cara mengisi Rancangan Kontrak (RK)', body: [
-      sec('1. Siapkan data', '<p>Pastikan <b>Detail Pekerjaan</b> sudah lengkap. Halaman RK mengambil judul, lokasi, dan nomor pengadaan dari data tersebut.</p>'),
+      sec('1. Siapkan data', '<p>Pastikan <b>Detail Pengadaan</b> sudah lengkap. Halaman RK mengambil judul, lokasi, dan nomor pengadaan dari data tersebut.</p>'),
       sec('2. Buka Halaman RK', '<p>Di step <b>RKS</b>, buka tab <b>Halaman RK</b>. Template RK kosong bisa diunduh lewat tombol <b>Download</b> › Download Template RK.</p>'),
       sec('3. Lengkapi para pihak dan pasal', `<p>Isi identitas PIHAK PERTAMA dan PIHAK KEDUA, objek kontrak, dan nilai kontrak:</p><ul><li>Bagian ${mark('#ef4444', 'merah')} <b>wajib</b> diisi, misalnya nama penyedia dan nilai kontrak.</li><li>Bagian ${mark('#fde047', 'kuning')} boleh disesuaikan, misalnya cara pembayaran.</li></ul>`),
       sec('4. Simpan dan generate', '<p>Perubahan <b>tersimpan otomatis</b>. Klik <b>Generate RKS/RK</b> untuk membuat RK final bersama RKS.</p>'),

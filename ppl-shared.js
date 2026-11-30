@@ -36,7 +36,7 @@ const PPL_GROUPS = [
   ['Informasi PPL', ['tahun', 'kbo', 'namaKbo', 'fungsi']],
   ['Penanggung Jawab & Approver', ['pic', 'picEmail', 'approver', 'approverEmail']],
   ['Detail Pengadaan', ['judul', 'jenis', 'sifat', 'pelaksana', 'lokasi', 'kodeStatus', 'metode', 'ruangLingkup'], ['judul', 'ruangLingkup']],
-  ['Anggaran', ['nilai', 'kimap', 'tahunBeban', 'pembiayaan', 'pembebanan']], // radios last, as in Detail Pekerjaan
+  ['Anggaran', ['nilai', 'kimap', 'tahunBeban', 'pembiayaan', 'pembebanan']], // radios last, as in Detail Pengadaan
   ['Rencana Waktu Pemanfaatan Kontrak oleh FPP', ['mulai', 'berakhir']],
   ['Kualifikasi Penyedia & TKDN', ['kbup', 'golongan', 'tkdnKat', 'tkdn']],
 ];

@@ -1,11 +1,11 @@
 /* Step 5 "Persetujuan" of a pengadaan: four tabs.
-   Detail = every Detail Pekerjaan field, read only (DP_SECTIONS). Pratinjau = files uploaded in Dokumen Pendukung; Lihat Dokumen opens
+   Detail = every Detail Pengadaan field, read only (DP_SECTIONS). Pratinjau = files uploaded in Dokumen Pendukung; Lihat Dokumen opens
    a preview popup (PDF, image, a sample sheet's rows), Unduh saves. Lacak Approval = the serial approval route from Team Proyek: Konseptor → Reviewer(s) →
    Persetujuan DP3 → Pejabat Berwenang, each Selesai / Sedang Diproses / Menunggu. Riwayat = activity log, newest on top
    (Nama, Jabatan, Status, Tanggal, Keterangan, Lampiran).
    persetujuanStep(el, { item, detail, team, dok }) — detail/team/dok are getters of the other steps — returns { refresh }.
    Load after kit.js, detail-pekerjaan.js, team-proyek.js and dokumen-pendukung.js. */
-// Detail Pekerjaan as read-only text, one box per DP_SECTIONS section (Persetujuan › Detail, and step 1 for role View)
+// Detail Pengadaan as read-only text, one box per DP_SECTIONS section (Persetujuan › Detail, and step 1 for role View)
 function dpViewHTML(v) {
   const e = K.esc;
   const text = (f, v, all) => {
@@ -46,7 +46,7 @@ function persetujuanStep(el, { item, detail, team, dok, readonly = false }) {
   if (readonly) { $('psT0').remove(); $('psT1').remove(); $('psP0').hidden = true; $('psT2').setAttribute('aria-selected', 'true'); }
   kitTabs($('psTabs'));
 
-  // Detail: the Detail Pekerjaan sections, values as text ('-' when empty)
+  // Detail: the Detail Pengadaan sections, values as text ('-' when empty)
   const detailHTML = dpViewHTML;
 
   // Pratinjau: every uploaded file (group, document, name, size); Lihat Dokumen opens it in a preview popup, Unduh saves it

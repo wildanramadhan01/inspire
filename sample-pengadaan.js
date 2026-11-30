@@ -1,4 +1,4 @@
-/* Full sample data for the Permintaan Pemilihan list (pgRows): every Detail Pekerjaan field, the RKS template and one
+/* Full sample data for the Permintaan Pemilihan list (pgRows): every Detail Pengadaan field, the RKS template and one
    sample document per Dokumen Pendukung slot (real PDF / XLSX files, so Persetujuan › Pratinjau can show and download them).
    pgFill(r) fills an item once, when it is opened. shortcut: generated sample data; replace with the pengadaan API.
    Load after detail-pekerjaan.js and dokumen-pendukung.js. */

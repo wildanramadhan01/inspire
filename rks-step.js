@@ -1,6 +1,6 @@
 /* Step 3 "RKS" of a pengadaan.
    - Template box: template dropdown (kept with the item, does not change the document) + Download menu (Template RKS / RK).
-   - Dokumen box: kit tabs "Halaman RKS" / "Halaman RK", each one A4 page shown right away, filled from Detail Pekerjaan.
+   - Dokumen box: kit tabs "Halaman RKS" / "Halaman RK", each one A4 page shown right away, filled from Detail Pengadaan.
      Highlights follow the RKS warning popup: yellow = may be revised, red = must be filled.
    - Edits are saved automatically (autosave) and enable Generate RKS/RK (Dokumen box, top right), which produces the
      final RKS/RK from the edited pages; it is disabled again until the next edit.
@@ -16,7 +16,7 @@ function rksStep(el, values = {}, { onChange = () => {}, detail = () => ({}), au
   const box = 'rounded-lg border border-line bg-card px-5 py-4';
   const tab = 'flex items-center gap-2 h-9 px-3 sm:px-4 border-b-2 border-transparent whitespace-nowrap text-mute hover:text-fg aria-selected:border-accent aria-selected:text-fg aria-selected:font-medium';
   const DOCS = ['RKS', 'RK'];
-  const html = { ...(values.html || {}) }; // edited pages; an unedited page is rebuilt from Detail Pekerjaan
+  const html = { ...(values.html || {}) }; // edited pages; an unedited page is rebuilt from Detail Pengadaan
 
   // Word-style tools: [command, label, icon path | text, value]; '|' = separator
   const T = [

@@ -1,4 +1,4 @@
-/* Step 1 "Detail Pekerjaan" of a pengadaan: 58 fields grouped in sections, built from the DP_SECTIONS spec.
+/* Step 1 "Detail Pengadaan" of a pengadaan: 58 fields grouped in sections, built from the DP_SECTIONS spec.
    detailPekerjaan(el, values, { onChange }) renders into el and returns { get, validate }.
    shortcut: dropdown options, tooltip texts and KBUP / Procurement Plan codes are placeholders until the master data (menu Master) is wired */
 const YA_TIDAK = ['Ya', 'Tidak'];

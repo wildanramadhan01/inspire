@@ -35,7 +35,7 @@ const DOK_GROUPS = [
 function dokumenPendukung(el, values = {}, { onChange = () => {} } = {}) {
   const e = K.esc;
   const info = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
-  // same tooltip look as Detail Pekerjaan (info icon, "Informasi" title)
+  // same tooltip look as Detail Pengadaan (info icon, "Informasi" title)
   const tip = (k, l, t) => t ? `<span class="relative group inline-flex"><button type="button" class="grid place-items-center w-5 h-5 rounded text-mute hover:text-fg" aria-label="Informasi ${e(l)}" aria-describedby="dok_${k}Tip">${info}</button><span id="dok_${k}Tip" role="tooltip" class="hidden group-hover:block group-focus-within:block absolute left-0 top-full mt-1.5 z-20 w-64 kit-tip rounded-lg bg-zinc-900 p-3 text-[12.5px] font-normal leading-5 text-white/85 shadow-lg"><span class="block mb-1 font-medium text-fg">Informasi</span>${e(t)}</span></span>` : '';
   const svg = (d, c = 'w-4 h-4') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${c}" aria-hidden="true">${d}</svg>`;
   const ICO_DOC = svg('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M10 13h4M10 17h4"/>');

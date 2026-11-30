@@ -64,7 +64,7 @@
   $(id('tkdn')).addEventListener('input', ev => { ev.target.value = ev.target.value.replace(/[^\d,]/g, '').replace(/(,.*?),/g, '$1'); });
   $('ppForm').addEventListener('input', ev => { const f = ev.target.closest('[data-f]'); if (f) clearErr(f.dataset.f); });
 
-  // X inside the right of a filled field empties it (as Detail Pekerjaan); dropdowns put it left of their chevrons
+  // X inside the right of a filled field empties it (as Detail Pengadaan); dropdowns put it left of their chevrons
   const xs = svg('<path d="M18 6 6 18M6 6l12 12"/>');
   const clears = [];
   const addClear = (c, has, empty, isDd) => {
