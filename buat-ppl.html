@@ -18,7 +18,7 @@
 <body data-menu="daftar-ppl.html" data-crumb="Buat PPL" class="bg-bg text-fg text-[13.5px] antialiased min-h-screen">
 <!-- sidebar and navbar: app.js; page content: buat-ppl.js -->
 <!-- ?edit=1 is Ubah PPL: breadcrumb and tab title (app.js reads data-crumb) -->
-<script>if (new URLSearchParams(location.search).has('edit')) { document.body.dataset.crumb = 'Ubah PPL'; document.title = 'Ubah PPL · DocGen'; }</script>
+<script>{ const q = new URLSearchParams(location.search), t = q.has('withdraw') ? 'Withdraw PPL' : 'Ubah PPL'; if (q.has('edit')) { document.body.dataset.crumb = t; document.title = t + ' · DocGen'; } }</script>
 <main class="lg:pl-[232px]"></main>
 
 <script src="kit/kit.js"></script>

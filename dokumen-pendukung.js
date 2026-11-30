@@ -115,16 +115,8 @@ const DOK_EXAMPLES = {
 };
 function dokExample(key) {
   const x = DOK_EXAMPLES[key], e = K.esc;
-  document.getElementById('dokExDlg')?.remove();
   const cell = 'px-2 py-1.5 border border-black/20';
-  document.body.insertAdjacentHTML('beforeend', `<dialog id="dokExDlg" aria-labelledby="dokExH" class="w-[calc(100vw-24px)] max-w-[760px] max-h-[calc(100vh-48px)] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60">
-    <div class="flex flex-col max-h-[calc(100vh-48px)]">
-      <div class="flex items-start justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
-        <div class="min-w-0"><h3 id="dokExH" class="text-[15px] font-medium">Contoh Dokumen</h3><p class="mt-0.5 text-[12.5px] text-mute">${e(x.title)}</p></div>
-        <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-4 h-4" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
-      </div>
-      <div class="flex-1 min-h-0 overflow-auto p-5 bg-raise">
-        <article class="mx-auto min-w-[560px] max-w-[680px] rounded-md border border-line bg-white text-black shadow-sm p-8 text-[11.5px]">
+  kitPreview({ title: 'Contoh Dokumen', sub: x.title, pages: [`<div class="text-[11.5px]">
           <p class="text-center text-[13px] font-bold">BILL OF QUANTITY (BOQ)</p>
           <p class="text-center text-black/60">Contoh format pengisian</p>
           <table class="mt-4 w-full border-collapse">
@@ -133,14 +125,5 @@ function dokExample(key) {
               : `<tr>${r.map((c, i) => `<td class="${cell} ${i > 2 ? 'text-right tabular-nums' : ''}">${e(c)}</td>`).join('')}</tr>`).join('')}</tbody>
             <tfoot><tr class="font-bold"><td class="${cell} text-right" colspan="5">${e(x.total[0])}</td><td class="${cell} text-right tabular-nums">${e(x.total[1])}</td></tr></tfoot>
           </table>
-        </article>
-      </div>
-      <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line">
-        <button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Tutup</button>
-      </div>
-    </div>
-  </dialog>`);
-  const dlg = document.getElementById('dokExDlg');
-  kitDialog(dlg).open();
-  dlg.addEventListener('close', () => dlg.remove());
+  </div>`] });
 }

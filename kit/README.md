@@ -29,7 +29,7 @@ Buka [index.html](index.html) di browser. Setiap komponen punya halaman sendiri 
 | `section.html` | Header section, tile statistik, tile progress, tile Active/Inactive, timeline; contoh Analytics Overview, Shipment Summary, Order Preparation, Alert, Tren Pengiriman |
 | `popup-konfirmasi.html` | Hapus, setujui, tolak dengan alasan, buang perubahan, simpan |
 | `popup-form.html` | Form sederhana, dengan section, dengan upload file, dengan tab |
-| `popup-detail.html` | Detail sederhana, detail dengan section |
+| `popup-detail.html` | Detail sederhana, detail dengan section, preview dokumen |
 
 ## File
 
@@ -38,7 +38,7 @@ Buka [index.html](index.html) di browser. Setiap komponen punya halaman sendiri 
 | `tokens.css` | Warna sebagai variabel `:root` dan dark mode (`.dark` pada `<html>`) | Ya |
 | `tailwind.config.js` | Warna Tailwind (`bg-card`, `text-mute`, `bg-accent`, `bg-accenthover`, …) dari token | Ya |
 | `kit.css` | Checkbox `.cb`, radio `.rb`, toggle `.tog`, dropdown `.ddb`, focus ring | Ya |
-| `kit.js` | `kitBadge`, `kitSidebar`, `kitPopover`, `kitNotif`, `kitUpdates`, `kitDropdown`, `kitTagSelect`, `kitFileField`, `kitDateField`, `kitDateRange`, `kitTable`, `kitTile`, `kitBar`, `kitTimeline`, `kitSteps`, `kitTabs`, `kitUpload`, `kitConfirm`, `kitToast`, `kitDialog`, `kitTheme`, dan perilaku toggle | Ya |
+| `kit.js` | `kitBadge`, `kitSidebar`, `kitPopover`, `kitNotif`, `kitUpdates`, `kitDropdown`, `kitTagSelect`, `kitFileField`, `kitDateField`, `kitDateRange`, `kitTable`, `kitTile`, `kitBar`, `kitTimeline`, `kitSteps`, `kitTabs`, `kitUpload`, `kitConfirm`, `kitToast`, `kitDialog`, `kitPreview`, `kitTheme`, dan perilaku toggle | Ya |
 | `shell.js` | Kerangka halaman dokumentasi ini (menu, judul, Lihat kode) | Tidak |
 | `*.html` | Halaman dokumentasi | Tidak |
 
@@ -86,6 +86,7 @@ Buka [index.html](index.html) di browser. Setiap komponen punya halaman sendiri 
 | `kitUpload(el, { accept, maxMB, multiple, hint, onChange })` | Area unggah dengan klik atau tarik-lepas; format dan ukuran dicek. Mengembalikan `{ get, set, clear }` (`set(files)` menampilkan file yang sudah ada). |
 | `kitConfirm({ title, desc, ok, cancel, tone, reason })` | Popup konfirmasi. `tone = 'danger' \| 'warning' \| 'info' \| 'success'`. Hasilnya `true`/`false`; dengan `reason`, hasilnya teks alasan. |
 | `kitDialog(dialogEl)` | Menutup lewat `[data-close]` atau klik latar. Mengembalikan `{ open, close }`. |
+| `kitPreview({ title, sub, pages, body, download })` | **Standar popup preview dokumen.** `pages = [html]`: tiap halaman tampil di kertas A4 putih di atas latar abu-abu gelap; lebih dari satu halaman menampilkan thumbnail di kiri, scroll (wheel) berpindah halaman dan judul ikut menampilkan "Halaman X dari Y", klik thumbnail melompat ke halaman itu. `body = html`: isi bebas tanpa kertas (iframe PDF, gambar, tabel). `download = { href, name }` atau fungsi; tanpa `download` tombol Download disembunyikan. |
 | `kitTheme(mode)` | `'light' \| 'dark' \| 'system'`, disimpan di `localStorage.theme`. |
 | Toggle | `<button class="tog" role="switch" aria-checked="true">`. Klik membalik status dan memicu event `change`. |
 

@@ -1,0 +1,14 @@
+# Claude Code
+.claude/
+
+# Secrets
+.env
+.env.*
+
+# Dependencies & build output
+node_modules/
+dist/
+build/
+
+# OS files
+.DS_Store

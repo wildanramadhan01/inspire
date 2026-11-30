@@ -1,13 +1,15 @@
 /* Procurement Plan List › Daftar PPL, Draft PPL (<body data-view="draft">), Approval PPL (data-view="approval") and
    Kategorisasi PPL (data-view="kategori": tabs PPL Belum di Kategorisasi, Master Kategorisasi). Pages follow the PPL Module flow:
-   Draft PPL = New - Draft, Approval = Waiting, Daftar = Approved, Rejected and Revise - Draft, Kategorisasi = Approved
+   Draft PPL = New - Draft, Approval = Waiting, Daftar = Waiting, Approved, Rejected, Withdraw and Revise - Draft, Kategorisasi = Approved
    without a Kategorisasi yet.
    Flow (Kondisi - Status): New - Draft → Submit → New - Waiting → Approve: New - Approved, or Reject: New - Rejected;
    a Rejected PPL is fixed with Ubah (action, or on Lihat Detail; opens Buat PPL ?edit=1) → Revise - Draft or Revise - Waiting.
    Kit table (search, sort, column filter, pages) with a row checkbox (+ select all; not on Daftar PPL), No., PPC, Judul Pengadaan,
    Kondisi PPL, Status PPL, Status DP3, Kategorisasi (empty: -), Nama KBO, Tanggal Buat PPL, PIC Penanggung Jawab, Pelaksana,
    Approver PPL (one or more), Nama Fungsi, Jenis Pengadaan, Dibuat Oleh, Tahun Periode and Aksi
-   (Lihat Detail: popup with tabs Form PPL, Riwayat Perubahan Data, Riwayat Penolakan; Ubah for Draft and Rejected; Log History Status PPL). Load after kit.js and app.js. */
+   (Lihat Detail: popup with tabs Form PPL, Riwayat Perubahan Data, Riwayat Penolakan; Ubah for Draft and Rejected; Log History Status PPL).
+   Daftar PPL: Withdraw on a Waiting PPL (Konseptor, Admin): the action opens Buat PPL ?edit=1&withdraw=1, Lihat Detail withdraws at once.
+   Download Template (next to Export) gives the Import template (.csv). Load after kit.js, app.js and ppl-shared.js. */
 (() => {
   const e = K.esc, $ = id => document.getElementById(id);
   // shortcut: sample rows (KBO and approvers from the existing app); replace with the PPL API
@@ -24,18 +26,25 @@
     ['Jasa Survei Kualitas Minyak Mentah', 'Yohanes Ndapa', 'Procurement Pusat', 'Crude Supply', 'Pengadaan Jasa'],
     ['Pengadaan CCTV dan Access Control', 'Wildan Ramadhan', 'Procurement Region', 'Security Physical', 'Pengadaan Gabungan Barang & Jasa'],
     ['Lisensi Perangkat Lunak Pengembangan Aplikasi', 'Siti Rahmawati', 'Procurement Pusat', 'Programmer Application', 'Pengadaan Barang'],
+    ['Jasa Pemeliharaan Sistem Alarm Kebakaran Gedung', 'Siti Rahmawati', 'Procurement Region', 'Security Physical', 'Pengadaan Jasa'],
   ].map(([judul, pic, pelaksana, fungsi, jenis]) => ({ judul, pic, pelaksana, fungsi, jenis }));
   // two sample PPL fixed after a Reject, with their full form and Riwayat Perubahan Data (times match the status history:
   // rejected 26 h after creation, fixed and saved as draft by 28 h, submitted again at 30 h)
   const YN = ['Yohanes Ndapa', 'yohanes.ndapa@pertamina.com'], WR = ['Wildan Ramadhan', 'mk.wildan.ramadhan@mitrakerja.pertamina.com'];
   const log = (sid, at, [oleh, email], list) => list.map(([field, dari, ke]) => ({ sid, at, oleh, email, field, dari, ke }));
+  // Jenis Rencana Pengadaan: Periodic unless set here (26000101 Tambah PPL Conditional, 26000104 Ubah PPL Periodic of 26000105)
   const SAMPLE = {
+    26000101: { rencana: 'Conditional', kondisional: 'Tambah PPL Conditional', justDoc: 'Justifikasi Tambahan Crude Supply 2027.pdf',
+      justKet: 'Tambahan kebutuhan pengangkutan crude dari lapangan baru yang mulai berproduksi pada triwulan II 2027, belum masuk PPL Periodic.' },
+    26000104: { rencana: 'Conditional', kondisional: 'Ubah PPL Periodic', refPpc: '26000105' },
+    // Revise - Withdraw: fixed after a Reject, submitted again, then withdrawn by its maker
+    26000112: { withdrawWhy: 'Kebutuhan dialihkan ke kontrak payung Security Physical yang sudah berjalan.' },
     // Revise - Waiting: rejected, fixed in two saves, then submitted again with a new title
     26000103: {
       catatan: 'Estimasi nilai anggaran, ruang lingkup, dan rencana waktu pelaksanaan belum diisi.',
-      form: { tahun: '2027', kbo: 'KPI72300', namaKbo: 'Programmer Application 01', fungsi: 'Programmer Application', pic: 'Yohanes Ndapa', picEmail: 'yohanes.ndapa@pertamina.com',
+      form: { rencana: 'Periodic', tahun: '2027', kbo: 'KPI72300', namaKbo: 'Programmer Application 01', fungsi: 'Programmer Application', pic: 'Yohanes Ndapa', picEmail: 'yohanes.ndapa@pertamina.com',
         approver: 'Krisna Bayu Segara', approverEmail: 'krisna.segara@pertamina.com', judul: 'Pengembangan Aplikasi Monitoring Pengadaan Berbasis Web', jenis: 'Pengadaan Jasa',
-        sifat: 'Rutin', pelaksana: 'Procurement Pusat', lokasi: 'Kantor Pusat', kodeStatus: 'Baru', metode: 'Tender', cur: 'Rp', nilai: '1.250.000.000', kimap: 'SM-72031',
+        sifat: 'Rutin', pelaksana: 'Procurement Pusat', lokasi: 'Kantor Pusat', kodeStatus: 'Baru', metode: 'Tender', publikasi: 'Ya', cur: 'Rp', nilai: '1.250.000.000', kimap: 'SM-72031',
         ruangLingkup: 'Analisis kebutuhan, desain, pengembangan, dan uji aplikasi monitoring pengadaan.\nPelatihan pengguna dan dukungan operasional 6 bulan setelah go-live.',
         pembiayaan: 'Operasional (termasuk ABO khusus)', pembebanan: 'Single Year', tahunBeban: '2027-01-01', mulai: '2027-02-01', berakhir: '2027-12-31',
         kbup: '(R) JASA LAINNYA', golongan: 'Menengah (M)', tkdnKat: '', tkdn: '' },
@@ -48,9 +57,9 @@
     // Revise - Draft: rejected, fixed and saved as draft, not submitted yet
     26000107: {
       catatan: 'Pekerjaan termasuk pemasangan, jenis pengadaan harus Gabungan Barang & Jasa. Lengkapi juga kategori dan nilai TKDN.',
-      form: { tahun: '2026', kbo: 'KPI53200', namaKbo: 'Port Management & Marine Regulation', fungsi: 'Port Management & Marine Regulation', pic: 'Wildan Ramadhan', picEmail: 'mk.wildan.ramadhan@mitrakerja.pertamina.com',
+      form: { rencana: 'Periodic', tahun: '2026', kbo: 'KPI53200', namaKbo: 'Port Management & Marine Regulation', fungsi: 'Port Management & Marine Regulation', pic: 'Wildan Ramadhan', picEmail: 'mk.wildan.ramadhan@mitrakerja.pertamina.com',
         approver: 'Pandu Setiadi', approverEmail: 'pandu.setiadi@pertamina.com', judul: 'Pengadaan Fender dan Perlengkapan Dermaga', jenis: 'Pengadaan Gabungan Barang & Jasa',
-        sifat: 'Non Rutin', pelaksana: 'Procurement Region', lokasi: 'Regional 3 - Jatimbalinus', kodeStatus: 'Baru', metode: 'Tender', cur: 'Rp', nilai: '3.400.000.000', kimap: '',
+        sifat: 'Non Rutin', pelaksana: 'Procurement Region', lokasi: 'Regional 3 - Jatimbalinus', kodeStatus: 'Baru', metode: 'Tender', publikasi: 'Tidak', cur: 'Rp', nilai: '3.400.000.000', kimap: '',
         ruangLingkup: 'Pengadaan dan pemasangan fender karet tipe cone beserta perlengkapan dermaga di Terminal Tanjung Perak.',
         pembiayaan: 'Investasi', pembebanan: 'Single Year', tahunBeban: '2026-01-01', mulai: '2026-12-01', berakhir: '2027-05-31',
         kbup: '(P) PENGADAAN BARANG', golongan: 'Besar (B)', tkdnKat: 'TKDN + BMP ≥ 40%', tkdn: '42,5' },
@@ -61,7 +70,7 @@
     ['26000101', 'Waiting', 'New', 'Wildan Ramadhan', '2026-11-24T09:12', '2027', 'Crude Supply - PHI51210', ['Indra Yudha Praditya - indra.praditya@pertamina.com']],
     ['26000102', 'Draft', 'New', 'Siti Rahmawati', '2026-11-23T14:40', '2027', 'Security Physical - KPI11500', ['Dedi Sugiri - dedi.sugiri@pertamina.com']],
     ['26000103', 'Waiting', 'Revise', 'Yohanes Ndapa', '2026-11-22T10:05', '2027', 'Programmer Application 01 - KPI72300', ['Krisna Bayu Segara - krisna.segara@pertamina.com']],
-    ['26000104', 'Rejected', 'New', 'Wildan Ramadhan', '2026-11-21T16:22', '2027', 'HSSE RU II - KPI45500', ['Irwan E Hutagalung - irwan.hutagalung@pertamina.com']],
+    ['26000104', 'Rejected', 'New', 'Wildan Ramadhan', '2026-11-21T16:22', '2026', 'HSSE RU II - KPI45500', ['Irwan E Hutagalung - irwan.hutagalung@pertamina.com']],
     ['26000105', 'Approved', 'Revise', 'Siti Rahmawati', '2026-11-20T08:47', '2026', 'HSSE RU II - KPI45500', ['Irwan E Hutagalung - irwan.hutagalung@pertamina.com']],
     ['26000106', 'Waiting', 'New', 'Yohanes Ndapa', '2026-11-19T13:30', '2027', 'Port Management & Marine Regulation - KPI53200', ['Pandu Setiadi - pandu.setiadi@pertamina.com', 'Wildan Ramadhan - mk.wildan.ramadhan@mitrakerja.pertamina.com']],
     ['26000107', 'Draft', 'Revise', 'Wildan Ramadhan', '2026-11-18T11:15', '2026', 'Port Management & Marine Regulation - KPI53200', ['Pandu Setiadi - pandu.setiadi@pertamina.com', 'Rina Marlina - rina.marlina@pertamina.com']],
@@ -69,14 +78,15 @@
     ['26000109', 'Rejected', 'New', 'Yohanes Ndapa', '2026-11-16T09:40', '2027', 'Crude Supply - PHI51210', ['Indra Yudha Praditya - indra.praditya@pertamina.com', 'Dedi Sugiri - dedi.sugiri@pertamina.com']],
     ['26000110', 'Approved', 'Revise', 'Wildan Ramadhan', '2026-11-15T10:20', '2026', 'Security Physical - KPI11500', ['Dedi Sugiri - dedi.sugiri@pertamina.com']],
     ['26000111', 'Draft', 'New', 'Siti Rahmawati', '2026-11-14T14:05', '2027', 'Programmer Application 01 - KPI72300', ['Krisna Bayu Segara - krisna.segara@pertamina.com']],
-  ].map(([ppc, status, kondisi, oleh, waktu, tahun, kbo, approver], i) => ({ id: i + 1, ppc, status, kondisi, dp3: '-', kategori: '-', oleh, waktu, tahun, kbo, approver, ...DETAIL[i], ...SAMPLE[ppc] }));
+    ['26000112', 'Withdraw', 'Revise', 'Siti Rahmawati', '2026-11-13T10:30', '2027', 'Security Physical - KPI11500', ['Dedi Sugiri - dedi.sugiri@pertamina.com']],
+  ].map(([ppc, status, kondisi, oleh, waktu, tahun, kbo, approver], i) => ({ id: i + 1, ppc, status, kondisi, dp3: '-', kategori: '-', oleh, waktu, tahun, kbo, approver, rencana: 'Periodic', ...DETAIL[i], ...SAMPLE[ppc] }));
   // PPL saved on Buat PPL this session come first (buat-ppl.js); shortcut: sessionStorage until there is a backend
-  rows = [...JSON.parse(sessionStorage.pplNew || '[]').map((r, i) => ({ dp3: '-', kategori: '-', judul: '-', pic: '-', pelaksana: '-', fungsi: '-', jenis: '-', ...r, id: 1000 + i })), ...rows];
+  rows = [...JSON.parse(sessionStorage.pplNew || '[]').map((r, i) => ({ dp3: '-', kategori: '-', judul: '-', pic: '-', pelaksana: '-', fungsi: '-', jenis: '-', rencana: '-', ...r, id: 1000 + i })), ...rows];
   // one script, three pages (<body data-view>): Daftar PPL (Approved, Rejected), Draft PPL (Draft), Approval PPL (Waiting).
   // Each has its own rows, which rows can be ticked, info text and selection buttons (acts: [key, label, color])
   const VIEW = {
-    // Daftar PPL: finished PPL (Approved, Rejected) and Rejected PPL being fixed (Revise - Draft, flow step 10); no selection
-    '': { title: 'Daftar PPL', rows: r => r.status === 'Approved' || r.status === 'Rejected' || (r.status === 'Draft' && r.kondisi === 'Revise'), ok: () => false, acts: [], tip: '' },
+    // Daftar PPL: sent PPL (Waiting, Approved, Rejected, Withdraw) and Rejected PPL being fixed (Revise - Draft, flow step 10); no selection
+    '': { title: 'Daftar PPL', rows: r => r.status !== 'Draft' || r.kondisi === 'Revise', ok: () => false, acts: [], tip: '' },
     draft: { title: 'Draft PPL', rows: r => r.status === 'Draft' && r.kondisi === 'New', ok: () => true, acts: [['submit', 'Submit', '']],
       tip: 'Pilih PPL dengan cara centang pada checkbox lalu klik tombol Submit untuk mengirim PPL ke approver. Hanya PPL berstatus Draft yang tampil di sini.' },
     approval: { title: 'Approval PPL', rows: r => r.status === 'Waiting', ok: () => true, acts: [['reject', 'Reject', 'red'], ['approve', 'Approve', 'green']], noCreate: true,
@@ -105,11 +115,14 @@
   const sel = new Set(); // selected row ids
 
   const svg = (d, c = 'w-3.5 h-3.5') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${c} shrink-0" aria-hidden="true">${d}</svg>`;
-  const STATUS_COLOR = { Draft: 'gray', Waiting: 'yellow', Approved: 'green', Rejected: 'red' }, KONDISI_COLOR = { New: 'blue', Revise: 'orange' };
+  const STATUS_COLOR = { Draft: 'gray', Waiting: 'yellow', Approved: 'green', Rejected: 'red', Withdraw: 'gray' }, KONDISI_COLOR = { New: 'blue', Revise: 'orange' };
   const btn1 = 'inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-accent bg-accent text-white font-medium hover:bg-accenthover';
   const btn2 = 'inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover disabled:bg-raise disabled:text-mute disabled:cursor-not-allowed';
   const solid = c => `inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border font-medium text-white ${c} disabled:bg-raise disabled:border-line disabled:text-mute disabled:cursor-not-allowed`;
   const ACT_CLS = { '': btn2, green: solid('border-emerald-600 bg-emerald-600 hover:bg-emerald-700'), red: solid('border-red-600 bg-red-600 hover:bg-red-700') };
+  // Withdraw shows solid (dark gray): cancelled, nothing left to do
+  const statusBadge = r => kitBadge(r.status, { color: STATUS_COLOR[r.status], variant: r.status === 'Withdraw' ? 'secondary' : 'default' });
+  const WD_ICON = '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>';
   const ACT_ICON = { kat: '<path d="M12 2 2 7l10 5 10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>', submit: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>', approve: '<path d="M20 6 9 17l-5-5"/>', reject: '<path d="M18 6 6 18M6 6l12 12"/>' };
   // status history of a PPL (oldest first). shortcut: built from the current status, kondisi and creation time until
   // the API gives the real log; a row may carry its own .history
@@ -137,7 +150,9 @@
     }
     if (r.status === 'Approved') h.push({ status: 'Approved', kondisi: r.kondisi, aksi: 'PPL disetujui', oleh: who(r), at: end });
     if (r.status === 'Rejected') h.push({ status: 'Rejected', kondisi: r.kondisi, aksi: 'Ditolak, dikembalikan untuk diperbaiki', oleh: who(r), at: end, catatan: why });
-    return h;
+    // changes kept on the row (Withdraw, approver changed); a sample Withdraw row has none, so its Withdraw is made here
+    const ev = r.events || (r.status === 'Withdraw' ? [{ status: 'Withdraw', kondisi: r.kondisi, aksi: 'PPL di-withdraw oleh pembuat', oleh: r.oleh, at: plus(r.waktu, rev ? 52 : 4), catatan: r.withdrawWhy }] : []);
+    return [...h, ...ev].sort((a, b) => a.at < b.at ? -1 : 1);
   };
   const waktu = v => `${kitDmy(v.slice(0, 10))} ${v.slice(11, 16)}`;
   // shown as "Nama (email)", one line each, the email muted; without a stored name, the name is taken from the email
@@ -149,6 +164,7 @@
       <h1 class="text-[17px] sm:text-[19px] font-medium">${VIEW.title}</h1>
       <div class="flex flex-wrap items-center gap-2">
         <span id="plKatWrap" class="inline-flex gap-2" title="${TIP}">${VIEW.acts.map(([k, l, c]) => `<button type="button" data-act="${k}" class="${ACT_CLS[c]}" aria-describedby="plKatTip" disabled>${svg(ACT_ICON[k])}${l} <span data-n class="tabular-nums">(0)</span></button>`).join('')}<span id="plKatTip" class="sr-only">${TIP}</span></span>
+        <button id="plDlTpl" type="button" class="${btn2}${VIEW.noCreate ? ' !hidden' : ''}">${svg('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M12 18v-6M9 15l3 3 3-3"/>')}Download Template</button>
         <button id="plExport" type="button" class="${btn2}">${svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>')}Export</button>
         <button id="plImport" type="button" class="${btn2}${VIEW.noCreate ? ' !hidden' : ''}">${svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>')}Import</button>
         <button id="plNew" type="button" class="${btn1}${VIEW.noCreate ? ' !hidden' : ''}">${svg('<path d="M12 5v14M5 12h14"/>')}Buat PPL</button>
@@ -177,7 +193,7 @@
     <form method="dialog" novalidate>
       <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
         <h3 id="plImpH" class="text-[15px] font-medium">Import PPL</h3>
-        <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${svg('<path d="M18 6 6 18M6 6l12 12"/>', 'w-4 h-4')}</button>
+        <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${svg('<path d="M18 6 6 18M6 6l12 12"/>', 'w-4 h-4')}</button>
       </div>
       <div class="px-5 py-4 space-y-4">
         <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg border border-line bg-raise/50">
@@ -187,7 +203,7 @@
         <div><span class="block mb-1.5 text-[12.5px] text-fg">Dokumen PPL<span class="text-red-500" aria-hidden="true"> *</span></span><div id="plImpUp"></div></div>
       </div>
       <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line">
-        <button type="button" data-close class="${btn2}">Batal</button>
+        <button type="button" data-close class="${btn2}">Cancel</button>
         <button type="submit" id="plImpGo" class="${btn1} disabled:bg-raise disabled:border-line disabled:text-mute disabled:cursor-not-allowed" disabled>Import</button>
       </div>
     </form>
@@ -196,17 +212,17 @@
     <div class="flex flex-col max-h-[calc(100vh-48px)]">
       <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
         <div class="min-w-0"><h3 id="plLogH" class="text-[15px] font-medium">Log History Status PPL</h3><p id="plLogSub" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
-        <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${svg('<path d="M18 6 6 18M6 6l12 12"/>', 'w-4 h-4')}</button>
+        <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${svg('<path d="M18 6 6 18M6 6l12 12"/>', 'w-4 h-4')}</button>
       </div>
       <ol id="plLogList" class="flex-1 min-h-0 overflow-y-auto px-5 py-4"></ol>
-      <div class="flex justify-end px-5 py-3.5 border-t border-line"><button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Tutup</button></div>
+      <div class="flex justify-end px-5 py-3.5 border-t border-line"><button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Close</button></div>
     </div>
   </dialog>
   <dialog id="plDlg" aria-labelledby="plDlgH" class="w-[calc(100vw-24px)] max-w-[880px] h-[calc(100vh-48px)] max-h-[860px] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60">
     <div class="flex flex-col h-full">
     <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
       <div class="min-w-0"><h3 id="plDlgH" class="text-[15px] font-medium">Detail PPL</h3><p id="plDlgSub" class="mt-0.5 text-[12.5px] text-mute"></p></div>
-      <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${svg('<path d="M18 6 6 18M6 6l12 12"/>', 'w-4 h-4')}</button>
+      <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${svg('<path d="M18 6 6 18M6 6l12 12"/>', 'w-4 h-4')}</button>
     </div>
     <div id="plDlgTabs" class="flex-1 min-h-0 flex flex-col">
       <div role="tablist" aria-label="Detail PPL" class="flex gap-1 px-5 pt-2 overflow-x-auto shrink-0 shadow-[inset_0_-1px_0_rgb(var(--line))]">
@@ -214,13 +230,14 @@
       </div>
       ${[0, 1, 2].map(i => `<div role="tabpanel" id="plDP${i}" aria-labelledby="plDT${i}" tabindex="0" class="flex-1 min-h-0 overflow-y-auto px-5 py-4 bg-bg/40"${i ? ' hidden' : ''}></div>`).join('')}
     </div>
-    <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line"><button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Tutup</button><button type="button" id="plEdit" class="${btn1}">${svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>')}Ubah</button></div>
+    <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line"><button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Close</button><button type="button" id="plWd" class="${solid('border-red-600 bg-red-600 hover:bg-red-700')}">${svg(WD_ICON)}Withdraw</button><button type="button" id="plEdit" class="${btn1}">${svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>')}Edit</button></div>
     </div>
   </dialog>`);
 
   const table = kitTable($('plTable'), [
     ['ppc', 'PPC', true],
     ['judul', 'Judul Pengadaan', true],
+    ['rencana', 'Jenis PPL', true, true],
     ['kondisi', 'Kondisi PPL', true, true],
     ['status', 'Status PPL', true, true],
     ['dp3', 'Status DP3', true, true],
@@ -236,38 +253,44 @@
     ['tahun', 'Tahun Periode', true, true],
   ], rows, {
     numbered: true, empty: 'Belum ada PPL.',
-    toolbar: { label: 'PPL', search: ['ppc', 'judul', 'status', 'kondisi', 'dp3', 'kategori', 'waktu', 'pic', 'pelaksana', 'approver', 'fungsi', 'jenis', 'oleh', 'tahun', 'kbo'] },
+    toolbar: { label: 'PPL', search: ['ppc', 'judul', 'rencana', 'status', 'kondisi', 'dp3', 'kategori', 'waktu', 'pic', 'pelaksana', 'approver', 'fungsi', 'jenis', 'oleh', 'tahun', 'kbo'] },
     render: (r, k) => k === 'ppc' ? `<span data-id="${r.id}" class="font-medium text-fg">${e(r.ppc)}</span>`
-      : k === 'status' ? kitBadge(r.status, { color: STATUS_COLOR[r.status] })
+      : k === 'status' ? statusBadge(r)
       : k === 'kondisi' ? kitBadge(r.kondisi, { color: KONDISI_COLOR[r.kondisi], variant: 'outline' })
       : k === 'waktu' ? waktu(r.waktu)
       : k === 'kbo' || k === 'judul' || k === 'fungsi' ? `<div class="whitespace-normal min-w-[180px] max-w-[260px]">${e(r[k])}</div>`
       : k === 'approver' ? `<div class="whitespace-normal min-w-[240px]">${r.approver.map(approver).join('')}</div>`
       : e(r[k]),
     actions: r => [
-      { key: 'detail', label: 'Lihat Detail', icon: svg('<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>') },
-      ...(editable(r) ? [{ key: 'ubah', label: 'Ubah', icon: svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>') }] : []),
+      { key: 'detail', label: 'View Detail', icon: svg('<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>') },
+      ...(!document.body.dataset.view && pplCanWithdraw(r) ? [{ key: 'withdraw', label: 'Withdraw', icon: svg(WD_ICON), tone: 'red' }] : []),
+      ...(editable(r) ? [{ key: 'ubah', label: 'Edit', icon: svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>') }] : []),
       // the page's own actions for this one row (Submit / Approve, Reject / Kategorisasi PPL), as the selection buttons do
       ...[...VIEW.acts].sort((a, b) => (a[0] === 'reject') - (b[0] === 'reject')).map(([key, label, c]) => ({ key, label, icon: svg(ACT_ICON[key]), tone: c })),
-      { key: 'log', label: 'Log History Status PPL', icon: svg('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2"/>') },
+      { key: 'log', label: 'Status History', icon: svg('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2"/>') },
     ],
     onAction: rowAction,
   });
   // row Action menu; also opened from a notification link (?ppc=…)
   function rowAction(key, r) {
     if (key === 'ubah') return ubah(r);
+    if (key === 'withdraw') { sessionStorage.pplEdit = JSON.stringify({ ...r, rejections: rejections(r) }); location.href = 'buat-ppl.html?edit=1&withdraw=1'; return; }
     if (VIEW.acts.some(([k]) => k === key)) return act(key, [r]);
     if (key === 'detail') {
       // Form PPL tab: status first, then every field in the boxes of the form (ppl-shared.js), read only
       const f = pplFormOf(r), changes = r.changes || [], rej = rejections(r);
       const kv = (l, v, wide) => `<div class="min-w-0${wide ? ' sm:col-span-2' : ''}"><dt class="text-[12px] text-mute">${l}</dt><dd class="mt-0.5 font-medium break-words">${v}</dd></div>`;
       const box = (title, body) => `<section class="rounded-lg border border-line bg-card px-5 py-4"><h4 class="mb-3 text-[14px] font-semibold">${title}</h4><dl class="grid gap-x-6 gap-y-3.5 sm:grid-cols-2">${body}</dl></section>`;
-      const value = k => k === 'nilai' && f.nilai && f.cur ? `${e(f.cur)} ${e(f.nilai)}` : k === 'ruangLingkup' && f[k] ? `<span class="font-normal whitespace-pre-line">${e(f[k])}</span>` : pplShow(k, f[k] === '-' ? '' : f[k]);
+      const ref = PPL_PERIODIC.find(p => p[0] === f.refPpc);
+      const value = k => k === 'refPpc' && ref ? `${e(ref[0])} · ${e(ref[1])}` : k === 'justKet' && f[k] ? `<span class="font-normal whitespace-pre-line">${e(f[k])}</span>`
+        : k === 'nilai' && f.nilai && f.cur ? `${e(f.cur)} ${e(f.nilai)}` : k === 'ruangLingkup' && f[k] ? `<span class="font-normal whitespace-pre-line">${e(f[k])}</span>` : pplShow(k, f[k] === '-' ? '' : f[k]);
       $('plDlgSub').textContent = `PPC ${r.ppc} · ${r.judul}`;
-      $('plDP0').innerHTML = `<div class="space-y-3">${box('Status PPL', kv('PPC', e(r.ppc)) + kv('Kondisi PPL', kitBadge(r.kondisi, { color: KONDISI_COLOR[r.kondisi], variant: 'outline' })) + kv('Status PPL', kitBadge(r.status, { color: STATUS_COLOR[r.status] }))
+      $('plDP0').innerHTML = `<div class="space-y-3">${box('Status PPL', kv('PPC', e(r.ppc)) + kv('Kondisi PPL', kitBadge(r.kondisi, { color: KONDISI_COLOR[r.kondisi], variant: 'outline' })) + kv('Status PPL', statusBadge(r))
         + kv('Status DP3', e(r.dp3)) + kv('Kategorisasi', e(r.kategori)) + kv('Dibuat Oleh', e(r.oleh)) + kv('Tanggal Buat PPL', waktu(r.waktu))
-        + (r.status === 'Rejected' ? kv('Alasan Reject', `<span class="font-normal text-soft">${e(reason(r))}</span>`, true) : ''))}
-        ${PPL_GROUPS.map(([title, keys, full = []]) => box(e(title), keys.map(k => kv(e(PPL_F[k][0]), value(k), full.includes(k))).join(''))).join('')}</div>`;
+        + (r.status === 'Rejected' ? kv('Alasan Reject', `<span class="font-normal text-soft">${e(reason(r))}</span>`, true) : '')
+        + (r.status === 'Withdraw' && r.withdrawWhy ? kv('Alasan Withdraw', `<span class="font-normal text-soft">${e(r.withdrawWhy)}</span>`, true) : ''))}
+        ${PPL_GROUPS.map(([title, keys, full = []]) => [title, keys.filter(k => pplShown(k, f)), full]).filter(g => g[1].length) // fields that do not apply are left out
+          .map(([title, keys, full]) => box(e(title), keys.map(k => kv(e(PPL_F[k][0]), value(k), full.includes(k))).join(''))).join('')}</div>`;
       $('plDP1').innerHTML = pplChangesHTML(changes);
       $('plDP2').innerHTML = pplRejectionsHTML(rej);
       $('plDlg').querySelector('[data-dn="1"]').textContent = pplSaves(changes).length;
@@ -275,6 +298,13 @@
       detailTabs.show(0);
       $('plEdit').classList.toggle('!hidden', !editable(r));
       $('plEdit').onclick = () => ubah(r);
+      $('plWd').classList.toggle('!hidden', !!document.body.dataset.view || !pplCanWithdraw(r));
+      $('plWd').onclick = async () => {
+        const why = await pplAskWithdraw(r); if (!why) return;
+        const p = pplWithdraw(r, why); PATCH[r.ppc] = p;
+        rows = rows.map(x => x.ppc === r.ppc ? { ...x, ...p } : x); table.setRows(rows);
+        kitDialog($('plDlg')).close(); kitToast(`PPL ${r.ppc} berhasil di-withdraw`);
+      };
       return kitDialog($('plDlg')).open();
     }
     // Log History Status PPL: every status change, newest first, as a timeline
@@ -297,7 +327,7 @@
   // The tooltip (title) is on a wrapper because a disabled button gets no hover in some browsers
   $('plKatWrap').classList.add('ml-auto'); document.querySelector('[data-table] [data-toolbar]').append($('plKatWrap'));
   // Export and Import sit in the table toolbar (top right, before the selection buttons) instead of the page header
-  $('plKatWrap').classList.remove('ml-auto'); $('plExport').classList.add('ml-auto'); $('plKatWrap').before($('plExport'), $('plImport'));
+  $('plKatWrap').classList.remove('ml-auto'); (VIEW.noCreate ? $('plExport') : $('plDlTpl')).classList.add('ml-auto'); $('plKatWrap').before($('plDlTpl'), $('plExport'), $('plImport')); // ml-auto: the first visible one
 
 
   // checkbox column before No.: the kit table has none, so a cell is added to every row after each render
@@ -342,14 +372,14 @@
       <form method="dialog" novalidate class="flex flex-col max-h-[calc(100vh-48px)]">
         <div class="flex items-center gap-3 px-5 pt-4 pb-3.5 border-b border-line">
           <div class="min-w-0 flex-1"><h3 id="plKatH" class="text-[15px] font-medium">Kategorisasi PPL</h3><p id="plKatSub" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
-          <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${svg('<path d="M18 6 6 18M6 6l12 12"/>', 'w-4 h-4')}</button>
+          <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${svg('<path d="M18 6 6 18M6 6l12 12"/>', 'w-4 h-4')}</button>
         </div>
         <div class="px-5 py-4 overflow-y-auto space-y-3.5">
           ${field('kUsulan', 'Usulan Sentralisasi')}${field('kNama', 'Nama Kategorisasi')}${field('kStrategi', 'Strategi Pemenuhan PPL')}
         </div>
         <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line">
-          <button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Batal</button>
-          <button type="submit" class="${btn1}">Simpan</button>
+          <button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Cancel</button>
+          <button type="submit" class="${btn1}">Save</button>
         </div>
       </form>
     </dialog>`);
@@ -424,9 +454,20 @@
   $('plExport').addEventListener('click', () => kitToast(`Export ${rows.length} PPL`, 'info'));
   // Import: popup with the template download and one upload (.xlsx/.xls); Import is enabled once a file is chosen
   const imp = kitDialog($('plImpDlg'));
-  const up = kitUpload($('plImpUp'), { accept: '.xlsx,.xls', maxMB: 10, onChange: f => { $('plImpGo').disabled = !f.length; } });
+  const up = kitUpload($('plImpUp'), { accept: '.xlsx,.xls,.csv', maxMB: 10, onChange: f => { $('plImpGo').disabled = !f.length; } });
   $('plImport').addEventListener('click', () => { up.clear(); $('plImpGo').disabled = true; imp.open(); });
-  $('plTpl').addEventListener('click', () => kitToast('Download Template Import PPL', 'info'));
+  // Download Template: one header row with every form field (upload fields left out), in the order of the form.
+  // shortcut: .csv made here; swap for the official .xlsx template when there is one
+  const template = () => {
+    const cols = PPL_GROUPS.flatMap(g => g[1]).filter(k => PPL_F[k][1] !== 'file').flatMap(k => k === 'nilai' ? ['Mata Uang', PPL_F[k][0]] : k === 'justKet' ? ['Keterangan Justifikasi'] : [PPL_F[k][0]]);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + cols.map(c => `"${c.replace(/"/g, '""')}"`).join(',') + '\r\n'], { type: 'text/csv;charset=utf-8' }));
+    a.download = 'Template Import PPL.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    kitToast('Template Import PPL diunduh');
+  };
+  $('plTpl').addEventListener('click', template);
+  $('plDlTpl').addEventListener('click', template);
+  addEventListener('rolechange', () => table.setRows(rows)); // Withdraw depends on the role
   $('plImpDlg').querySelector('form').addEventListener('submit', ev => { ev.preventDefault(); const f = up.get()[0]; if (!f) return; imp.close(); kitToast(`File ${f.name} berhasil diunggah untuk diimpor`); });
   $('plNew').addEventListener('click', () => { location.href = 'buat-ppl.html'; });
   // ?ppc=… (notification): open that PPL's Lihat Detail; if it moved to another page since, go there first

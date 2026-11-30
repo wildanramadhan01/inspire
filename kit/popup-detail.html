@@ -79,6 +79,17 @@ document.getElementById('pdABtn').addEventListener('click', d.open);
 const d = kitDialog(document.getElementById('pdB'));
 document.getElementById('pdBBtn').addEventListener('click', d.open);
 </script>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Preview dokumen</p>
+    <p class="mt-0.5 text-[12px] text-mute">kitPreview: thumbnail halaman di kiri, halaman di kanan, scroll untuk berpindah halaman.</p>
+    <div data-demo data-js="js57" class="mt-3 flex flex-wrap items-center gap-2">
+      <button id="pdCBtn" type="button" class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Tampilkan Dokumen</button>
+    </div>
+  </div>
+<script type="text/kit" id="js57">
+const p = t => `<h2 style="margin:0 0 12px;font-size:15px;font-weight:600">${t}</h2><p>Isi halaman dokumen.</p>`;
+document.getElementById('pdCBtn').addEventListener('click', () => kitPreview({ title: 'Kontrak Kerja', sub: 'KK-001', pages: ['Halaman Sampul', 'Pasal 1', 'Pasal 2'].map(p), download: { href: 'data:text/plain,Kontrak%20Kerja', name: 'Kontrak Kerja.txt' } }));
+</script>
   </div>
 </section>
 

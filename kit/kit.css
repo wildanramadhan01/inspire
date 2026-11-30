@@ -28,6 +28,14 @@ input.rb:checked{border-color:rgb(var(--accent))}
 input.rb:checked::after{content:"";width:6px;height:6px;border-radius:9999px;background:rgb(var(--accent))}
 input.rb:disabled{background:rgb(var(--raise));border-color:rgb(var(--line2));cursor:not-allowed}
 input.rb:disabled:checked::after{background:rgb(var(--mute))}
+/* radio card: an option boxed like a field (h-9, field background, line border, radius 8px) with the .rb bullet on its left;
+   options share the row and wrap when they do not fit. Checked = brand border and tint; red border while the group's error shows */
+label.rbc{display:flex;align-items:center;gap:.5rem;flex:1 1 0;min-width:fit-content;height:2.25rem;padding:0 .75rem;border:1px solid rgb(var(--line));border-radius:.5rem;background:rgb(var(--field));white-space:nowrap;cursor:pointer}
+label.rbc:hover{background:rgb(var(--hover))}
+label.rbc:has(:checked){border-color:rgb(var(--accent));background:rgb(var(--accent)/.05)}
+label.rbc:has(:disabled){background:rgb(var(--raise));color:rgb(var(--mute));cursor:not-allowed}
+label.rbc:has(:disabled:checked){border-color:rgb(var(--line2))}
+[role=radiogroup]:has(~[role=alert]:not(.hidden)) label.rbc{border-color:rgb(239 68 68)}
 /* toggle: 26x15, on = brand, off = line2 */
 .tog{width:26px;height:15px;border-radius:99px;background:rgb(var(--accent));position:relative;flex:none;cursor:pointer;border:0}
 .tog::after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:#fff;top:2.5px;right:2.5px}
@@ -69,3 +77,6 @@ html.col-dragging,html.col-dragging *{cursor:col-resize!important;user-select:no
 .kit-tip .text-fg{color:#fff}
 .kit-tip .text-mute{color:rgb(255 255 255/.6)}
 .kit-tip .divide-line>:not([hidden])~:not([hidden]){border-color:rgb(255 255 255/.15)}
+/* table card inside a section: same 4px inset as the toolbar (px-1), so table and search line up */
+section .scroll-x.border{margin-inline:.25rem}
+section .scroll-x.border:last-child{margin-bottom:.25rem}
