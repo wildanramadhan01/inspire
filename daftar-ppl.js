@@ -220,7 +220,7 @@
       </div>
       ${[0, 1, 2, 3].map(i => `<div role="tabpanel" id="plDP${i}" aria-labelledby="plDT${i}" tabindex="0" class="flex-1 min-h-0 overflow-y-auto px-5 py-4 bg-bg/40"${i ? ' hidden' : ''}></div>`).join('')}
     </div>
-    <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line"><button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Close</button><button type="button" id="plWd" class="${solid('border-red-600 bg-red-600 hover:bg-red-700')}">${svg(WD_ICON)}Withdraw</button>${[['revise', 'Revise', 'black'], ['reject', 'Reject', 'red'], ['approve', 'Approve', 'green']].map(([k, l, c]) => `<button type="button" data-decide="${k}" class="${ACT_CLS[c]}">${svg(ACT_ICON[k])}${l}</button>`).join('')}<button type="button" id="plEdit" class="${btn1}">${svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>')}Edit</button></div>
+    <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line"><button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Close</button><button type="button" id="plWd" class="${btn2}">${svg(WD_ICON)}Withdraw</button>${[['revise', 'Revise', 'black'], ['reject', 'Reject', 'red'], ['approve', 'Approve', 'green']].map(([k, l, c]) => `<button type="button" data-decide="${k}" class="${ACT_CLS[c]}">${svg(ACT_ICON[k])}${l}</button>`).join('')}<button type="button" id="plEdit" class="${btn1}">${svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>')}Edit</button></div>
     </div>
   </dialog>`);
 
@@ -253,7 +253,7 @@
       : e(r[k]),
     actions: r => [
       { key: 'detail', label: 'View Detail', icon: svg('<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>') },
-      ...(!document.body.dataset.view && pplCanWithdraw(r) ? [{ key: 'withdraw', label: 'Withdraw', icon: svg(WD_ICON), tone: 'red' }] : []),
+      ...(!document.body.dataset.view && pplCanWithdraw(r) ? [{ key: 'withdraw', label: 'Withdraw', icon: svg(WD_ICON) }] : []),
       ...(editable(r) ? [{ key: 'ubah', label: 'Edit', icon: svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>') }] : []),
       // the page's own actions for this one row (Submit / Approve, Reject / Kategorisasi PPL), as the selection buttons do
       ...[...VIEW.acts].sort((a, b) => (a[0] === 'reject') - (b[0] === 'reject')).map(([key, label, c]) => ({ key, label, icon: svg(ACT_ICON[key]), tone: c })),
