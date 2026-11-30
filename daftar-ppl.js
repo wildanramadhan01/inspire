@@ -7,7 +7,7 @@
    Kit table (search, sort, column filter, pages) with a row checkbox (+ select all; not on Daftar PPL), No., PPC, Judul Pengadaan,
    Kondisi PPL, Status PPL, Status DP3, Kategorisasi (empty: -), Nama KBO, Tanggal Buat PPL, PIC Penanggung Jawab, Pelaksana,
    Approver PPL (one or more), Nama Fungsi, Jenis Pengadaan, Dibuat Oleh, Tahun Periode and Aksi
-   (Lihat Detail: popup with tabs Form PPL, Riwayat Perubahan Data, Riwayat Penolakan; Ubah for Draft and Rejected; Log History Status PPL).
+   (Lihat Detail: popup with tabs Form PPL, Riwayat Perubahan Data, Riwayat Penolakan, Status History; Ubah for Draft and Rejected).
    Daftar PPL: Withdraw on a Waiting PPL (Konseptor, Admin): the action opens Buat PPL ?edit=1&withdraw=1, Lihat Detail withdraws at once.
    Download Template (next to Export) gives the Import template (.csv). Load after kit.js, app.js and ppl-shared.js. */
 (() => {
@@ -208,16 +208,6 @@
       </div>
     </form>
   </dialog>
-  <dialog id="plLogDlg" aria-labelledby="plLogH" class="w-[calc(100vw-24px)] max-w-[520px] max-h-[calc(100vh-48px)] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60">
-    <div class="flex flex-col max-h-[calc(100vh-48px)]">
-      <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
-        <div class="min-w-0"><h3 id="plLogH" class="text-[15px] font-medium">Log History Status PPL</h3><p id="plLogSub" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
-        <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${svg('<path d="M18 6 6 18M6 6l12 12"/>', 'w-4 h-4')}</button>
-      </div>
-      <ol id="plLogList" class="flex-1 min-h-0 overflow-y-auto px-5 py-4"></ol>
-      <div class="flex justify-end px-5 py-3.5 border-t border-line"><button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Close</button></div>
-    </div>
-  </dialog>
   <dialog id="plDlg" aria-labelledby="plDlgH" class="w-[calc(100vw-24px)] max-w-[880px] h-[calc(100vh-48px)] max-h-[860px] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60">
     <div class="flex flex-col h-full">
     <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
@@ -226,9 +216,9 @@
     </div>
     <div id="plDlgTabs" class="flex-1 min-h-0 flex flex-col">
       <div role="tablist" aria-label="Detail PPL" class="flex gap-1 px-5 pt-2 overflow-x-auto shrink-0 shadow-[inset_0_-1px_0_rgb(var(--line))]">
-        ${['Form PPL', 'Riwayat Perubahan Data', 'Riwayat Penolakan'].map((l, i) => `<button type="button" role="tab" id="plDT${i}" aria-controls="plDP${i}" aria-selected="${!i}" class="flex items-center gap-2 h-9 px-3 sm:px-4 border-b-2 border-transparent whitespace-nowrap text-mute hover:text-fg aria-selected:border-accent aria-selected:text-fg aria-selected:font-medium">${l}${i ? `<span data-dn="${i}" class="px-2 py-0.5 rounded-lg bg-hover text-[12.5px] font-normal tabular-nums text-mute"></span>` : ''}</button>`).join('')}
+        ${['Form PPL', 'Riwayat Perubahan Data', 'Riwayat Penolakan', 'Status History'].map((l, i) => `<button type="button" role="tab" id="plDT${i}" aria-controls="plDP${i}" aria-selected="${!i}" class="flex items-center gap-2 h-9 px-3 sm:px-4 border-b-2 border-transparent whitespace-nowrap text-mute hover:text-fg aria-selected:border-accent aria-selected:text-fg aria-selected:font-medium">${l}${i ? `<span data-dn="${i}" class="px-2 py-0.5 rounded-lg bg-hover text-[12.5px] font-normal tabular-nums text-mute"></span>` : ''}</button>`).join('')}
       </div>
-      ${[0, 1, 2].map(i => `<div role="tabpanel" id="plDP${i}" aria-labelledby="plDT${i}" tabindex="0" class="flex-1 min-h-0 overflow-y-auto px-5 py-4 bg-bg/40"${i ? ' hidden' : ''}></div>`).join('')}
+      ${[0, 1, 2, 3].map(i => `<div role="tabpanel" id="plDP${i}" aria-labelledby="plDT${i}" tabindex="0" class="flex-1 min-h-0 overflow-y-auto px-5 py-4 bg-bg/40"${i ? ' hidden' : ''}></div>`).join('')}
     </div>
     <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line"><button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Close</button><button type="button" id="plWd" class="${solid('border-red-600 bg-red-600 hover:bg-red-700')}">${svg(WD_ICON)}Withdraw</button><button type="button" id="plEdit" class="${btn1}">${svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>')}Edit</button></div>
     </div>
@@ -267,7 +257,6 @@
       ...(editable(r) ? [{ key: 'ubah', label: 'Edit', icon: svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>') }] : []),
       // the page's own actions for this one row (Submit / Approve, Reject / Kategorisasi PPL), as the selection buttons do
       ...[...VIEW.acts].sort((a, b) => (a[0] === 'reject') - (b[0] === 'reject')).map(([key, label, c]) => ({ key, label, icon: svg(ACT_ICON[key]), tone: c })),
-      { key: 'log', label: 'Status History', icon: svg('<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M12 7v5l4 2"/>') },
     ],
     onAction: rowAction,
   });
@@ -295,6 +284,18 @@
       $('plDP2').innerHTML = pplRejectionsHTML(rej);
       $('plDlg').querySelector('[data-dn="1"]').textContent = pplSaves(changes).length;
       $('plDlg').querySelector('[data-dn="2"]').textContent = rej.length;
+      // Status History tab (was its own row action): every status change, newest first, as a timeline
+      // points are checks; the newest one is primary. Status and kondisi as text, no badges
+      const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+      const H = history(r).reverse();
+      $('plDP3').innerHTML = `<ol class="rounded-lg border border-line bg-card px-5 py-4">${H.map((h, i) => `<li class="relative pl-9 pb-5 last:pb-0"${i ? '' : ' aria-current="step"'}>
+          ${i < H.length - 1 ? '<span class="absolute left-[11px] top-6 bottom-0 w-px bg-line" aria-hidden="true"></span>' : ''}
+          <span class="absolute left-0 top-0 grid place-items-center w-6 h-6 rounded-full ${i ? 'bg-raise text-mute border border-line' : 'bg-accent text-white'}">${CHECK}</span>
+          <p class="font-medium leading-6">${e(h.aksi)}</p>
+          <p class="mt-0.5 text-[12.5px] text-soft">Status <span class="font-medium text-fg">${e(h.status)}</span> · Kondisi <span class="font-medium ${h.kondisi === 'Revise' ? 'text-orange-600 dark:text-orange-400' : 'text-fg'}">${e(h.kondisi)}</span></p>
+          <p class="mt-0.5 text-[12.5px] text-mute">${e(h.oleh)} · ${waktu(h.at)}</p>${h.catatan ? `<p class="mt-1.5 px-3 py-2 rounded-lg bg-raise/60 text-[12.5px] text-soft">${e(h.catatan)}</p>` : ''}
+      </li>`).join('')}</ol>`;
+      $('plDlg').querySelector('[data-dn="3"]').textContent = H.length;
       detailTabs.show(0);
       $('plEdit').classList.toggle('!hidden', !editable(r));
       $('plEdit').onclick = () => ubah(r);
@@ -307,19 +308,6 @@
       };
       return kitDialog($('plDlg')).open();
     }
-    // Log History Status PPL: every status change, newest first, as a timeline
-    $('plLogSub').textContent = `PPC ${r.ppc} · ${r.kbo}`;
-    // points are checks; the newest one is primary. Status and kondisi as text, no badges
-    const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
-    const H = history(r).reverse();
-    $('plLogList').innerHTML = H.map((h, i) => `<li class="relative pl-9 pb-5 last:pb-0"${i ? '' : ' aria-current="step"'}>
-        ${i < H.length - 1 ? '<span class="absolute left-[11px] top-6 bottom-0 w-px bg-line" aria-hidden="true"></span>' : ''}
-        <span class="absolute left-0 top-0 grid place-items-center w-6 h-6 rounded-full ${i ? 'bg-raise text-mute border border-line' : 'bg-accent text-white'}">${CHECK}</span>
-        <p class="font-medium leading-6">${e(h.aksi)}</p>
-        <p class="mt-0.5 text-[12.5px] text-soft">Status <span class="font-medium text-fg">${e(h.status)}</span> · Kondisi <span class="font-medium ${h.kondisi === 'Revise' ? 'text-orange-600 dark:text-orange-400' : 'text-fg'}">${e(h.kondisi)}</span></p>
-        <p class="mt-0.5 text-[12.5px] text-mute">${e(h.oleh)} · ${waktu(h.at)}</p>${h.catatan ? `<p class="mt-1.5 px-3 py-2 rounded-lg bg-raise/60 text-[12.5px] text-soft">${e(h.catatan)}</p>` : ''}
-      </li>`).join('');
-    kitDialog($('plLogDlg')).open();
   }
 
   const detailTabs = kitTabs($('plDlgTabs'));
