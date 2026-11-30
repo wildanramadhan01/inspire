@@ -113,8 +113,11 @@ function kitDropdown(btn, opts, { multi = false, selected = [], onChange = () =>
     Object.assign(menu.style, { width: Math.min(Math.max(r.width, 180), innerWidth - 16) + 'px' });
     document.dispatchEvent(new CustomEvent('kit:popover', { detail: menu }));
     menu.classList.remove('hidden');
-    menu.style.top = kitTop(r, menu.offsetHeight) + 'px'; // opens upward near the bottom of the screen
-    menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px'; // long options: keep the menu on screen
+    const top = kitTop(r, menu.offsetHeight), left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)); // up near the bottom of the screen; on screen for long options
+    Object.assign(menu.style, { top: top + 'px', left: left + 'px' });
+    // a transformed ancestor makes position:fixed relative to it (not the screen): move the menu by the difference so it still lands under the button
+    const m = menu.getBoundingClientRect();
+    if (Math.abs(m.top - top) > 1 || Math.abs(m.left - left) > 1) Object.assign(menu.style, { top: top + (top - m.top) + 'px', left: left + (left - m.left) + 'px' });
     btn.setAttribute('aria-expanded', 'true');
   });
   menu.addEventListener('click', e => {
