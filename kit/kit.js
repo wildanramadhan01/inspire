@@ -501,7 +501,7 @@ function kitUpload(el, { accept = '', maxMB = 5, multiple = false, hint, onChang
   const id = 'ku' + Math.random().toString(36).slice(2, 8);
   const exts = accept.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
   const size = b => b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1).replace('.', ',')} MB`;
-  el.innerHTML = `<label for="${id}" data-zone class="flex flex-col items-center justify-center gap-1.5 px-4 py-5 rounded-lg border border-dashed border-line2 bg-field text-center cursor-pointer hover:bg-hover focus-within:border-accent">
+  el.innerHTML = `<label for="${id}" data-zone class="relative flex flex-col items-center justify-center gap-1.5 px-4 py-5 rounded-lg border border-dashed border-line2 bg-field text-center cursor-pointer hover:bg-hover focus-within:border-accent">
       <span class="grid place-items-center w-9 h-9 rounded-full bg-accent/10 text-accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/></svg></span>
       <span><span data-pick class="font-medium text-accent">Choose File</span> <span class="text-soft">atau tarik ke sini</span></span>
       <span class="text-[12px] text-mute">${K.esc(hint || [exts.map(x => x.replace('.', '').toUpperCase()).join(', '), `maks. ${maxMB} MB`].filter(Boolean).join(' · '))}</span>
@@ -861,7 +861,7 @@ function kitFileField(el, { accept = '', maxMB = 5, label = 'File', placeholder 
   const id = 'kf' + Math.random().toString(36).slice(2, 8);
   const exts = accept.split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
   const size = b => b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1).replace('.', ',')} MB`;
-  el.innerHTML = `<div data-box class="flex items-center gap-2 h-9 pl-3 pr-1 rounded-lg border border-line bg-field focus-within:border-line3">
+  el.innerHTML = `<div data-box class="relative flex items-center gap-2 h-9 pl-3 pr-1 rounded-lg border border-line bg-field focus-within:border-line3">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0 text-mute" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
       <span data-name class="flex-1 min-w-0 truncate text-mute">${K.esc(placeholder)}</span>
       <button type="button" data-rm aria-label="Remove file" title="Remove file" class="hidden grid place-items-center shrink-0 w-6 h-6 rounded-lg text-red-500 hover:bg-red-500/10">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>
