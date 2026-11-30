@@ -286,14 +286,14 @@
       $('plDlg').querySelector('[data-dn="1"]').textContent = pplSaves(changes).length;
       $('plDlg').querySelector('[data-dn="2"]').textContent = rej.length;
       // Status History tab (was its own row action): every status change, newest first, as a timeline
-      // points are checks; the newest one is primary. Status and kondisi as text, no badges
+      // points are checks; the newest one is primary. Status and Kondisi as the same badges as the table columns
       const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
       const H = history(r).reverse();
       $('plDP3').innerHTML = `<ol class="rounded-lg border border-line bg-card px-5 py-4">${H.map((h, i) => `<li class="relative pl-9 pb-5 last:pb-0"${i ? '' : ' aria-current="step"'}>
           ${i < H.length - 1 ? '<span class="absolute left-[11px] top-6 bottom-0 w-px bg-line" aria-hidden="true"></span>' : ''}
           <span class="absolute left-0 top-0 grid place-items-center w-6 h-6 rounded-full ${i ? 'bg-raise text-mute border border-line' : 'bg-accent text-white'}">${CHECK}</span>
           <p class="font-medium leading-6">${e(h.aksi)}</p>
-          <p class="mt-0.5 text-[12.5px] text-soft">Status <span class="font-medium text-fg">${e(h.status)}</span> · Kondisi <span class="font-medium ${h.kondisi === 'Revise' ? 'text-orange-600 dark:text-orange-400' : 'text-fg'}">${e(h.kondisi)}</span></p>
+          <p class="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-mute">Status ${statusBadge(h)}<span aria-hidden="true">·</span>Kondisi ${kitBadge(h.kondisi, { color: KONDISI_COLOR[h.kondisi], variant: 'outline' })}</p>
           <p class="mt-0.5 text-[12.5px] text-mute">${e(h.oleh)} · ${waktu(h.at)}</p>${h.catatan ? `<p class="mt-1.5 px-3 py-2 rounded-lg bg-raise/60 text-[12.5px] text-soft">${e(h.catatan)}</p>` : ''}
       </li>`).join('')}</ol>`;
       $('plDlg').querySelector('[data-dn="3"]').textContent = H.length;
