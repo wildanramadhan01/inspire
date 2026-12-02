@@ -62,7 +62,7 @@ const MENU = [
   document.body.insertAdjacentHTML('afterbegin', `<div id="scrim" class="hidden fixed inset-0 z-40 bg-black/60 lg:hidden"></div>
 <aside id="side" class="fixed inset-y-0 left-0 z-50 w-[232px] flex flex-col bg-side -translate-x-full lg:translate-x-0">
   <div id="sideHead" class="flex items-center justify-between gap-2 h-12 pl-4 pr-2.5">
-    <a data-hide-rail href="index.html" class="min-w-0 overflow-hidden"><img src="assets/LogoDocGen2.svg" alt="DocGen" class="h-4 w-auto dark:invert dark:hue-rotate-180"></a>
+    <a data-hide-rail href="index.html" class="min-w-0 overflow-hidden"><img src="assets/LogoInspire.svg" alt="INSPIRE" class="h-4 w-auto dark:invert dark:hue-rotate-180"></a>
     <button id="sideToggle" type="button" aria-controls="side" class="shrink-0 grid place-items-center w-8 h-8 rounded-lg text-mute hover:bg-hover hover:text-fg"></button>
   </div>
   <div class="px-2.5 pt-1">
@@ -250,7 +250,7 @@ const MENU = [
   const profPanel = document.getElementById('profPanel'), prof = kitPopover(document.getElementById('profBtn'), profPanel);
   profPanel.querySelector('[data-logout]').addEventListener('click', async () => {
     prof.close();
-    if (await kitConfirm({ tone: 'warning', title: 'Keluar dari aplikasi?', desc: 'Anda perlu masuk lagi untuk membuka DocGen.', ok: 'Log Out' })) kitToast('Anda sudah keluar', 'info');
+    if (await kitConfirm({ tone: 'warning', title: 'Keluar dari aplikasi?', desc: 'Anda perlu masuk lagi untuk membuka DocGen.', ok: 'Log Out' })) location.href = 'login.html';
   });
 })();
 
