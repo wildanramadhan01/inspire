@@ -47,6 +47,8 @@ label.rbc:has(:disabled:checked){border-color:rgb(var(--line2))}
 .ddb:hover{background:rgb(var(--hover))}
 /* disabled fields keep their outline: grey fill and muted text instead of fading out */
 .ddb:disabled{background:rgb(var(--raise));color:rgb(var(--mute));pointer-events:none}
+/* locked section (inert): its fields look disabled like above instead of the whole block fading */
+.kit-lock :is(input:not([type=checkbox]):not([type=radio]),textarea,select,.ddb,[data-zone],[data-box],[contenteditable]){background:rgb(var(--raise))!important;color:rgb(var(--mute))!important}
 /* step bar and cards use Tailwind classes; the page background dot grid is optional */
 .bg-dots{background-image:radial-gradient(rgb(var(--line3) / .45) 1px,transparent 1.3px);background-size:18px 18px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}

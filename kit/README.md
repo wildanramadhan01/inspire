@@ -16,18 +16,26 @@ Buka [index.html](index.html) di browser. Setiap komponen punya halaman sendiri 
 | `field.html` | Teks, wajib diisi, pencarian, error, prefix/suffix, tanggal, read only, disabled, textarea, upload file (field dan area unggah), pilih banyak menjadi chip |
 | `dropdown.html` | Pilih satu, pilih banyak, nilai awal, disabled |
 | `checkbox.html` | Belum/sudah dicentang, indeterminate, disabled, dengan deskripsi |
+| `radio.html` | Radio, radio card, dipilih, disabled, error |
 | `toggle.html` | Aktif, nonaktif, dengan label, disabled |
 | `badge.html` | Default (soft), Secondary (solid), Outline × 8 warna, Rounded dan Square, ukuran sm/md, dengan titik, status, matriks semua kombinasi |
 | `card.html` | Card dasar, dengan header, KPI naik/turun, section card |
-| `table.html` | Toolbar standar (searchbar + date picker), tabel HTML, sort dan pagination, filter kolom, kolom sticky + Action (satu ikon atau menu ⋯), empty state |
+| `table.html` | Toolbar standar (searchbar + date picker), tabel HTML, sort dan pagination, filter kolom, kolom sticky + Action (satu ikon atau menu ⋯), empty state, baris bisa diurutkan (drag) |
 | `step-bar.html` | Langkah pertama, tengah, semua selesai |
 | `tab.html` | Garis bawah, dengan jumlah, segmented |
 | `upload.html` | Satu file, banyak file, dengan judul field, batas ukuran |
-| `toast.html` | Sukses, gagal, info |
+| `toast.html` | Sukses, gagal, info, unduhan (kitDownload) |
+| `info-bar.html` | Bar informasi di atas form dan di dalam popup konfirmasi |
+| `menu.html` | Item, aksi berbahaya, tombol ⋯ dan tombol dengan panah (kitPopover) |
+| `accordion.html` | Item tertutup/terbuka, tanda Terbaru, riwayat perubahan data |
+| `timeline.html` | Riwayat kejadian vertikal: satu kejadian, dengan catatan, Status History |
+| `editor.html` | Toolbar, halaman dokumen, editor RKS dengan sorotan |
 | `navbar.html` | Tombol ikon, breadcrumb, popup notifikasi, popup update aplikasi, popup profil |
 | `sidebar.html` | Header brand, pencarian, label grup, item, item aktif, badge, sub-menu, grup dilipat, mode ringkas, footer |
 | `section.html` | Header section, tile statistik, tile progress, tile Active/Inactive, timeline; contoh Analytics Overview, Shipment Summary, Order Preparation, Alert, Tren Pengiriman |
+| `list-detail.html` | Daftar kartu di kiri, detail item terpilih di kanan |
 | `popup-konfirmasi.html` | Hapus, setujui, tolak dengan alasan, buang perubahan, simpan |
+| `popup-keputusan.html` | Approve dan Reject dengan catatan/alasan dan lampiran (kitDecision) |
 | `popup-form.html` | Form sederhana, dengan section, dengan upload file, dengan tab |
 | `popup-detail.html` | Detail sederhana, detail dengan section, preview dokumen |
 
@@ -37,8 +45,8 @@ Buka [index.html](index.html) di browser. Setiap komponen punya halaman sendiri 
 |---|---|---|
 | `tokens.css` | Warna sebagai variabel `:root` dan dark mode (`.dark` pada `<html>`) | Ya |
 | `tailwind.config.js` | Warna Tailwind (`bg-card`, `text-mute`, `bg-accent`, `bg-accenthover`, …) dari token | Ya |
-| `kit.css` | Checkbox `.cb`, radio `.rb`, toggle `.tog`, dropdown `.ddb`, focus ring | Ya |
-| `kit.js` | `kitBadge`, `kitSidebar`, `kitPopover`, `kitNotif`, `kitUpdates`, `kitDropdown`, `kitTagSelect`, `kitFileField`, `kitDateField`, `kitDateRange`, `kitTable`, `kitTile`, `kitBar`, `kitTimeline`, `kitSteps`, `kitTabs`, `kitUpload`, `kitConfirm`, `kitToast`, `kitDialog`, `kitPreview`, `kitTheme`, dan perilaku toggle | Ya |
+| `kit.css` | Checkbox `.cb`, radio `.rb` dan radio card `.rbc`, toggle `.tog`, dropdown `.ddb`, focus ring | Ya |
+| `kit.js` | `kitBadge`, `kitSidebar`, `kitPopover`, `kitNotif`, `kitUpdates`, `kitDropdown`, `kitTagSelect`, `kitFileField`, `kitDateField`, `kitDateRange`, `kitTable`, `kitTile`, `kitBar`, `kitTimeline`, `kitSteps`, `kitTabs`, `kitUpload`, `kitConfirm`, `kitDecision`, `kitToast`, `kitDownload`, `kitDialog`, `kitPreview`, `kitTheme`, dan perilaku toggle | Ya |
 | `shell.js` | Kerangka halaman dokumentasi ini (menu, judul, Lihat kode) | Tidak |
 | `*.html` | Halaman dokumentasi | Tidak |
 

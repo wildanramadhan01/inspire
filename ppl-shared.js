@@ -63,6 +63,14 @@ const PPL_PERIODIC = [
   ['26000105', 'Jasa Inspeksi Peralatan Pemadam Kebakaran', { tahun: '2026', kbo: 'KPI45500', namaKbo: 'HSSE RU II', fungsi: 'HSSE RU II' }],
   ['26000108', 'Program Pelatihan UMKM Binaan 2027', { tahun: '2027', kbo: 'KPI61100', namaKbo: 'CSR & SMEPP Management', fungsi: 'CSR & SMEPP Management' }],
   ['26000110', 'Pengadaan CCTV dan Access Control', { tahun: '2026', kbo: 'KPI11500', namaKbo: 'Security Physical', fungsi: 'Security Physical' }],
+  ['26000119', 'Jasa Analisa Laboratorium Sampel Crude', { tahun: '2026', kbo: 'PHI51210', namaKbo: 'Crude Supply', fungsi: 'Crude Supply' }],
+  ['26000120', 'Pengadaan Metal Detector dan X-Ray Bagasi', { tahun: '2027', kbo: 'KPI11500', namaKbo: 'Security Physical', fungsi: 'Security Physical' }],
+  ['26000121', 'Pengadaan Server dan Storage Data Center', { tahun: '2027', kbo: 'KPI72300', namaKbo: 'Programmer Application 01', fungsi: 'Programmer Application' }],
+  ['26000122', 'Jasa Medical Check Up Pekerja RU II', { tahun: '2027', kbo: 'KPI45500', namaKbo: 'HSSE RU II', fungsi: 'HSSE RU II' }],
+  ['26000123', 'Pengadaan Bollard dan Mooring Line', { tahun: '2026', kbo: 'KPI53200', namaKbo: 'Port Management & Marine Regulation', fungsi: 'Port Management & Marine Regulation' }],
+  ['26000124', 'Jasa Pendampingan Sertifikasi Halal UMKM', { tahun: '2027', kbo: 'KPI61100', namaKbo: 'CSR & SMEPP Management', fungsi: 'CSR & SMEPP Management' }],
+  ['26000125', 'Pengadaan Sampling Kit dan Botol Sampel Minyak', { tahun: '2027', kbo: 'PHI51210', namaKbo: 'Crude Supply', fungsi: 'Crude Supply' }],
+  ['26000126', 'Jasa Pemeliharaan Pagar dan Pos Jaga', { tahun: '2027', kbo: 'KPI11500', namaKbo: 'Security Physical', fungsi: 'Security Physical' }],
 ];
 
 // Withdraw (PPL Module flow 18.1 / 18.2): the maker cancels a Waiting PPL; Konseptor and Admin only

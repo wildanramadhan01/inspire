@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radio · ONE FIS Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>(function(){try{var p=localStorage.getItem('theme')||'light';var d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var h=document.documentElement;if(d)h.classList.add('dark');h.style.colorScheme=d?'dark':'light';}catch(e){}})();</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="kit.css">
+<!-- Play CDN for these docs only. For production, build with the Tailwind CLI and tailwind.config.js (see README.md) -->
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="tailwind.config.js"></script>
+</head>
+<body class="bg-bg text-fg antialiased min-h-screen" data-title="Radio" data-desc="Pilih satu dari beberapa pilihan. Radio 14×14px bulat, dipilih berwarna brand. Radio card setinggi field (36px) dipakai di form; kelas .rb dan .rbc di kit.css.">
+<!-- sidebar, header and "Lihat kode" are added by shell.js -->
+<div id="page">
+<section class="mb-8" aria-label="Jenis">
+  <h2 class="text-[15px] font-semibold">Jenis</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Semua varian komponen ini. Buka "Lihat kode" untuk menyalin markup-nya.</p>
+  <div class="grid gap-3 sm:grid-cols-2">
+  <div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Radio</p>
+    <p class="mt-0.5 text-[12px] text-mute">Untuk daftar pilihan yang panjang atau bertumpuk.</p>
+    <div data-demo class="mt-3 flex flex-wrap items-center gap-2">
+      <div role="radiogroup" aria-label="Jenis rencana" class="flex flex-col gap-2">
+        <label class="flex items-center gap-2"><input type="radio" class="rb" name="rA" checked><span>Periodic</span></label>
+        <label class="flex items-center gap-2"><input type="radio" class="rb" name="rA"><span>Conditional</span></label>
+      </div>
+    </div>
+  </div>
+  <div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Radio card</p>
+    <p class="mt-0.5 text-[12px] text-mute">Standar di form: label dan radio dalam kotak setinggi field, membagi lebar sama rata.</p>
+    <div data-demo class="mt-3">
+      <div role="radiogroup" aria-label="Aktivitas" class="flex flex-wrap gap-2 w-full">
+        <label class="rbc"><input type="radio" class="rb" name="rB" value="Periodic"><span>Periodic</span></label>
+        <label class="rbc"><input type="radio" class="rb" name="rB" value="Conditional"><span>Conditional</span></label>
+      </div>
+    </div>
+  </div>
+  <div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Radio card dipilih</p>
+    <p class="mt-0.5 text-[12px] text-mute">Kotak yang dipilih bergaris dan berlatar brand tipis.</p>
+    <div data-demo class="mt-3">
+      <div role="radiogroup" aria-label="Publikasi" class="flex flex-wrap gap-2 w-full">
+        <label class="rbc"><input type="radio" class="rb" name="rC" value="Ya" checked><span>Ya</span></label>
+        <label class="rbc"><input type="radio" class="rb" name="rC" value="Tidak"><span>Tidak</span></label>
+      </div>
+    </div>
+  </div>
+  <div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Disabled</p>
+    <p class="mt-0.5 text-[12px] text-mute">Latar abu dan teks redup, pilihan tetap terlihat.</p>
+    <div data-demo class="mt-3">
+      <div role="radiogroup" aria-label="Eksepsi" class="flex flex-wrap gap-2 w-full">
+        <label class="rbc"><input type="radio" class="rb" name="rD" value="Diperbolehkan" checked disabled><span>Diperbolehkan</span></label>
+        <label class="rbc"><input type="radio" class="rb" name="rD" value="Tidak Diperbolehkan" disabled><span>Tidak Diperbolehkan</span></label>
+      </div>
+    </div>
+  </div>
+  <div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Error</p>
+    <p class="mt-0.5 text-[12px] text-mute">Pesan error di bawah grup, sama seperti field lain.</p>
+    <div data-demo class="mt-3">
+      <div class="w-full">
+        <span class="block mb-1.5 text-[12.5px] text-fg">Aktivitas<span class="text-red-500" aria-hidden="true"> *</span></span>
+        <div role="radiogroup" aria-label="Aktivitas" aria-describedby="rEErr" class="flex flex-wrap gap-2">
+        <label class="rbc"><input type="radio" class="rb" name="rE" value="Periodic"><span>Periodic</span></label>
+        <label class="rbc"><input type="radio" class="rb" name="rE" value="Conditional"><span>Conditional</span></label>
+        </div>
+        <p id="rEErr" class="mt-1 text-[12px] text-red-500" role="alert">Pilih aktivitas.</p>
+      </div>
+    </div>
+  </div>
+  </div>
+</section>
+
+<section class="mb-8" aria-label="Contoh implementasi">
+  <h2 class="text-[15px] font-semibold">Contoh implementasi</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Komponen dipakai bersama komponen lain seperti di halaman aplikasi.</p>
+  <div class="grid gap-3 ">
+  <div class="min-w-0">
+    <p class="text-[13px] font-medium">Form periode</p><p class="mt-0.5 mb-3 text-[12.5px] text-mute">Radio card di form bersama dropdown dan field lain; pilihan dibaca saat Save.</p>
+    <div data-demo data-js="js1" class="rounded-lg border border-line bg-bg/60 p-3 sm:p-4 ">
+      <form id="exRbForm" novalidate class="max-w-[520px] rounded-lg border border-line bg-card px-5 py-4 grid gap-3.5 sm:grid-cols-2">
+        <div class="sm:col-span-2"><span class="block mb-1.5 text-[12.5px] text-fg">Aktivitas<span class="text-red-500" aria-hidden="true"> *</span></span><div role="radiogroup" aria-label="Aktivitas" aria-describedby="exRbErr" class="flex flex-wrap gap-2">
+        <label class="rbc"><input type="radio" class="rb" name="exAkt" value="Periodic"><span>Periodic</span></label>
+        <label class="rbc"><input type="radio" class="rb" name="exAkt" value="Conditional"><span>Conditional</span></label>
+        </div><p id="exRbErr" class="hidden mt-1 text-[12px] text-red-500" role="alert">Pilih aktivitas.</p></div>
+        <div class="sm:col-span-2"><span class="block mb-1.5 text-[12.5px] text-fg">Publikasi</span><div role="radiogroup" aria-label="Publikasi" class="flex flex-wrap gap-2">
+        <label class="rbc"><input type="radio" class="rb" name="exPub" value="Ya"><span>Ya</span></label>
+        <label class="rbc"><input type="radio" class="rb" name="exPub" value="Tidak" checked><span>Tidak</span></label>
+        </div></div>
+        <div class="sm:col-span-2 flex justify-end"><button type="submit" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-accent bg-accent text-white font-medium hover:bg-accenthover">Save</button></div>
+      </form>
+    </div>
+  </div>
+<script type="text/kit" id="js1">
+const f = document.getElementById('exRbForm'), err = document.getElementById('exRbErr');
+f.addEventListener('change', () => err.classList.add('hidden'));
+f.addEventListener('submit', e => {
+  e.preventDefault();
+  const akt = f.querySelector('[name=exAkt]:checked')?.value, pub = f.querySelector('[name=exPub]:checked')?.value;
+  err.classList.toggle('hidden', !!akt);
+  if (akt) kitToast(`Tersimpan: ${akt}, publikasi ${pub}`);
+});
+</script>
+  </div>
+</section>
+</div>
+<script src="kit.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

@@ -232,6 +232,41 @@ kitTable(document.getElementById('tblEmpty'), [['nama', 'Nama'], ['tanggal', 'Ta
   toolbar: { date: 'tanggal', label: 'AMT' },
 });
 </script>
+<div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Baris bisa diurutkan (drag)</p>
+    <p class="mt-0.5 text-[12px] text-mute">Seret ikon pegangan di kolom Action ke baris lain; garis brand menandai posisi baru. Dengan keyboard: fokus pegangan lalu panah atas/bawah. No. dihitung ulang.</p>
+    <div data-demo data-js="js24" class="mt-3 ">
+      <div data-table class="rounded-lg border border-line bg-card/60 p-1.5 sm:p-2">
+        <div class="rounded-lg bg-card border border-line scroll-x"><table id="tblDrag" class="w-full text-[13px]"></table></div>
+        <div data-footer></div>
+      </div>
+    </div>
+  </div>
+<script type="text/kit" id="js24">
+let rows = [
+  { nama: 'Siti Rahmawati', jabatan: 'Sr Officer Contract Management' },
+  { nama: 'Yohanes Ndapa', jabatan: 'Supervisor Fuel Terminal Waingapu' },
+  { nama: 'Indra Yudha Praditya', jabatan: 'Manager Procurement Region' },
+];
+const grip = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true"><circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/></svg>';
+const el = document.getElementById('tblDrag');
+const table = kitTable(el, [['nama', 'Nama', false], ['jabatan', 'Jabatan', false], ['act', 'Action', false]], rows, {
+  numbered: true,
+  render: (r, k) => k === 'act' ? `<button type="button" data-grip="${rows.indexOf(r)}" draggable="true" aria-label="Urutkan ${r.nama}: seret, atau tekan panah atas/bawah" title="Seret untuk mengubah urutan" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg cursor-grab active:cursor-grabbing">${grip}</button>` : r[k],
+});
+const move = (from, to) => { if (to < 0 || to >= rows.length || from === to) return false; const [m] = rows.splice(from, 1); rows.splice(to, 0, m); table.setRows(rows); return true; };
+let drag = null;
+const mark = tr => el.querySelectorAll('tbody tr').forEach(r => r.classList.toggle('shadow-[inset_0_2px_0_rgb(var(--accent))]', r === tr));
+el.addEventListener('dragstart', e => { const g = e.target.closest('[data-grip]'); if (!g) return; drag = +g.dataset.grip; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', drag); g.closest('tr').classList.add('opacity-50'); });
+el.addEventListener('dragover', e => { const tr = e.target.closest('tbody tr'); if (drag === null || !tr?.querySelector('[data-grip]')) return; e.preventDefault(); mark(tr); });
+el.addEventListener('drop', e => { const g = e.target.closest('tbody tr')?.querySelector('[data-grip]'); if (drag === null || !g) return; e.preventDefault(); move(drag, +g.dataset.grip); drag = null; });
+el.addEventListener('dragend', () => { drag = null; mark(null); el.querySelectorAll('tbody tr').forEach(r => r.classList.remove('opacity-50')); });
+el.addEventListener('keydown', e => {
+  const g = e.target.closest('[data-grip]'); if (!g || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+  e.preventDefault(); const to = +g.dataset.grip + (e.key === 'ArrowUp' ? -1 : 1);
+  if (move(+g.dataset.grip, to)) el.querySelector(`[data-grip="${to}"]`)?.focus();
+});
+</script>
   </div>
 </section>
 

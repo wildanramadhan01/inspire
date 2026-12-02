@@ -18,7 +18,23 @@
     ['ALL', 'Conditional', '01-01', '09-30', ''],
     ['RU IV', 'Periodic', '10-01', '12-31', '2027'],
     ['RU IV', 'Conditional', '01-01', '09-30', '2027'],
-  ].map(([kode, aktivitas, mulai, selesai, tahun], i) => ({ id: i + 1, kode, aktivitas, deskripsi: DESC[aktivitas], aktif: true, mulai, selesai, tahun }));
+    ['PPN', 'Periodic', '10-01', '12-31', ''],
+    ['PPN', 'Conditional', '01-01', '09-30', ''],
+    ['KPI', 'Periodic', '10-01', '12-31', '2027'],
+    ['KPI', 'Conditional', '01-01', '09-30', '2027'],
+    ['PIS', 'Periodic', '10-15', '12-15', '2027'],
+    ['PIS', 'Conditional', '02-01', '09-30', '2027', false],
+    ['RU II', 'Periodic', '10-01', '12-31', '2027'],
+    ['RU II', 'Conditional', '01-01', '09-30', '2027'],
+    ['RU III', 'Periodic', '10-01', '12-31', '2026', false],
+    ['RU III', 'Conditional', '01-01', '09-30', '2026', false],
+    ['RU V', 'Periodic', '10-01', '12-31', '2027'],
+    ['RU V', 'Conditional', '01-01', '09-30', '2027'],
+    ['RU VI', 'Periodic', '11-01', '12-31', '2027'],
+    ['RU VI', 'Conditional', '01-01', '09-30', ''],
+    ['RU VII', 'Periodic', '10-01', '12-31', '2027'],
+    ['RU VII', 'Conditional', '03-01', '09-30', '2027', false],
+  ].map(([kode, aktivitas, mulai, selesai, tahun, aktif = true], i) => ({ id: i + 1, kode, aktivitas, deskripsi: DESC[aktivitas], aktif, mulai, selesai, tahun }));
   let nextId = rows.length + 1;
 
   const svg = (d, c = 'w-3.5 h-3.5') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${c} shrink-0" aria-hidden="true">${d}</svg>`;

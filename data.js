@@ -13,6 +13,14 @@ const PG = [
   ['Pengadaan Barang Selang Bongkar Muat di FT Waingapu', 'Draft'],
   ['Pengadaan Jasa Pemeliharaan CCTV di FT Waingapu', 'In Progress'],
   ['Pengadaan Barang Seragam K3 di FT Waingapu', 'Signed'],
+  ['Pengadaan Jasa Inspeksi Tangki Timbun di FT Waingapu', 'In Progress'],
+  ['Pengadaan Barang Flowmeter Digital di FT Waingapu', 'Draft'],
+  ['Pengadaan Jasa Pemeliharaan Genset di FT Waingapu', 'Signed'],
+  ['Pengadaan Barang Spill Kit di FT Waingapu', 'In Progress'],
+  ['Pengadaan Jasa Pengamanan Terminal di FT Waingapu', 'Signed'],
+  ['Pengadaan Barang Radio Komunikasi HT di FT Waingapu', 'Draft'],
+  ['Pengadaan Jasa Perbaikan Jalan Internal di FT Waingapu', 'In Progress'],
+  ['Pengadaan Barang Lampu Penerangan LED di FT Waingapu', 'Signed'],
 ];
 const pgRows = PG.map(([nama, status], i) => ({
   nama, status,
@@ -23,5 +31,6 @@ const pgRows = PG.map(([nama, status], i) => ({
   tanggal: kitIso(-i * 2),
   konseptor: ['Wildan Ramadhan', 'Siti Rahmawati', 'Yohanes Ndapa'][i % 3],
 }));
-// Rancangan Kontrak: shortcut sample rows, one draft contract for every other pengadaan; replace with the kontrak API
-const rkRows = pgRows.filter((_, i) => i % 2).map((r, i) => ({ ...r, status: ['Draft', 'In Progress', 'Signed'][i % 3], tanggal: kitIso(-(i * 3 + 1)) }));
+// Rancangan Kontrak: shortcut sample rows; replace with the kontrak API
+// one contract per pengadaan, never ahead of it: Draft pengadaan → Draft, In Progress → Draft or In Progress, Signed → In Progress or Signed
+const rkRows = pgRows.map((r, i) => ({ ...r, status: { Draft: 'Draft', 'In Progress': i % 2 ? 'In Progress' : 'Draft', Signed: i % 3 ? 'Signed' : 'In Progress' }[r.status], tanggal: kitIso(-(i * 2 + 1)) }));

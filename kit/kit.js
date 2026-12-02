@@ -147,6 +147,35 @@ function kitToast(msg, type = 'success') {
   // next tick: a form method=dialog closes its popup right after submit; an open popup (top layer) would hide a toast placed in body
   setTimeout(() => { (document.querySelector('dialog[open]') || document.body).appendChild(t); setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2200); });
 }
+// Download: saves blob as name, then a toast-style card at the bottom centre (file type tile, name, type · size,
+// Unduh lagi, Close). Hides after 5s; hovering keeps it open. Returns nothing.
+function kitDownload(blob, name) {
+  const url = URL.createObjectURL(blob), save = () => Object.assign(document.createElement('a'), { href: url, download: name }).click();
+  save();
+  const ext = (name.split('.').pop() || 'file').toUpperCase().slice(0, 4);
+  const tile = { CSV: 'bg-emerald-600', XLSX: 'bg-emerald-600', XLS: 'bg-emerald-600', PDF: 'bg-red-600', DOCX: 'bg-blue-600', DOC: 'bg-blue-600' }[ext] || 'bg-accent';
+  const size = blob.size < 1024 ? `${blob.size} B` : blob.size < 1048576 ? `${(blob.size / 1024).toFixed(1).replace('.', ',')} KB` : `${(blob.size / 1048576).toFixed(1).replace('.', ',')} MB`;
+  const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4" aria-hidden="true">${d}</svg>`;
+  const btn = 'grid place-items-center w-7 h-7 rounded-lg text-onstrong/70 hover:bg-onstrong/10 hover:text-onstrong';
+  const t = document.createElement('div');
+  t.setAttribute('role', 'status');
+  t.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 w-[min(380px,calc(100vw-24px))] pl-3 pr-2 py-2.5 rounded-lg bg-strong text-onstrong text-[13px] shadow-lg transition-opacity duration-300';
+  t.innerHTML = `<span class="relative grid place-items-center shrink-0 w-9 h-9 rounded-lg bg-onstrong/10" aria-hidden="true">${ico('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4"/>')}<span class="absolute -bottom-1 -right-1.5 px-1 rounded ${tile} text-white text-[9px] font-semibold leading-[14px]">${K.esc(ext)}</span></span>
+    <span class="min-w-0 flex-1"><span class="block font-medium truncate" title="${K.esc(name)}">${K.esc(name)}</span><span class="block text-[12px] text-onstrong/60 truncate">${K.esc(ext)} · ${size} · Tersimpan di Unduhan</span></span>
+    <button type="button" data-again aria-label="Unduh lagi" title="Unduh lagi" class="${btn}">${ico('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>')}</button>
+    <button type="button" data-x aria-label="Close" title="Close" class="${btn}">${ico('<path d="M18 6 6 18M6 6l12 12"/>')}</button>`;
+  let timer;
+  const close = () => { clearTimeout(timer); t.style.opacity = '0'; setTimeout(() => { t.remove(); URL.revokeObjectURL(url); }, 300); };
+  const wait = () => { clearTimeout(timer); timer = setTimeout(close, 5000); };
+  t.querySelector('[data-again]').addEventListener('click', save);
+  t.querySelector('[data-x]').addEventListener('click', close);
+  t.addEventListener('mouseenter', () => clearTimeout(timer));
+  t.addEventListener('mouseleave', wait);
+  document.querySelectorAll('[data-kit-dl]').forEach(x => x.remove()); // one card at a time
+  t.dataset.kitDl = '';
+  (document.querySelector('dialog[open]') || document.body).appendChild(t);
+  wait();
+}
 // Step bar: labels = ['Langkah 1', …]; current = 1-based step
 function kitSteps(el, labels, current) {
   el.innerHTML = labels.map((l, i) => {

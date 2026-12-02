@@ -121,7 +121,7 @@
     copied = ref ? ref[0] : null;
     Object.keys(F).forEach(k => {
       const lock = WD ? !APPROVER_KEYS.includes(k) : INFO_KEYS.includes(k) && !!ref;
-      box(k).inert = lock; box(k).classList.toggle('opacity-60', lock);
+      box(k).inert = lock; box(k).classList.toggle('kit-lock', lock);
       box(k).title = lock && !WD ? `Terisi otomatis dari PPL ${ref[0]}` : '';
     });
     refresh();

@@ -27,6 +27,29 @@
     ['Pengadaan CCTV dan Access Control', 'Wildan Ramadhan', 'Procurement Region', 'Security Physical', 'Pengadaan Gabungan Barang & Jasa'],
     ['Lisensi Perangkat Lunak Pengembangan Aplikasi', 'Siti Rahmawati', 'Procurement Pusat', 'Programmer Application', 'Pengadaan Barang'],
     ['Jasa Pemeliharaan Sistem Alarm Kebakaran Gedung', 'Siti Rahmawati', 'Procurement Region', 'Security Physical', 'Pengadaan Jasa'],
+    ['Jasa Pengangkutan Crude Oil via Kapal Tanker', 'Wildan Ramadhan', 'Procurement Pusat', 'Crude Supply', 'Pengadaan Jasa'],
+    ['Pengadaan Kendaraan Patroli Keamanan', 'Siti Rahmawati', 'Procurement Region', 'Security Physical', 'Pengadaan Barang'],
+    ['Jasa Migrasi Data Sistem Pengadaan ke Cloud', 'Yohanes Ndapa', 'Procurement Pusat', 'Programmer Application', 'Pengadaan Jasa'],
+    ['Pengadaan Gas Detector Portabel RU II', 'Wildan Ramadhan', 'Fungsi Pengguna (FPP)', 'HSSE RU II', 'Pengadaan Barang'],
+    ['Jasa Pengerukan Alur Pelayaran Dermaga', 'Siti Rahmawati', 'Procurement Region', 'Port Management & Marine Regulation', 'Pengadaan Jasa'],
+    ['Program Bantuan Air Bersih Desa Binaan', 'Yohanes Ndapa', 'Fungsi Pengguna (FPP)', 'CSR & SMEPP Management', 'Pengadaan Jasa'],
+    ['Jasa Analisa Laboratorium Sampel Crude', 'Wildan Ramadhan', 'Procurement Pusat', 'Crude Supply', 'Pengadaan Jasa'],
+    ['Pengadaan Metal Detector dan X-Ray Bagasi', 'Siti Rahmawati', 'Procurement Region', 'Security Physical', 'Pengadaan Barang'],
+    ['Pengadaan Server dan Storage Data Center', 'Yohanes Ndapa', 'Procurement Pusat', 'Programmer Application', 'Pengadaan Barang'],
+    ['Jasa Medical Check Up Pekerja RU II', 'Wildan Ramadhan', 'Fungsi Pengguna (FPP)', 'HSSE RU II', 'Pengadaan Jasa'],
+    ['Pengadaan Bollard dan Mooring Line', 'Siti Rahmawati', 'Procurement Region', 'Port Management & Marine Regulation', 'Pengadaan Barang'],
+    ['Jasa Pendampingan Sertifikasi Halal UMKM', 'Yohanes Ndapa', 'Fungsi Pengguna (FPP)', 'CSR & SMEPP Management', 'Pengadaan Jasa'],
+    ['Pengadaan Sampling Kit dan Botol Sampel Minyak', 'Wildan Ramadhan', 'Procurement Pusat', 'Crude Supply', 'Pengadaan Barang'],
+    ['Jasa Pemeliharaan Pagar dan Pos Jaga', 'Siti Rahmawati', 'Procurement Region', 'Security Physical', 'Pengadaan Jasa'],
+    ['Pengadaan Laptop Pengembang Aplikasi', 'Yohanes Ndapa', 'Procurement Pusat', 'Programmer Application', 'Pengadaan Barang'],
+    ['Jasa Pelatihan Pemadam Kebakaran Tingkat Lanjut', 'Wildan Ramadhan', 'Procurement Region', 'HSSE RU II', 'Pengadaan Jasa'],
+    ['Pengadaan Pelampung Suar Alur Pelayaran', 'Siti Rahmawati', 'Procurement Region', 'Port Management & Marine Regulation', 'Pengadaan Gabungan Barang & Jasa'],
+    ['Sponsor Festival Budaya Daerah Operasi', 'Yohanes Ndapa', 'Fungsi Pengguna (FPP)', 'CSR & SMEPP Management', 'Pengadaan Jasa'],
+    ['Jasa Sewa Floating Storage Crude', 'Wildan Ramadhan', 'Procurement Pusat', 'Crude Supply', 'Pengadaan Jasa'],
+    ['Jasa Konsultan Penilaian Risiko Keamanan', 'Siti Rahmawati', 'Procurement Pusat', 'Security Physical', 'Pengadaan Jasa'],
+    ['Langganan Layanan Cloud Hosting Aplikasi', 'Yohanes Ndapa', 'Procurement Pusat', 'Programmer Application', 'Pengadaan Jasa'],
+    ['Pengadaan Spill Kit Penanganan Tumpahan Minyak', 'Wildan Ramadhan', 'Fungsi Pengguna (FPP)', 'HSSE RU II', 'Pengadaan Barang'],
+    ['Program Beasiswa Pendidikan Vokasi 2027', 'Siti Rahmawati', 'Fungsi Pengguna (FPP)', 'CSR & SMEPP Management', 'Pengadaan Jasa'],
   ].map(([judul, pic, pelaksana, fungsi, jenis]) => ({ judul, pic, pelaksana, fungsi, jenis }));
   // two sample PPL fixed after a Reject, with their full form and Riwayat Perubahan Data (times match the status history:
   // rejected 26 h after creation, fixed and saved as draft by 28 h, submitted again at 30 h)
@@ -37,6 +60,13 @@
     26000101: { rencana: 'Conditional', kondisional: 'Tambah PPL Conditional', justDoc: 'Justifikasi Tambahan Crude Supply 2027.pdf',
       justKet: 'Tambahan kebutuhan pengangkutan crude dari lapangan baru yang mulai berproduksi pada triwulan II 2027, belum masuk PPL Periodic.' },
     26000104: { rencana: 'Conditional', kondisional: 'Ubah PPL Periodic', refPpc: '26000105' },
+    // Approved PPL already given a Kategorisasi (from Master Kategorisasi)
+    26000119: { kategori: 'Jasa Laboratorium dan Pengujian' },
+    26000121: { kategori: 'Perangkat dan Layanan Teknologi Informasi' },
+    26000123: { kategori: 'Material dan Perlengkapan Dermaga' },
+    26000130: { withdrawWhy: 'Kegiatan sponsor dibatalkan panitia daerah sehingga anggaran tidak lagi diperlukan.' },
+    26000131: { withdrawWhy: 'Kapasitas tangki darat sudah mencukupi setelah revitalisasi, sewa floating storage tidak diperlukan.' },
+    26000132: { catatan: 'Ruang lingkup penilaian risiko belum mencakup fasilitas di luar kantor pusat dan nilai anggaran perlu dirinci per lokasi.' },
     // Revise - Withdraw: fixed after a Reject, submitted again, then withdrawn by its maker
     26000112: { withdrawWhy: 'Kebutuhan dialihkan ke kontrak payung Security Physical yang sudah berjalan.' },
     // Revise - Waiting: rejected, fixed in two saves, then submitted again with a new title
@@ -79,6 +109,29 @@
     ['26000110', 'Approved', 'Revise', 'Wildan Ramadhan', '2026-11-15T10:20', '2026', 'Security Physical - KPI11500', ['Dedi Sugiri - dedi.sugiri@pertamina.com']],
     ['26000111', 'Draft', 'New', 'Siti Rahmawati', '2026-11-14T14:05', '2027', 'Programmer Application 01 - KPI72300', ['Krisna Bayu Segara - krisna.segara@pertamina.com']],
     ['26000112', 'Withdraw', 'Revise', 'Siti Rahmawati', '2026-11-13T10:30', '2027', 'Security Physical - KPI11500', ['Dedi Sugiri - dedi.sugiri@pertamina.com']],
+    ['26000113', 'Waiting', 'New', 'Wildan Ramadhan', '2026-11-12T09:30', '2027', 'Crude Supply - PHI51210', ['Indra Yudha Praditya - indra.praditya@pertamina.com']],
+    ['26000114', 'Waiting', 'New', 'Siti Rahmawati', '2026-11-11T14:15', '2027', 'Security Physical - KPI11500', ['Dedi Sugiri - dedi.sugiri@pertamina.com']],
+    ['26000115', 'Waiting', 'Revise', 'Yohanes Ndapa', '2026-11-10T10:40', '2027', 'Programmer Application 01 - KPI72300', ['Krisna Bayu Segara - krisna.segara@pertamina.com']],
+    ['26000116', 'Waiting', 'New', 'Wildan Ramadhan', '2026-11-09T16:05', '2027', 'HSSE RU II - KPI45500', ['Irwan E Hutagalung - irwan.hutagalung@pertamina.com']],
+    ['26000117', 'Waiting', 'New', 'Siti Rahmawati', '2026-11-08T08:50', '2027', 'Port Management & Marine Regulation - KPI53200', ['Pandu Setiadi - pandu.setiadi@pertamina.com']],
+    ['26000118', 'Waiting', 'New', 'Yohanes Ndapa', '2026-11-07T13:20', '2027', 'CSR & SMEPP Management - KPI61100', ['Edward Manaor Siahaan - edward.siahaan@pertamina.com']],
+    ['26000119', 'Approved', 'New', 'Wildan Ramadhan', '2026-11-06T09:10', '2026', 'Crude Supply - PHI51210', ['Indra Yudha Praditya - indra.praditya@pertamina.com']],
+    ['26000120', 'Approved', 'New', 'Siti Rahmawati', '2026-11-05T11:35', '2027', 'Security Physical - KPI11500', ['Dedi Sugiri - dedi.sugiri@pertamina.com']],
+    ['26000121', 'Approved', 'Revise', 'Yohanes Ndapa', '2026-11-04T15:00', '2027', 'Programmer Application 01 - KPI72300', ['Krisna Bayu Segara - krisna.segara@pertamina.com']],
+    ['26000122', 'Approved', 'New', 'Wildan Ramadhan', '2026-11-03T10:25', '2027', 'HSSE RU II - KPI45500', ['Irwan E Hutagalung - irwan.hutagalung@pertamina.com']],
+    ['26000123', 'Approved', 'New', 'Siti Rahmawati', '2026-11-02T14:45', '2026', 'Port Management & Marine Regulation - KPI53200', ['Pandu Setiadi - pandu.setiadi@pertamina.com']],
+    ['26000124', 'Approved', 'New', 'Yohanes Ndapa', '2026-11-01T09:05', '2027', 'CSR & SMEPP Management - KPI61100', ['Edward Manaor Siahaan - edward.siahaan@pertamina.com']],
+    ['26000125', 'Approved', 'New', 'Wildan Ramadhan', '2026-10-31T13:40', '2027', 'Crude Supply - PHI51210', ['Indra Yudha Praditya - indra.praditya@pertamina.com']],
+    ['26000126', 'Approved', 'New', 'Siti Rahmawati', '2026-10-30T10:15', '2027', 'Security Physical - KPI11500', ['Dedi Sugiri - dedi.sugiri@pertamina.com']],
+    ['26000127', 'Rejected', 'New', 'Yohanes Ndapa', '2026-10-29T16:30', '2027', 'Programmer Application 01 - KPI72300', ['Krisna Bayu Segara - krisna.segara@pertamina.com']],
+    ['26000128', 'Rejected', 'New', 'Wildan Ramadhan', '2026-10-28T09:55', '2026', 'HSSE RU II - KPI45500', ['Irwan E Hutagalung - irwan.hutagalung@pertamina.com']],
+    ['26000129', 'Rejected', 'New', 'Siti Rahmawati', '2026-10-27T11:20', '2027', 'Port Management & Marine Regulation - KPI53200', ['Pandu Setiadi - pandu.setiadi@pertamina.com']],
+    ['26000130', 'Withdraw', 'New', 'Yohanes Ndapa', '2026-10-26T14:10', '2027', 'CSR & SMEPP Management - KPI61100', ['Edward Manaor Siahaan - edward.siahaan@pertamina.com']],
+    ['26000131', 'Withdraw', 'New', 'Wildan Ramadhan', '2026-10-25T08:40', '2027', 'Crude Supply - PHI51210', ['Indra Yudha Praditya - indra.praditya@pertamina.com']],
+    ['26000132', 'Draft', 'Revise', 'Siti Rahmawati', '2026-10-24T15:25', '2027', 'Security Physical - KPI11500', ['Dedi Sugiri - dedi.sugiri@pertamina.com']],
+    ['26000133', 'Draft', 'New', 'Yohanes Ndapa', '2026-11-25T10:00', '2027', 'Programmer Application 01 - KPI72300', ['Krisna Bayu Segara - krisna.segara@pertamina.com']],
+    ['26000134', 'Draft', 'New', 'Wildan Ramadhan', '2026-11-26T09:20', '2027', 'HSSE RU II - KPI45500', ['Irwan E Hutagalung - irwan.hutagalung@pertamina.com']],
+    ['26000135', 'Draft', 'New', 'Siti Rahmawati', '2026-11-27T13:45', '2027', 'CSR & SMEPP Management - KPI61100', ['Edward Manaor Siahaan - edward.siahaan@pertamina.com']],
   ].map(([ppc, status, kondisi, oleh, waktu, tahun, kbo, approver], i) => ({ id: i + 1, ppc, status, kondisi, dp3: '-', kategori: '-', oleh, waktu, tahun, kbo, approver, rencana: 'Periodic', ...DETAIL[i], ...SAMPLE[ppc] }));
   // PPL saved on Buat PPL this session come first (buat-ppl.js); shortcut: sessionStorage until there is a backend
   rows = [...JSON.parse(sessionStorage.pplNew || '[]').map((r, i) => ({ dp3: '-', kategori: '-', judul: '-', pic: '-', pelaksana: '-', fungsi: '-', jenis: '-', rencana: '-', ...r, id: 1000 + i })), ...rows];
@@ -100,9 +153,26 @@
   // Master Kategorisasi (tab 2 of Kategorisasi PPL); the Kategorisasi popup picks from it and adds to its Jumlah PPL.
   // shortcut: sample rows from the reference screen, kept in sessionStorage ('pplMaster') once changed; replace with the master API
   const MASTER = JSON.parse(sessionStorage.pplMaster || 'null') || [
-    ['KATEGORISASI HAMID 2', 'US0002 - Level 2 - Strategic Procurement Downstream', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 3],
-    ['Kategorisasi 2', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0001 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Sinergi Pertamina Incorporated', 1],
-    ['KATEGORISASI HAMID', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 2],
+    ['Jasa Laboratorium dan Pengujian', 'US0002 - Level 2 - Strategic Procurement Downstream', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 1],
+    ['Perangkat dan Layanan Teknologi Informasi', 'US0002 - Level 2 - Strategic Procurement Downstream', 'ST0001 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Sinergi Pertamina Incorporated', 1],
+    ['Material dan Perlengkapan Dermaga', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 1],
+    ['Jasa Pengamanan dan Keamanan Fisik', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0001 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Sinergi Pertamina Incorporated', 0],
+    ['Peralatan HSSE dan Proteksi Kebakaran', 'US0002 - Level 2 - Strategic Procurement Downstream', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 0],
+    ['Jasa Angkutan Laut dan Marine', 'US0002 - Level 2 - Strategic Procurement Downstream', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 0],
+    ['Kendaraan Operasional', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0001 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Sinergi Pertamina Incorporated', 0],
+    ['Jasa Pemeliharaan Gedung dan Fasilitas', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 0],
+    ['Program TJSL dan Pemberdayaan UMKM', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0001 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Sinergi Pertamina Incorporated', 0],
+    ['Jasa Konsultansi dan Kajian', 'US0002 - Level 2 - Strategic Procurement Downstream', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 0],
+    ['Jasa Pelatihan dan Sertifikasi', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 0],
+    ['Jasa Kesehatan Kerja', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0001 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Sinergi Pertamina Incorporated', 0],
+    ['Lisensi Perangkat Lunak', 'US0002 - Level 2 - Strategic Procurement Downstream', 'ST0001 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Sinergi Pertamina Incorporated', 0],
+    ['Jasa Kebersihan dan Pengelolaan Limbah', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 0],
+    ['Peralatan Komunikasi', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0001 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Sinergi Pertamina Incorporated', 0],
+    ['Material Pipa dan Valve', 'US0002 - Level 2 - Strategic Procurement Downstream', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 0],
+    ['Jasa Inspeksi dan Kalibrasi', 'US0002 - Level 2 - Strategic Procurement Downstream', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 0],
+    ['Alat Tulis dan Perlengkapan Kantor', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0001 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Sinergi Pertamina Incorporated', 0],
+    ['Jasa Sewa Alat Berat', 'US0001 - Level 1 - Region / Kantor Pusat', 'ST0002 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Non-Sinergi Pertamina Incorporated', 0],
+    ['Bahan Kimia dan Aditif', 'US0002 - Level 2 - Strategic Procurement Downstream', 'ST0001 - Pengadaan Sentralisasi - Penyedia dipilih melalui metode Sinergi Pertamina Incorporated', 0],
   ].map(([nama, usulan, strategi, jumlah], i) => ({ id: i + 1, nama, usulan, strategi, jumlah }));
   // status changes made on these pages (Submit, Approve, Reject) and on Ubah PPL (buat-ppl.html?edit=1), by PPC. shortcut: sessionStorage until there is a backend
   const PATCH = JSON.parse(sessionStorage.pplPatch || '{}');
@@ -136,6 +206,12 @@
   const rejections = r => r.rejections || history(r).filter(h => h.status === 'Rejected').map(({ at, oleh, catatan }) => ({ at, oleh, catatan }));
   // Ubah: only a Draft (not sent yet, or sent back by Revise) can be changed; Rejected is final. Opens on Buat PPL (?edit=1)
   const editable = r => r.status === 'Draft';
+  // Approval (Revise, Reject, Approve) is for the View role only
+  const APPROVE_KEYS = ['revise', 'reject', 'approve'], canApprove = () => CURRENT_USER.role === 'View';
+  // a row's own actions follow its status, on every page it shows on (Reject last)
+  const rowActs = r => r.status === 'Draft' ? [['submit', 'Submit', '']]
+    : r.status === 'Waiting' && canApprove() ? [['revise', 'Revise', 'black'], ['approve', 'Approve', 'green'], ['reject', 'Reject', 'red']]
+    : r.status === 'Approved' && (!r.kategori || r.kategori === '-') ? [['kat', 'Kategorisasi PPL', '']] : [];
   const ubah = r => { sessionStorage.pplEdit = JSON.stringify({ ...r, rejections: rejections(r) }); location.href = 'buat-ppl.html?edit=1'; };
   const history = r => {
     if (r.history) return r.history;
@@ -189,25 +265,6 @@
       </section>
     </div></div>` : ''}
   </div>
-  <dialog id="plImpDlg" aria-labelledby="plImpH" class="w-[calc(100vw-24px)] max-w-[520px] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60">
-    <form method="dialog" novalidate>
-      <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
-        <h3 id="plImpH" class="text-[15px] font-medium">Import PPL</h3>
-        <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${svg('<path d="M18 6 6 18M6 6l12 12"/>', 'w-4 h-4')}</button>
-      </div>
-      <div class="px-5 py-4 space-y-4">
-        <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-lg border border-line bg-raise/50">
-          <div class="min-w-0"><p class="font-medium">Template Import PPL</p><p class="mt-0.5 text-[12.5px] text-mute">Isi data PPL sesuai format template, lalu unggah di bawah.</p></div>
-          <button type="button" id="plTpl" class="${btn2} shrink-0">${svg('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>')}Download Template</button>
-        </div>
-        <div><span class="block mb-1.5 text-[12.5px] text-fg">Dokumen PPL<span class="text-red-500" aria-hidden="true"> *</span></span><div id="plImpUp"></div></div>
-      </div>
-      <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line">
-        <button type="button" data-close class="${btn2}">Cancel</button>
-        <button type="submit" id="plImpGo" class="${btn1} disabled:bg-raise disabled:border-line disabled:text-mute disabled:cursor-not-allowed" disabled>Import</button>
-      </div>
-    </form>
-  </dialog>
   <dialog id="plDlg" aria-labelledby="plDlgH" class="w-[calc(100vw-24px)] max-w-[880px] h-[calc(100vh-48px)] max-h-[860px] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60">
     <div class="flex flex-col h-full">
     <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
@@ -253,10 +310,9 @@
       : e(r[k]),
     actions: r => [
       { key: 'detail', label: 'View Detail', icon: svg('<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>') },
-      ...(!document.body.dataset.view && pplCanWithdraw(r) ? [{ key: 'withdraw', label: 'Withdraw', icon: svg(WD_ICON) }] : []),
+      ...(pplCanWithdraw(r) ? [{ key: 'withdraw', label: 'Withdraw', icon: svg(WD_ICON) }] : []),
       ...(editable(r) ? [{ key: 'ubah', label: 'Edit', icon: svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>') }] : []),
-      // the page's own actions for this one row (Submit / Approve, Reject / Kategorisasi PPL), as the selection buttons do
-      ...[...VIEW.acts].sort((a, b) => (a[0] === 'reject') - (b[0] === 'reject')).map(([key, label, c]) => ({ key, label, icon: svg(ACT_ICON[key]), tone: c })),
+      ...rowActs(r).map(([key, label, c]) => ({ key, label, icon: svg(ACT_ICON[key]), tone: c })),
     ],
     onAction: rowAction,
   });
@@ -264,7 +320,7 @@
   function rowAction(key, r) {
     if (key === 'ubah') return ubah(r);
     if (key === 'withdraw') { sessionStorage.pplEdit = JSON.stringify({ ...r, rejections: rejections(r) }); location.href = 'buat-ppl.html?edit=1&withdraw=1'; return; }
-    if (VIEW.acts.some(([k]) => k === key)) return act(key, [r]);
+    if (['submit', 'kat', ...APPROVE_KEYS].includes(key)) return act(key, [r]);
     if (key === 'detail') {
       // Form PPL tab: status first, then every field in the boxes of the form (ppl-shared.js), read only
       const f = pplFormOf(r), changes = r.changes || [], rej = rejections(r);
@@ -300,10 +356,10 @@
       detailTabs.show(0);
       $('plEdit').classList.toggle('!hidden', !editable(r));
       $('plEdit').onclick = () => ubah(r);
-      // Approval PPL: Revise, Reject, Approve on a Waiting PPL, the same as the page buttons; the popup closes once one is done
-      const decide = document.body.dataset.view === 'approval' && r.status === 'Waiting';
+      // Revise, Reject, Approve on a Waiting PPL for the View role, the same as the row actions; the popup closes once one is done
+      const decide = r.status === 'Waiting' && canApprove();
       $('plDlg').querySelectorAll('[data-decide]').forEach(b => { b.classList.toggle('!hidden', !decide); b.onclick = async () => { if (await act(b.dataset.decide, [r])) kitDialog($('plDlg')).close(); }; });
-      $('plWd').classList.toggle('!hidden', !!document.body.dataset.view || !pplCanWithdraw(r));
+      $('plWd').classList.toggle('!hidden', !pplCanWithdraw(r));
       $('plWd').onclick = async () => {
         const why = await pplAskWithdraw(r); if (!why) return;
         const p = pplWithdraw(r, why); PATCH[r.ppc] = p;
@@ -319,7 +375,7 @@
   // The tooltip (title) is on a wrapper because a disabled button gets no hover in some browsers
   $('plKatWrap').classList.add('ml-auto'); document.querySelector('[data-table] [data-toolbar]').append($('plKatWrap'));
   // Export and Import sit in the table toolbar (top right, before the selection buttons) instead of the page header
-  $('plKatWrap').classList.remove('ml-auto'); (VIEW.noCreate ? $('plExport') : $('plDlTpl')).classList.add('ml-auto'); $('plKatWrap').before($('plDlTpl'), $('plExport'), $('plImport')); // ml-auto: the first visible one
+  $('plKatWrap').classList.remove('ml-auto'); (VIEW.noCreate ? $('plExport') : $('plDlTpl')).classList.add('ml-auto'); $('plKatWrap').before($('plDlTpl'), $('plImport'), $('plExport')); // ml-auto: the first visible one
 
 
   // checkbox column before No.: the kit table has none, so a cell is added to every row after each render
@@ -342,17 +398,19 @@
     syncAll();
   };
   if (SELECT) { new MutationObserver(addBoxes).observe(t, { childList: true, subtree: true }); addBoxes(); } // Daftar PPL: no checkboxes
-  let katOpen = null; // Kategorisasi popup, set on the Kategorisasi PPL page
+  let katOpen = null, mtable = null; // Kategorisasi popup (every page); Master Kategorisasi table (Kategorisasi PPL only)
   if (KAT) {
     kitTabs($('plKTabs'));
     const wrap = (v, w) => `<div class="whitespace-normal min-w-[200px] ${w}">${e(v)}</div>`; // long text wraps instead of widening the table
-    const mtable = kitTable($('plMaster'), [['nama', 'Nama Kategorisasi', true, true], ['usulan', 'Usulan Sentralisasi', true, true], ['strategi', 'Strategi Pemenuhan PPL', true, true], ['jumlah', 'Jumlah PPL', true]], MASTER, {
+    mtable = kitTable($('plMaster'), [['nama', 'Nama Kategorisasi', true, true], ['usulan', 'Usulan Sentralisasi', true, true], ['strategi', 'Strategi Pemenuhan PPL', true, true], ['jumlah', 'Jumlah PPL', true]], MASTER, {
       numbered: true, empty: 'Belum ada kategorisasi.', toolbar: { label: 'kategorisasi' },
       render: (r, k) => k === 'jumlah' ? `<span class="tabular-nums">${r.jumlah}</span>` : k === 'nama' ? `<span class="font-medium text-fg">${e(r.nama)}</span>` : wrap(r[k], k === 'strategi' ? 'max-w-[460px]' : 'max-w-[300px]'),
     });
     const exp = $('plExport').cloneNode(true); exp.id = 'plMExport'; exp.classList.add('ml-auto');
     $('plMaster').closest('[data-table]').querySelector('[data-toolbar]').append(exp);
-    exp.addEventListener('click', () => kitToast(`Export ${MASTER.length} kategorisasi`, 'info'));
+    exp.addEventListener('click', () => kitDownload(csv([['No.', 'Nama Kategorisasi', 'Usulan Sentralisasi', 'Strategi Pemenuhan PPL', 'Jumlah PPL'], ...MASTER.map((m, i) => [i + 1, m.nama, m.usulan, m.strategi, m.jumlah])]), `Master Kategorisasi ${stamp()}.csv`));
+  }
+  {
 
     // Kategorisasi popup (bulk button or one row's Action). The three fields are linked through Master Kategorisasi:
     // Usulan Sentralisasi (those in the master) → Nama Kategorisasi (master rows with that usulan) → Strategi Pemenuhan PPL
@@ -409,8 +467,7 @@
       sessionStorage.pplMaster = JSON.stringify(MASTER);
       dlg.close();
       done(picked, { kategori: m.nama }, `${picked.length} PPL berhasil dikategorisasi ke ${m.nama}`);
-      mtable.setRows(MASTER);
-      document.querySelector('[data-kn="0"]').textContent = rows.length;
+      if (KAT) { mtable.setRows(MASTER); document.querySelector('[data-kn="0"]').textContent = rows.length; }
     });
   }
   t.addEventListener('change', ev => {
@@ -426,13 +483,14 @@
     picked.forEach(r => { PATCH[r.ppc] = { ...PATCH[r.ppc], ...(typeof patch === 'function' ? patch(r) : patch) }; });
     sessionStorage.pplPatch = JSON.stringify(PATCH);
     const ids = new Set(picked.map(r => r.id));
-    rows = rows.filter(r => !ids.has(r.id)); ids.forEach(id => sel.delete(id)); counter(); table.setRows(rows);
+    rows = rows.map(r => ids.has(r.id) ? { ...r, ...PATCH[r.ppc] } : r).filter(VIEW.rows); ids.forEach(id => sel.delete(id)); counter(); table.setRows(rows);
     kitToast(msg);
   };
   // a page action on the ticked rows (selection buttons) or on one row (Action menu)
   const act = async (k, picked) => {
     const n = picked.length, ppc = picked.map(r => r.ppc).join(', ');
     // returns true when the action went ahead (the Detail popup then closes)
+    if (APPROVE_KEYS.includes(k) && !canApprove()) { kitToast('Approval hanya bisa dilakukan oleh role View', 'error'); return false; }
     if (k === 'kat') return katOpen(picked);
     if (k === 'submit') {
       if (!(await kitConfirm({ tone: 'info', title: `Submit ${n} PPL?`, desc: `PPL ${ppc} akan dikirim ke approver untuk disetujui dan statusnya menjadi Waiting.`, ok: 'Submit' }))) return false;
@@ -452,24 +510,33 @@
     return true;
   };
   $('plKatWrap').addEventListener('click', ev => { const k = ev.target.closest('[data-act]')?.dataset.act; if (k) act(k, rows.filter(r => sel.has(r.id))); });
-  $('plExport').addEventListener('click', () => kitToast(`Export ${rows.length} PPL`, 'info'));
-  // Import: popup with the template download and one upload (.xlsx/.xls); Import is enabled once a file is chosen
-  const imp = kitDialog($('plImpDlg'));
-  const up = kitUpload($('plImpUp'), { accept: '.xlsx,.xls,.csv', maxMB: 10, onChange: f => { $('plImpGo').disabled = !f.length; } });
-  $('plImport').addEventListener('click', () => { up.clear(); $('plImpGo').disabled = true; imp.open(); });
+  // Export: the page's rows as .csv (Excel opens it; the BOM keeps Indonesian characters)
+  const csv = list => new Blob(['\ufeff' + list.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+  const stamp = () => new Date().toISOString().slice(0, 10);
+  $('plExport').addEventListener('click', () => kitDownload(csv([
+    ['PPC', 'Judul Pengadaan', 'Kondisi PPL', 'Status PPL', 'Status DP3', 'Kategorisasi', 'Nama KBO', 'Tanggal Buat PPL', 'PIC Penanggung Jawab', 'Pelaksana', 'Approver PPL', 'Nama Fungsi', 'Jenis Pengadaan', 'Dibuat Oleh', 'Tahun Periode'],
+    ...rows.map(r => [r.ppc, r.judul, r.kondisi, r.status, r.dp3, r.kategori, r.kbo, r.waktu.replace('T', ' '), r.pic, r.pelaksana, (r.approver || []).join('; '), r.fungsi, r.jenis, r.oleh, r.tahun]),
+  ]), `${VIEW.title} ${stamp()}.csv`));
+  // Import: the button opens the file picker at once (.xlsx/.xls/.csv, up to 10 MB); the template is on Download Template
+  const pick = Object.assign(document.createElement('input'), { type: 'file', accept: '.xlsx,.xls,.csv', hidden: true });
+  document.body.append(pick);
+  $('plImport').addEventListener('click', () => { pick.value = ''; pick.click(); });
+  pick.addEventListener('change', () => {
+    const f = pick.files[0]; if (!f) return;
+    if (!/\.(xlsx|xls|csv)$/i.test(f.name)) return kitToast('Format file harus .xlsx, .xls, atau .csv', 'error');
+    if (f.size > 10 * 1024 * 1024) return kitToast('Ukuran file maksimal 10 MB', 'error');
+    kitToast(`File ${f.name} berhasil diunggah untuk diimpor`);
+  });
   // Download Template: one header row with every form field (upload fields left out), in the order of the form.
   // shortcut: .csv made here; swap for the official .xlsx template when there is one
   const template = () => {
     const cols = PPL_GROUPS.flatMap(g => g[1]).filter(k => PPL_F[k][1] !== 'file').flatMap(k => k === 'nilai' ? ['Mata Uang', PPL_F[k][0]] : k === 'justKet' ? ['Keterangan Justifikasi'] : [PPL_F[k][0]]);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['\ufeff' + cols.map(c => `"${c.replace(/"/g, '""')}"`).join(',') + '\r\n'], { type: 'text/csv;charset=utf-8' }));
-    a.download = 'Template Import PPL.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-    kitToast('Template Import PPL diunduh');
+    kitDownload(csv([cols]), 'Template Import PPL.csv');
   };
-  $('plTpl').addEventListener('click', template);
   $('plDlTpl').addEventListener('click', template);
-  addEventListener('rolechange', () => table.setRows(rows)); // Withdraw depends on the role
-  $('plImpDlg').querySelector('form').addEventListener('submit', ev => { ev.preventDefault(); const f = up.get()[0]; if (!f) return; imp.close(); kitToast(`File ${f.name} berhasil diunggah untuk diimpor`); });
+  const gateToolbar = () => $('plKatWrap').classList.toggle('!hidden', document.body.dataset.view === 'approval' && !canApprove());
+  gateToolbar();
+  addEventListener('rolechange', () => { table.setRows(rows); gateToolbar(); }); // Withdraw and Approval depend on the role
   $('plNew').addEventListener('click', () => { location.href = 'buat-ppl.html'; });
   // ?ppc=… (notification): open that PPL's Lihat Detail; if it moved to another page since, go there first
   // (window.history: history() in this file is the PPL status log)

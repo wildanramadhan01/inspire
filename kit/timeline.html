@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Timeline Riwayat · ONE FIS Kit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>(function(){try{var p=localStorage.getItem('theme')||'light';var d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var h=document.documentElement;if(d)h.classList.add('dark');h.style.colorScheme=d?'dark':'light';}catch(e){}})();</script>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="kit.css">
+<!-- Play CDN for these docs only. For production, build with the Tailwind CLI and tailwind.config.js (see README.md) -->
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="tailwind.config.js"></script>
+</head>
+<body class="bg-bg text-fg antialiased min-h-screen" data-title="Timeline Riwayat" data-desc="Daftar kejadian berurutan secara vertikal, terbaru di atas: titik centang (terbaru berwarna brand), judul, badge status, pelaku dan waktu, serta catatan bila ada. Beda dengan timeline tahapan di Section Dashboard.">
+<!-- sidebar, header and "Lihat kode" are added by shell.js -->
+<div id="page">
+<section class="mb-8" aria-label="Jenis">
+  <h2 class="text-[15px] font-semibold">Jenis</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Semua varian komponen ini. Buka "Lihat kode" untuk menyalin markup-nya.</p>
+  <div class="grid gap-3 sm:grid-cols-2">
+  <div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Satu kejadian</p>
+    <p class="mt-0.5 text-[12px] text-mute">Titik terbaru berwarna brand dan ditandai aria-current.</p>
+    <div data-demo data-js="js1" class="mt-3">
+      <ol id="tl1" class="w-full"></ol>
+    </div>
+  </div>
+<script type="text/kit" id="js1">
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+document.getElementById('tl1').innerHTML = `<li class="relative pl-9" aria-current="step">
+  <span class="absolute left-0 top-0 grid place-items-center w-6 h-6 rounded-full bg-accent text-white">${CHECK}</span>
+  <p class="font-medium leading-6">PPL disubmit untuk persetujuan</p>
+  <p class="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-mute">Status ${kitBadge('Waiting', { color: 'yellow' })}</p>
+  <p class="mt-0.5 text-[12.5px] text-mute">Wildan Ramadhan · 24/11/2026 09:12</p>
+</li>`;
+</script>
+  <div class="min-w-0 rounded-lg border border-line bg-card p-4">
+    <p class="text-[13px] font-medium">Dengan catatan</p>
+    <p class="mt-0.5 text-[12px] text-mute">Alasan atau catatan tampil di kotak abu di bawah pelaku dan waktu.</p>
+    <div data-demo data-js="js2" class="mt-3">
+      <ol id="tl2" class="w-full"></ol>
+    </div>
+  </div>
+<script type="text/kit" id="js2">
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+document.getElementById('tl2').innerHTML = `<li class="relative pl-9">
+  <span class="absolute left-0 top-0 grid place-items-center w-6 h-6 rounded-full bg-raise text-mute border border-line">${CHECK}</span>
+  <p class="font-medium leading-6">Dikembalikan ke pembuat untuk direvisi</p>
+  <p class="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-mute">Status ${kitBadge('Draft', { color: 'gray', variant: 'secondary' })}<span aria-hidden="true">·</span>Kondisi ${kitBadge('Revise', { color: 'orange', variant: 'outline' })}</p>
+  <p class="mt-0.5 text-[12.5px] text-mute">Krisna Bayu Segara · 23/11/2026 12:05</p>
+  <p class="mt-1.5 px-3 py-2 rounded-lg bg-raise/60 text-[12.5px] text-soft">Estimasi nilai anggaran dan ruang lingkup belum diisi.</p>
+</li>`;
+</script>
+  </div>
+</section>
+
+<section class="mb-8" aria-label="Contoh implementasi">
+  <h2 class="text-[15px] font-semibold">Contoh implementasi</h2>
+  <p class="mt-0.5 mb-3 text-[12.5px] text-mute">Komponen dipakai bersama komponen lain seperti di halaman aplikasi.</p>
+  <div class="grid gap-3 ">
+  <div class="min-w-0">
+    <p class="text-[13px] font-medium">Status History</p><p class="mt-0.5 mb-3 text-[12.5px] text-mute">Riwayat status dokumen dari data; garis penghubung di antara titik, tanpa garis setelah titik terakhir.</p>
+    <div data-demo data-js="js3" class="rounded-lg border border-line bg-bg/60 p-3 sm:p-4 ">
+      <ol id="exTl" class="max-w-[640px] rounded-lg border border-line bg-card px-5 py-4"></ol>
+    </div>
+  </div>
+<script type="text/kit" id="js3">
+const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const COLOR = { Draft: 'gray', Waiting: 'yellow', Approved: 'green', Rejected: 'red' };
+const H = [
+  ['PPL disetujui', 'Approved', 'Indra Yudha Praditya', '25/11/2026 10:30'],
+  ['PPL disubmit untuk persetujuan', 'Waiting', 'Wildan Ramadhan', '24/11/2026 09:12'],
+  ['PPL dibuat sebagai Draft', 'Draft', 'Wildan Ramadhan', '24/11/2026 08:40'],
+];
+document.getElementById('exTl').innerHTML = H.map(([aksi, st, oleh, at], i) => `<li class="relative pl-9 pb-5 last:pb-0"${i ? '' : ' aria-current="step"'}>
+  ${i < H.length - 1 ? '<span class="absolute left-[11px] top-6 bottom-0 w-px bg-line" aria-hidden="true"></span>' : ''}
+  <span class="absolute left-0 top-0 grid place-items-center w-6 h-6 rounded-full ${i ? 'bg-raise text-mute border border-line' : 'bg-accent text-white'}">${CHECK}</span>
+  <p class="font-medium leading-6">${aksi}</p>
+  <p class="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-mute">Status ${kitBadge(st, { color: COLOR[st], variant: st === 'Draft' ? 'secondary' : 'default' })}</p>
+  <p class="mt-0.5 text-[12.5px] text-mute">${oleh} · ${at}</p>
+</li>`).join('');
+</script>
+  </div>
+</section>
+</div>
+<script src="kit.js"></script>
+<script src="shell.js"></script>
+</body>
+</html>

@@ -246,7 +246,7 @@
     const ro = viewOnly(), lock = locked(), decide = canDecide();
     $('rkFormH').textContent = creating ? 'Rancangan Kontrak Baru' : cur.judul;
     $('rkSub').textContent = creating ? 'Disimpan dengan status Draft' : `${cur.nomor || 'Nomor belum ada'} · ${cur.jenis} · ${cur.status}`;
-    [form, $('rkTeam')].forEach(x => { x.inert = lock; x.classList.toggle('opacity-70', lock); x.classList.toggle('hidden', ro); });
+    [form, $('rkTeam')].forEach(x => { x.inert = lock; x.classList.toggle('kit-lock', lock); x.classList.toggle('hidden', ro); });
     ['rkView', 'rkTeamView'].forEach(id => $(id).classList.toggle('hidden', !ro));
     $('rkView').innerHTML = ro ? detailView(cur) : '';
     $('rkTeamView').innerHTML = ro ? teamView(team.get()) : '';
