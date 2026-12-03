@@ -86,15 +86,12 @@
         <div class="min-w-0"><span id="rkEksL" class="block mb-1.5 text-[12.5px] text-fg">Eksepsi Rancangan Kontrak${req}</span>
           <div id="rkEks" role="radiogroup" aria-labelledby="rkEksL" class="flex flex-wrap gap-2">${EKSEPSI.map(v => `<label class="rbc"><input type="radio" class="rb" name="rkEks" value="${v}"><span>${v}</span></label>`).join('')}</div>${err('rkEks', 'Pilih eksepsi rancangan kontrak.')}</div>
         <div class="min-w-0">${lab('Pejabat Berwenang', 'rkPj')}
-          <div class="relative"><input id="rkPj" role="combobox" aria-expanded="false" aria-controls="rkPjList" aria-autocomplete="list" autocomplete="off" placeholder="Filter: Nopek/Nama" class="${input} !pl-9 pr-8">
-            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${icon('M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM21 21l-4.3-4.3')}</span>
-            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${icon('m7 15 5 5 5-5M7 9l5-5 5 5')}</span>
-            <div id="rkPjList" role="listbox" class="hidden absolute z-30 left-0 right-0 top-full mt-1 max-h-64 overflow-y-auto p-1 rounded-lg border border-line bg-card text-fg shadow-lg text-[13px]"></div></div></div>
+          ${kitSuggestField('rkPj', 'Filter: Nopek/Nama')}</div>
         <div class="min-w-0">${lab('Jabatan Pejabat Berwenang', 'rkJabPj')}<input id="rkJabPj" readonly placeholder="Terisi otomatis dari Pejabat Berwenang" class="${input}"></div>
         <div class="min-w-0 sm:col-span-2">${lab('Keterangan', 'rkKet')}<textarea id="rkKet" rows="3" placeholder="Keterangan" class="${input} !h-auto py-2 resize-y"></textarea></div>
         <div class="min-w-0 sm:col-span-2"><span class="block mb-1.5 text-[12.5px] text-fg">Dokumen Pendukung</span><div id="rkDocs"></div></div>
       </form>
-      <!-- role View: the same fields as read-only text -->
+      <!-- role Approver: the same fields as read-only text -->
       <div id="rkView" class="hidden space-y-3"></div>
       </div>
       <div role="tabpanel" id="rkP1" aria-labelledby="rkT1" tabindex="0" hidden><div id="rkTeam"></div><div id="rkTeamView" class="hidden"></div></div>
@@ -109,8 +106,8 @@
 
   let cur = null, creating = false, dirty = false, team = null;
   const list = $('rkList'), q = $('rkQ'), form = $('rkForm'), pj = $('rkPj');
-  const viewOnly = () => CURRENT_USER.role === 'View';
-  // read only: role View, or a contract already submitted (not Draft); Reject / Approve show for role View, same as Permintaan Pemilihan
+  const viewOnly = () => CURRENT_USER.role === 'Approver';
+  // read only: role Approver, or a contract already submitted (not Draft); Reject / Approve show for role Approver, same as Permintaan Pemilihan
   const locked = () => viewOnly() || (!creating && cur.status !== 'Draft');
   const canDecide = () => viewOnly() && !creating;
   const status = kitDropdown($('rkStatus'), Object.keys(STATUS_COLOR).map(s => [s, s]), { multi: true, onChange: () => renderList() });
@@ -120,7 +117,7 @@
   const docs = kitUpload($('rkDocs'), { accept: '.pdf,.docx,.xlsx,.jpg,.png', maxMB: 10, multiple: true, onChange: () => { touch(); if (team) renderTabs(); } });
   const eks = { get: () => form.querySelector('[name=rkEks]:checked')?.value || '', set: v => form.querySelectorAll('[name=rkEks]').forEach(r => { r.checked = r.value === v; }) };
   // Pejabat Berwenang: "nopek - Nama (Jabatan)", searchable; the jabatan field follows the pick
-  suggest(pj, $('rkPjList'), PEKERJA.map(PJ_LABEL), { html: o => { const p = PEKERJA.find(x => PJ_LABEL(x) === o); return `<span data-t class="min-w-0"><b class="font-semibold text-fg">${e(p.no)}</b> - ${e(p.nama)} <span class="text-mute">(${e(p.jabatan)})</span></span>`; } });
+  kitSuggest(pj, $('rkPjList'), PEKERJA.map(PJ_LABEL), { html: o => { const p = PEKERJA.find(x => PJ_LABEL(x) === o); return `<span data-t class="min-w-0"><b class="font-semibold text-fg">${e(p.no)}</b> - ${e(p.nama)} <span class="text-mute">(${e(p.jabatan)})</span></span>`; } });
   pj.addEventListener('input', () => { $('rkJabPj').value = PEKERJA.find(x => PJ_LABEL(x) === pj.value)?.jabatan || ''; });
   form.addEventListener('input', ev => { touch(); if (ev.target.id === 'rkJudul') showErr('rkJudul', false); });
   form.addEventListener('change', ev => { if (ev.target.name === 'rkEks') { touch(); showErr('rkEks', false, $('rkEks')); } });
@@ -229,8 +226,8 @@
     list.innerHTML = s.length ? s.map(card).join('') : `<p class="px-2.5 py-10 text-center text-mute">${q.value.trim() || status.get().length ? 'Tidak ada rancangan kontrak yang cocok dengan pencarian atau filter.' : 'Belum ada rancangan kontrak.'}</p>`;
     if (q.value.trim()) list.querySelectorAll('[data-i]').forEach(b => kitMark(b, q.value.trim().toLowerCase()));
   };
-  // what the header shows and who may edit: role View and a submitted contract read only
-  // role View: Detail Kontrak and Anggota as read-only text (same look as Permintaan Pemilihan for role View)
+  // what the header shows and who may edit: role Approver and a submitted contract read only
+  // role Approver: Detail Kontrak and Anggota as read-only text (same look as Permintaan Pemilihan for role Approver)
   const roBox = (t, body) => `<section class="rounded-lg border border-line bg-card px-5 py-4"><h4 class="mb-3 text-[14px] font-semibold">${e(t)}</h4>${body}</section>`;
   const dd = (l, v, full) => `<div class="min-w-0${full ? ' sm:col-span-2' : ''}"><dt class="text-[12px] text-mute">${l}</dt><dd class="mt-0.5 font-medium break-words whitespace-pre-line">${v ? e(v) : '<span class="font-normal text-mute">-</span>'}</dd></div>`;
   const detailView = r => roBox('Detail Kontrak', `<dl class="grid gap-x-6 gap-y-3.5 sm:grid-cols-2">${dd('Jenis Kontrak', r.jenis) + dd('Judul Kontrak', r.judul) + dd('Nomor Kontrak', r.nomor)
@@ -259,7 +256,7 @@
     $('rkBack').classList.toggle('hidden', !creating);
   };
   const discardOk = async () => !dirty || kitConfirm({ tone: 'warning', title: 'Buang perubahan?', desc: creating ? 'Rancangan kontrak baru belum disimpan.' : `Perubahan pada ${cur.judul} belum disimpan.`, ok: 'Discard' });
-  const open = r => { cur = r; creating = false; fill(r); tabs.show(0); renderList(); paint(); };
+  const open = r => { cur = r; creating = false; kitSaved(); fill(r); tabs.show(0); renderList(); paint(); };
   const setCreating = on => {
     creating = on;
     $('rkListBox').classList.toggle('hidden', on);
@@ -275,7 +272,7 @@
 
   list.addEventListener('click', async ev => { const b = ev.target.closest('[data-i]'); if (!b || rows[+b.dataset.i] === cur || !(await discardOk())) return; open(rows[+b.dataset.i]); });
   q.addEventListener('input', renderList);
-  $('rkNew').addEventListener('click', async () => { if (!(await discardOk())) return; setCreating(true); fill({ team: [] }); tabs.show(0); paint(); $('rkJenis').focus(); });
+  $('rkNew').addEventListener('click', async () => { if (!(await discardOk())) return; setCreating(true); kitSaved(undefined, false); fill({ team: [] }); tabs.show(0); paint(); $('rkJenis').focus(); });
   $('rkBack').addEventListener('click', async () => { if (!(await discardOk())) return; setCreating(false); open(cur || rows[0]); });
   $('rkSave').addEventListener('click', () => { store(); kitToast('Draft tersimpan'); });
   $('rkSubmit').addEventListener('click', async () => {
@@ -284,7 +281,7 @@
     store(); cur.status = 'In Progress'; cur.log.push({ ...who(CURRENT_USER.name), status: ['Diajukan', 'blue'], at: new Date(), ket: 'Rancangan kontrak diajukan untuk direview.' }); renderList(); paint();
     kitToast('Rancangan kontrak berhasil disubmit');
   });
-  // Approve / Reject by role View: catatan and lampiran from kitDecision; Approve signs the contract, Reject returns it to Draft
+  // Approve / Reject by role Approver: catatan and lampiran from kitDecision; Approve signs the contract, Reject returns it to Draft
   const decide = (status, msg, badge, ket, d) => {
     cur.log.push({ ...who(CURRENT_USER.name), status: badge, at: new Date(), ket: d.catatan || ket, file: d.lampiran.map(f => f.name).join(', ') });
     cur.status = status; renderList(); paint(); kitToast(msg);

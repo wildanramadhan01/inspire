@@ -105,7 +105,7 @@
     ['tahunT', 'Tahun Pengadaan', true, true],
     ['act', 'Action', false],
   ], rows.map(view), {
-    numbered: true, resizable: true, empty: 'Belum ada periode.',
+    numbered: true, resizable: true, empty: 'Belum ada periode.', filterOptions: { status: ['Aktif', 'Non-Aktif'] },
     toolbar: { label: 'periode', search: ['kode', 'aktivitas', 'deskripsi', 'status', 'mulaiT', 'selesaiT', 'tahunT'] },
     render: (r, k) => k === 'status' ? kitBadge(r.status, { color: r.aktif ? 'success' : 'neutral' })
       : k === 'deskripsi' ? `<div class="whitespace-normal min-w-[220px] max-w-[340px]">${e(r.deskripsi)}</div>`

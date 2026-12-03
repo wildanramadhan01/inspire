@@ -188,7 +188,7 @@ function rksStep(el, values = {}, { onChange = () => {}, detail = () => ({}), au
   document.addEventListener('selectionchange', state);
 
   fill();
-  if (readonly) { // role View: read the pages only; the template shows as text, no toolbar or Generate
+  if (readonly) { // role Approver: read the pages only; the template shows as text, no toolbar or Generate
     $('rkTpl').outerHTML = `<p class="flex-1 min-w-0 font-medium">${e(values.template || '-')}</p>`;
     $('rkBar').remove(); $('rkGen').remove();
     DOCS.forEach(k => area(k).setAttribute('contenteditable', 'false'));

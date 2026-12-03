@@ -1,11 +1,11 @@
 /* Step 5 "Persetujuan" of a pengadaan: two tabs (every role).
-   pratinjau(target) still lists the Dokumen Pendukung files (Lihat Dokumen opens a preview popup, Unduh saves) for role View's step 4.
+   pratinjau(target) still lists the Dokumen Pendukung files (Lihat Dokumen opens a preview popup, Unduh saves) for role Approver's step 4.
    Lacak Approval = the serial approval route from Anggota: Konseptor → Reviewer(s) →
    Persetujuan DP3 → Pejabat Berwenang, each Selesai / Sedang Diproses / Menunggu. Riwayat = activity log, newest on top
    (Nama, Jabatan, Status, Tanggal, Keterangan, Lampiran).
    persetujuanStep(el, { item, detail, team, dok }) — detail/team/dok are getters of the other steps — returns { refresh }.
    Load after kit.js, detail-pekerjaan.js, team-proyek.js and dokumen-pendukung.js. */
-// Detail Pengadaan as read-only text, one box per DP_SECTIONS section (Persetujuan › Detail, and step 1 for role View)
+// Detail Pengadaan as read-only text, one box per DP_SECTIONS section (Persetujuan › Detail, and step 1 for role Approver)
 function dpViewHTML(v) {
   const e = K.esc;
   const text = (f, v, all) => {
@@ -115,7 +115,7 @@ function persetujuanStep(el, { item, detail, team, dok, readonly = false }) {
     const k = steps[0];
     const log = k ? [{ m: k.m, status: ['Dibuat', 'gray'], at: at(0, -2), ket: 'Pengadaan dibuat sebagai draft.', file: '' }] : [];
     steps.filter(s => s.state === 'done').forEach((s, i) => log.push({ m: s.m, status: LOG[s.role].slice(0, 2), at: s.at, ket: LOG[s.role][2], file: i ? `Catatan ${s.label}.pdf` : `${item.rks || 'RKS'}.pdf`.replace(/\//g, '-') }));
-    (item.decisions || []).forEach(x => log.push(x)); // Approve / Reject by role View (pengadaan-page.js)
+    (item.decisions || []).forEach(x => log.push(x)); // Approve / Reject by role Approver (pengadaan-page.js)
     return log.sort((a, b) => b.at - a.at);
   };
   const riwayatHTML = log => `<div class="rounded-lg bg-card border border-line scroll-x"><table class="w-full text-[13px]">
@@ -140,7 +140,7 @@ function persetujuanStep(el, { item, detail, team, dok, readonly = false }) {
     $('psP1').innerHTML = riwayatHTML(log);
     [steps.length, log.length].forEach((v, i) => { $('psTabs').querySelector(`[data-pn="${i}"]`).textContent = v; });
   };
-  // the Pratinjau list (Lihat Dokumen / Unduh) in another element: step Dokumen Pendukung for role View
+  // the Pratinjau list (Lihat Dokumen / Unduh) in another element: step Dokumen Pendukung for role Approver
   const pratinjau = target => { collect(); target.innerHTML = pratinjauHTML(); target.onclick = showDoc; };
   return { refresh, pratinjau };
 }

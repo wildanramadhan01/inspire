@@ -99,7 +99,7 @@ function kitDropdown(btn, opts, { multi = false, selected = [], onChange = () =>
   btn.classList.add('ddb');
   btn.setAttribute('aria-haspopup', 'listbox');
   const label = () => (sel.length ? (multi ? `${sel.length} dipilih` : opts.find(o => o[0] === sel[0])?.[1]) : btn.dataset.placeholder || 'Pilih');
-  const paint = () => { btn.title = sel.length && !multi ? label() : ''; btn.innerHTML = `<span class="truncate ${sel.length ? 'text-fg' : 'text-mute'}">${K.esc(label())}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0 text-mute" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>`; };
+  const paint = () => { btn.title = sel.length && !multi ? label() : ''; btn.innerHTML = `<span class="truncate ${sel.length ? 'text-fg' : 'text-mute'}"${sel.length ? '' : ' data-ph'}>${K.esc(label())}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0 text-mute" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg>`; };
   const menu = document.createElement('div');
   menu.setAttribute('role', 'listbox');
   if (multi) menu.setAttribute('aria-multiselectable', 'true');
@@ -185,6 +185,7 @@ function kitSteps(el, labels, current) {
 }
 // Table: cols = [[key, label, sortable = true, filter = false]], rows = [{...}]. Click a header to sort (none → asc → desc → none); empty values ('' or '-') always sort last.
 // filter = true adds the column filter icon: a checkbox list of that column's values (with search when there are more than 6), red x clears it.
+// filterOptions = { key: [values] } lists those values in the filter even when no row has them.
 // Footer (as in ONE FIS Loading Order List) goes into [data-footer] inside the closest [data-table] box, created if missing:
 // "Menampilkan 1 sampai 10 dari 124 data", numbered pages with ‹ › and …, and "Baris per halaman" (perOptions, default 10 / 50 / 100).
 // numbered adds the "No." column (DESIGN.md §4 rule 8).
@@ -198,7 +199,7 @@ const KIT_MORE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 // toolbar = { search, date: key, start, end, maxDays } (search: all columns by default, [keys] to narrow, false to hide) puts the standard table toolbar into [data-toolbar] (created if missing):
 // a search bar over those keys and a "Mulai – Sampai" date range (default today) over the date key ('yyyy-mm-dd'). [data-period] shows the period.
 const KIT_COL_MIN = 40; // narrowest a resized column can get (px)
-function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100], render, numbered = false, empty = 'Belum ada data.', filterLabel, stickyLeft = 0, actions, onAction = () => {}, toolbar = null, resizable = false } = {}) {
+function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100], render, numbered = false, empty = 'Belum ada data.', filterLabel, filterOptions = {}, stickyLeft = 0, actions, onAction = () => {}, toolbar = null, resizable = false } = {}) {
   const st = { key: null, dir: 0, page: 1, per: perPage };
   // resizable (as ONE FIS): a small line between header cells; drag or ←/→ moves the boundary of columns i and i+1, double-click restores the content widths
   const nCells = cols.length + (numbered ? 1 : 0) + (actions ? 1 : 0);
@@ -284,7 +285,8 @@ function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100],
   };
   const openFilter = (btn, k) => {
     const label = cols.find(c => c[0] === k)[1];
-    const values = [...new Set(data.map(r => fv(r, k)))].sort((a, b) => (a === '-') - (b === '-') || a.localeCompare(b, 'id', { numeric: true }));
+    // filterOptions[k]: values always listed, also when no row has them now (e.g. every Kondisi)
+    const values = [...new Set([...(filterOptions[k] || []), ...data.map(r => fv(r, k))])].sort((a, b) => (a === '-') - (b === '-') || a.localeCompare(b, 'id', { numeric: true }));
     closePop();
     pop = document.createElement('div');
     pop.setAttribute('role', 'dialog');
@@ -464,7 +466,9 @@ const KIT_ICO = {
   trash: '<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
 };
 const KIT_TONE = { danger: ['bg-red-500/10 text-red-500', KIT_ICO.trash, 'bg-red-600 hover:bg-red-700'], warning: ['bg-red-500/10 text-red-500', KIT_ICO.warn, 'bg-accent hover:bg-accenthover'], info: ['bg-accent/10 text-accent', KIT_ICO.info, 'bg-accent hover:bg-accenthover'], success: ['bg-emerald-500/10 text-emerald-600 dark:text-emerald-400', KIT_ICO.ok, 'bg-accent hover:bg-accenthover'] };
-function kitConfirm({ title, desc = '', ok = 'Yes', cancel = 'Cancel', tone = 'info', reason = null, note = '' } = {}) {
+// extra = { html, mount(dialog, check), valid(dialog), value(dialog) }: more fields under the reason; OK waits for valid(), and the
+// result becomes { reason, ...value(dialog) } (e.g. Cancel PPL with "Ganti pejabat")
+function kitConfirm({ title, desc = '', ok = 'Yes', cancel = 'Cancel', tone = 'info', reason = null, note = '', extra = null } = {}) {
   const t = KIT_TONE[tone];
   const d = document.createElement('dialog'), id = 'kc' + Math.random().toString(36).slice(2, 8);
   d.setAttribute('role', 'alertdialog');
@@ -477,18 +481,21 @@ function kitConfirm({ title, desc = '', ok = 'Yes', cancel = 'Cancel', tone = 'i
     <p id="${id}p" class="mt-1 text-[13px] leading-5 text-dim">${K.esc(desc)}</p>
     ${note ? `<div role="note" class="flex items-start gap-2.5 mt-4 px-3.5 py-2.5 rounded-lg border border-accent/30 bg-accent/5 text-[13px] leading-5 text-soft"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 mt-0.5 shrink-0 text-accent" aria-hidden="true">${KIT_ICO.info}</svg><p>${K.esc(note)}</p></div>` : ''}
     ${reason ? `<label for="${id}r" class="block mt-4 mb-1.5 text-[12.5px] text-fg">${K.esc(reason.label || 'Alasan')}<span class="text-red-500" aria-hidden="true"> *</span></label><textarea id="${id}r" rows="3" required placeholder="${K.esc(reason.placeholder || 'Tulis alasan')}" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea>` : ''}
+    ${extra ? `<div data-extra class="mt-4">${extra.html}</div>` : ''}
     <div class="mt-5 flex justify-end gap-2">
       <button type="button" data-no class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">${K.esc(cancel)}</button>
-      <button type="submit" data-yes ${reason ? 'disabled' : ''} class="h-9 px-4 rounded-lg text-white font-medium disabled:opacity-40 disabled:pointer-events-none ${t[2]}">${K.esc(ok)}</button>
+      <button type="submit" data-yes ${reason || extra ? 'disabled' : ''} class="h-9 px-4 rounded-lg text-white font-medium disabled:opacity-40 disabled:pointer-events-none ${t[2]}">${K.esc(ok)}</button>
     </div></form>`;
   document.body.appendChild(d);
   const r = d.querySelector('textarea'), yes = d.querySelector('[data-yes]');
-  r?.addEventListener('input', () => { yes.disabled = !r.value.trim(); });
+  const check = () => { yes.disabled = (!!r && !r.value.trim()) || (!!extra?.valid && !extra.valid(d)); };
+  r?.addEventListener('input', check);
+  extra?.mount?.(d, check); check();
   return new Promise(res => {
     let settled = false;
     // resolve right on the click; the 'close' event (Esc) is only the fallback, browsers may deliver it late
     const done = v => { if (settled) return; settled = true; if (d.open) d.close(); d.remove(); res(v); };
-    d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); done(reason ? r.value.trim() : true); });
+    d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); if (yes.disabled) return; done(extra ? { reason: r ? r.value.trim() : '', ...(extra.value?.(d) || {}) } : reason ? r.value.trim() : true); });
     d.querySelector('[data-no]').addEventListener('click', () => done(false));
     d.addEventListener('click', e => { if (e.target === d) done(false); });
     d.addEventListener('close', () => done(false));
@@ -893,6 +900,53 @@ function kitTagSelect(el, opts, { selected = [], placeholder = 'Pilih', label = 
 }
 // File field: one file in a field-sized box (button "Pilih file" + name + red x), for forms where a large drop zone is too much.
 // accept = '.pdf,.jpg', maxMB. onChange(file | null). Returns { get, clear, setError }.
+// Single-pick suggest field in the kit dropdown style (same menu and option look as kitDropdown):
+// type to filter (matches highlighted), ↑/↓ to move, Enter to pick, Esc to close; the value stays editable text.
+// Search dropdown markup for kitSuggest: field with a search icon left, chevrons right, and its option list (id + 'List').
+// Pass the result to kitSuggest(input, list, opts); disabled = true locks it (grey, kit.css).
+function kitSuggestField(id, placeholder = 'Cari', { disabled = false } = {}) {
+  const ic = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true">${d}</svg>`;
+  // the X (data-sclear) shows while the field has a value (kit.css, :placeholder-shown) and empties it; kitSuggest wires it
+  return `<div class="relative"><input id="${id}" role="combobox" aria-expanded="false" aria-controls="${id}List" aria-autocomplete="list" autocomplete="off" placeholder="${K.esc(placeholder)}" ${disabled ? 'disabled' : ''} class="w-full h-9 pl-9 pr-14 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute">`
+    + `<button type="button" data-sclear aria-label="Clear" title="Clear" class="absolute right-7 top-1/2 -translate-y-1/2 place-items-center w-5 h-5 rounded text-mute hover:text-fg hover:bg-hover">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>`
+    + `<span class="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${ic('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>')}</span>`
+    + `<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${ic('<path d="m7 15 5 5 5-5M7 9l5-5 5 5"/>')}</span>`
+    + `<div id="${id}List" role="listbox" class="hidden absolute z-30 left-0 right-0 top-full mt-1 max-h-64 overflow-y-auto p-1 rounded-lg border border-line bg-card text-fg shadow-lg text-[13px]"></div></div>`;
+}
+function kitSuggest(inp, list, opts, { html } = {}) {
+  let act = -1;
+  const xBtn = inp.parentElement?.querySelector('[data-sclear]');
+  if (xBtn && !xBtn.dataset.wired) { // empties the field (value, and any pick it filled in), then back to the input
+    xBtn.dataset.wired = '1';
+    xBtn.addEventListener('click', ev => { ev.preventDefault(); inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); });
+  }
+  const shown = () => { const q = inp.value.trim().toLowerCase(); return opts.filter(o => o.toLowerCase().includes(q)); };
+  const render = () => {
+    const v = shown(), q = inp.value.trim().toLowerCase();
+    act = Math.min(act, v.length - 1);
+    list.innerHTML = v.length ? v.map((o, i) => `<button type="button" role="option" id="${list.id}${i}" tabindex="-1" aria-selected="${o === inp.value}" data-v="${K.esc(o)}" class="w-full flex gap-2 px-2 rounded-lg text-left hover:bg-hover ${html ? 'items-start py-1.5 leading-5' : 'items-center h-7'} ${i === act ? 'bg-hover' : ''} ${o === inp.value ? 'text-accent font-medium' : 'text-soft hover:text-fg'}">${html ? html(o) : `<span data-t class="truncate">${K.esc(o)}</span>`}</button>`).join('')
+      : '<p class="px-2 py-1.5 text-mute">Tidak ada yang cocok.</p>';
+    if (q) list.querySelectorAll('[data-v] [data-t]').forEach(sp => kitMark(sp, q));
+    act >= 0 ? inp.setAttribute('aria-activedescendant', `${list.id}${act}`) : inp.removeAttribute('aria-activedescendant');
+    list.querySelector('.bg-hover')?.scrollIntoView({ block: 'nearest' });
+  };
+  const open = () => { if (list.classList.contains('hidden')) document.dispatchEvent(new CustomEvent('kit:popover', { detail: list })); render(); list.classList.remove('hidden'); inp.setAttribute('aria-expanded', 'true'); };
+  const close = () => { list.classList.add('hidden'); inp.setAttribute('aria-expanded', 'false'); act = -1; };
+  document.addEventListener('kit:popover', e => { if (e.detail !== list) close(); });
+  const pick = v => { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); close(); };
+  inp.addEventListener('focus', open);
+  inp.addEventListener('click', open);
+  inp.addEventListener('input', () => { act = -1; if (!list.classList.contains('hidden') || document.activeElement === inp) open(); });
+  inp.addEventListener('keydown', e => {
+    const n = shown().length;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (list.classList.contains('hidden')) open(); act = n ? (act + (e.key === 'ArrowDown' ? 1 : n - 1 + (act < 0 ? 1 : 0))) % n : -1; render(); }
+    else if (e.key === 'Enter' && act >= 0 && !list.classList.contains('hidden')) { e.preventDefault(); pick(shown()[act]); }
+    else if (e.key === 'Escape' && !list.classList.contains('hidden')) { e.preventDefault(); close(); }
+  });
+  inp.addEventListener('blur', close);
+  list.addEventListener('mousedown', e => e.preventDefault()); // keep focus in the input while clicking an option
+  list.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) pick(b.dataset.v); });
+}
 function kitFileField(el, { accept = '', maxMB = 5, label = 'File', placeholder = 'Belum ada file dipilih', onChange = () => {} } = {}) {
   let file = null;
   const id = 'kf' + Math.random().toString(36).slice(2, 8);
@@ -902,22 +956,28 @@ function kitFileField(el, { accept = '', maxMB = 5, label = 'File', placeholder 
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0 text-mute" aria-hidden="true"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
       <span data-name class="flex-1 min-w-0 truncate text-mute">${K.esc(placeholder)}</span>
       <button type="button" data-rm aria-label="Remove file" title="Remove file" class="hidden grid place-items-center shrink-0 w-6 h-6 rounded-lg text-red-500 hover:bg-red-500/10">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>
-      <label for="${id}" class="shrink-0 grid place-items-center h-7 px-3 rounded-lg border border-line bg-card text-soft hover:bg-hover cursor-pointer">Choose File</label>
+      <label for="${id}" data-choose class="shrink-0 grid place-items-center h-7 px-3 rounded-lg border border-line bg-card text-soft hover:bg-hover cursor-pointer">Choose File</label>
+      <button type="button" data-view class="hidden shrink-0 items-center gap-1.5 h-7 px-3 rounded-lg border border-line bg-card text-soft hover:bg-hover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>View</button>
       <input id="${id}" type="file" class="sr-only" ${accept ? `accept="${K.esc(accept)}"` : ''} aria-label="${K.esc(label)}">
     </div>
     <p data-hint class="mt-1 text-[12px] text-mute">${K.esc([exts.map(x => x.replace('.', '').toUpperCase()).join(', '), `maks. ${maxMB} MB`].filter(Boolean).join(' · '))}</p>`;
   const box = el.querySelector('[data-box]'), input = el.querySelector('input'), nameEl = el.querySelector('[data-name]'), rm = el.querySelector('[data-rm]'), hint = el.querySelector('[data-hint]');
   const hintText = hint.textContent;
+  const choose = el.querySelector('[data-choose]'), viewBtn = el.querySelector('[data-view]');
+  let locked = false; // setLocked: no X or Choose File, a View button opens the document in kitPreview
   const paint = (err = '') => {
     nameEl.innerHTML = file ? `<span class="text-fg">${K.esc(file.name)}</span>${file.size ? ` <span class="text-mute">· ${size(file.size)}</span>` : ''}` : K.esc(placeholder);
     nameEl.classList.toggle('text-mute', !file);
-    rm.classList.toggle('hidden', !file); // a class, not the hidden attribute: .grid would override it
+    nameEl.toggleAttribute('data-ph', !file);
+    rm.classList.toggle('hidden', !file || locked); // a class, not the hidden attribute: .grid would override it
+    choose.classList.toggle('hidden', locked);
+    viewBtn.classList.toggle('hidden', !(locked && file)); viewBtn.classList.toggle('inline-flex', !!(locked && file));
     hint.textContent = err || hintText;
     hint.classList.toggle('text-red-500', !!err); hint.classList.toggle('text-mute', !err);
     box.classList.toggle('!border-red-500', !!err);
   };
   const pick = f => {
-    if (!f) return;
+    if (!f || locked) return;
     const ext = '.' + f.name.split('.').pop().toLowerCase();
     const err = exts.length && !exts.includes(ext) ? `${f.name}: format tidak didukung.` : f.size > maxMB * 1048576 ? `${f.name}: ukuran lebih dari ${maxMB} MB.` : '';
     if (!err) { file = f; onChange(file); }
@@ -928,8 +988,15 @@ function kitFileField(el, { accept = '', maxMB = 5, label = 'File', placeholder 
   box.addEventListener('dragleave', () => box.classList.remove('!border-accent'));
   box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('!border-accent'); pick(e.dataTransfer.files[0]); });
   rm.addEventListener('click', () => { file = null; paint(); onChange(null); input.focus(); });
+  viewBtn.addEventListener('click', () => {
+    const blob = file instanceof Blob, url = blob && URL.createObjectURL(file), download = blob ? { href: url, name: file.name } : null;
+    if (blob && /\.pdf$/i.test(file.name)) return kitPreview({ title: file.name, sub: label, download, body: `<iframe src="${url}" title="${K.esc(file.name)}" class="w-full h-full rounded bg-white"></iframe>` });
+    // shortcut: a file saved earlier is only a name here (no file server yet), so the preview is a placeholder page
+    kitPreview({ title: file.name, sub: label, download, pages: [`<h1 style="margin:0 0 12px;font-size:18px;font-weight:600">${K.esc(file.name)}</h1><p>${K.esc(label)}</p><p style="color:#777">${blob ? 'Pratinjau hanya tersedia untuk PDF. Gunakan Download untuk membuka file ini.' : 'Pratinjau isi dokumen tersedia setelah file tersimpan di server.'}</p>`] });
+  });
   // set({ name }): show a file saved earlier (only its name is known)
-  return { get: () => file, set: f => { file = f; paint(); }, clear: () => { file = null; paint(); }, setError: msg => paint(msg) };
+  return { get: () => file, set: f => { file = f; paint(); }, clear: () => { file = null; paint(); }, setError: msg => paint(msg),
+    setLocked: on => { locked = !!on; input.disabled = locked; box.classList.toggle('!bg-raise', locked); box.classList.toggle('cursor-not-allowed', locked); paint(); } };
 }
 // Search clear (x), as in ONE FIS: put after a search input; shown only while it has text (kit.css), a click empties it,
 // re-runs its own filter (input event) and focuses it. Runs for every input[type=search] on the page at load; call it for search fields added later.
@@ -965,3 +1032,18 @@ function kitMark(el, q) {
     n.replaceWith(frag);
   });
 }
+
+// Once a record is saved (kitSaved marks its area with data-saved), its disabled or locked (inert) fields with no value
+// show "-" instead of their placeholder; dropdown and file placeholders ([data-ph]) do the same from kit.css. Before that
+// a disabled field keeps its placeholder: it waits for another field. The original placeholder comes back when it opens.
+function kitSaved(root = document.querySelector('main'), on = true) { root?.toggleAttribute('data-saved', on); }
+(function kitDash() {
+  const run = () => document.querySelectorAll('input[placeholder],textarea[placeholder]').forEach(i => {
+    if ((i.disabled || i.closest('[inert]')) && i.closest('[data-saved]')) { if (i.placeholder !== '-') { i.dataset.phOrig = i.placeholder; i.placeholder = '-'; } }
+    else if (i.placeholder === '-' && 'phOrig' in i.dataset) i.placeholder = i.dataset.phOrig; // not data-ph: kit.css hides text marked data-ph
+  });
+  let queued = false;
+  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(() => { queued = false; run(); }); } })
+    .observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['disabled', 'inert', 'class', 'data-saved'] });
+  run();
+})();

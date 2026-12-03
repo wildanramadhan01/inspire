@@ -9,13 +9,13 @@ const PPL_F = { // [key, label, type, required, options | extra]
   justKet: ['Keterangan', 'area', 1, 'Jelaskan alasan PPL Conditional ini dibutuhkan'],
   justDoc: ['Upload Dokumen Justifikasi', 'file', 1, '.pdf,.docx'],
   tahun: ['Tahun Periode', 'dd', 1, YEARS],
-  kbo: ['KBO', 'text', 1, 'Contoh: KPI45500'],
-  namaKbo: ['Nama KBO', 'text', 1, 'Contoh: HSSE RU II'],
-  fungsi: ['Nama Fungsi Penanggung Jawab PPL', 'text', 1, 'Contoh: Supply Chain Management'],
-  approver: ['Approver PPL', 'text', 1, 'Nama approver'],
-  approverEmail: ['Email Approver PPL', 'email', 0, 'nama@pertamina.com'],
-  pic: ['PIC Penanggung Jawab PPL', 'text', 1, 'Nama PIC'],
-  picEmail: ['Email PIC Penanggung Jawab PPL', 'email', 0, 'nama@pertamina.com'],
+  // suggest = search dropdown (kitSuggest); auto = disabled, filled by the pick in the field before it (PPL_AUTO)
+  kbo: ['Nama KBO', 'suggest', 1, 'Cari kode atau nama KBO'], // value "KODE - Nama"
+  fungsi: ['Nama Fungsi Penanggung Jawab PPL', 'auto', 0, 'Terisi otomatis dari Nama KBO'],
+  approver: ['Approver PPL', 'suggest', 1, 'Cari nama approver'],
+  approverEmail: ['Email Approver PPL', 'auto', 0, 'Terisi otomatis dari Approver PPL'],
+  pic: ['PIC Penanggung Jawab PPL', 'suggest', 1, 'Cari nama PIC'],
+  picEmail: ['Email PIC Penanggung Jawab PPL', 'auto', 0, 'Terisi otomatis dari PIC'],
   judul: ['Judul Pengadaan', 'text', 1, 'Contoh: Pengadaan Pompa Transfer BBM di FT Waingapu'],
   jenis: ['Jenis Pengadaan', 'dd', 1, ['Pengadaan Barang', 'Pengadaan Jasa', 'Pengadaan Gabungan Barang & Jasa']],
   sifat: ['Sifat Kebutuhan', 'dd', 0, ['Rutin', 'Non Rutin', 'Mendesak']],
@@ -24,7 +24,7 @@ const PPL_F = { // [key, label, type, required, options | extra]
   lokasi: ['Lokasi Pelaksana Pemilihan Penyedia', 'dd', 1, ['Kantor Pusat', 'Regional 1 - Sumatra', 'Regional 2 - Jawa Bagian Barat', 'Regional 3 - Jatimbalinus', 'Regional 4 - Kalimantan', 'Regional 5 - Sulawesi & Papua']],
   ruangLingkup: ['Rencana Ruang Lingkup Pengadaan', 'area', 1, 'Uraikan ruang lingkup pekerjaan yang direncanakan'],
   metode: ['Usulan Metode Pemenuhan Kebutuhan', 'dd', 0, ['Tender', 'Pengadaan Langsung', 'Sinergi Pertamina Group', 'Penunjukan Langsung']],
-  publikasi: ['Publikasi', 'toggle', 0],
+  publikasi: ['Publikasi Tender', 'radio', 1, ['Tidak', 'Ya']],
   nilai: ['Estimasi Nilai Anggaran', 'money', 1],
   kimap: ['Service Master / KIMAP', 'text', 0, 'Kode service master atau KIMAP'],
   pembiayaan: ['Jenis Pembiayaan', 'radio', 0, ['Operasional (termasuk ABO khusus)', 'Investasi']],
@@ -32,49 +32,107 @@ const PPL_F = { // [key, label, type, required, options | extra]
   tahunBeban: ['Tahun Pembebanan', 'date', 1],
   mulai: ['Waktu Mulai', 'date', 1],
   berakhir: ['Waktu Berakhir', 'date', 1],
-  kbup: ['Kode Bidang Usaha Pertamina (KBUP)', 'dd', 0, ['(P) PENGADAAN BARANG', '(Q) JASA KONSULTASI PERENCANAAN / PENGAWASAN KONSTRUKSI', '(Q) JASA PELAKSANA KONSTRUKSI', '(R) JASA LAINNYA', '(S) JASA KONSULTANSI NON-KONSTRUKSI']],
-  golongan: ['Kualifikasi Golongan Usaha', 'dd', 0, ['Besar (B)', 'Kecil (K)', 'Menengah (M)', 'Perseorangan', 'Tanpa Batasan']],
-  tkdnKat: ['Kategori barang berdasarkan nilai TKDN', 'dd', 0, ['TKDN + BMP ≥ 40%', 'TKDN < 40% (ada produk dalam negeri)', 'Belum ada produk dalam negeri']],
-  tkdn: ['Nilai TKDN Barang yang dipersyaratkan', 'pct', 0],
+  tkdn: ['Estimasi Nilai TKDN Barang yang Dipersyaratkan', 'pct', 0],
 };
+// shortcut: KBO master data ([kode, nama, fungsi]) until the master data API is connected
+const PPL_KBO = [
+  ['KPI11500', 'Security Physical', 'Security Physical'],
+  ['KPI45500', 'HSSE RU II', 'HSSE RU II'],
+  ['KPI53200', 'Port Management & Marine Regulation', 'Port Management & Marine Regulation'],
+  ['KPI61100', 'CSR & SMEPP Management', 'CSR & SMEPP Management'],
+  ['KPI72300', 'Programmer Application 01', 'Programmer Application'],
+  ['PHI51210', 'Crude Supply', 'Crude Supply'],
+];
+const PPL_KBO_LABEL = k => `${k[0]} - ${k[1]}`;
 // groups: [title, fields, full-width fields]
 const PPL_GROUPS = [
-  ['Jenis Rencana Pengadaan', ['rencana', 'kondisional', 'refPpc']],
-  ['PPL Conditional Justifikasi', ['justKet', 'justDoc'], ['justKet']],
-  ['Informasi PPL', ['tahun', 'kbo', 'namaKbo', 'fungsi']],
+  ['Jenis Rencana Pengadaan', ['rencana', 'kondisional']],
+  ['Justifikasi PPL Conditional', ['refPpc', 'justDoc', 'justKet'], ['justKet']], // refPpc and the upload side by side
+  ['Informasi PPL', ['tahun', 'kbo', 'fungsi']],
   ['Penanggung Jawab & Approver', ['pic', 'picEmail', 'approver', 'approverEmail']],
-  ['Detail Pengadaan', ['judul', 'jenis', 'sifat', 'pelaksana', 'lokasi', 'kodeStatus', 'metode', 'publikasi', 'ruangLingkup'], ['judul', 'ruangLingkup']],
+  ['Detail Pengadaan', ['judul', 'jenis', 'sifat', 'pelaksana', 'lokasi', 'kodeStatus', 'metode', 'publikasi', 'ruangLingkup'], ['ruangLingkup']], // pairs: Judul | Jenis … Usulan Metode | Publikasi Tender
   ['Anggaran', ['nilai', 'kimap', 'tahunBeban', 'pembiayaan', 'pembebanan']], // radios last, as in Detail Pengadaan
   ['Rencana Waktu Pemanfaatan Kontrak oleh FPP', ['mulai', 'berakhir']],
-  ['Kualifikasi Penyedia & TKDN', ['kbup', 'golongan', 'tkdnKat', 'tkdn']],
+  ['Kualifikasi Penyedia & TKDN', ['tkdn']],
 ];
-// fields shown only for some answers (form and Lihat Detail); f = the form's values
+// fields that apply only for some answers; f = the form's values. The form shows them disabled (and empty) until their rule
+// holds, with PPL_HINT / PPL_GROUP_HINT saying what enables them; Lihat Detail leaves them out
 const PPL_WHEN = {
   kondisional: f => f.rencana === 'Conditional',
-  refPpc: f => f.rencana === 'Conditional' && f.kondisional === 'Ubah PPL Periodic',
-  justKet: f => f.rencana === 'Conditional' && f.kondisional === 'Tambah PPL Conditional',
-  justDoc: f => f.rencana === 'Conditional' && f.kondisional === 'Tambah PPL Conditional',
+  refPpc: f => f.rencana === 'Conditional' && !!f.kondisional, // both types; only Ubah PPL Periodic copies its Informasi PPL
+  justKet: f => f.rencana === 'Conditional' && !!f.kondisional, // section Justifikasi PPL Conditional: either Jenis PPL Conditional
+  justDoc: f => f.rencana === 'Conditional' && !!f.kondisional,
   publikasi: f => /tender/i.test(f.metode || ''), // open methods only; Penunjukan Langsung and Sinergi are closed
 };
 const pplShown = (k, f) => !PPL_WHEN[k] || PPL_WHEN[k](f);
+const PPL_HINT = { // under a field while it is disabled
+  kondisional: 'Field ini aktif jika memilih Conditional pada Jenis Rencana Pengadaan.',
+  publikasi: 'Field ini aktif jika memilih Tender pada Usulan Metode Pemenuhan Kebutuhan.',
+};
+const PPL_TIP = { // info icon beside the label, with a tooltip
+  publikasi: 'Untuk metode pengadaan terbuka akan dilakukan publikasi di website Pertamina.',
+};
+const PPL_GROUP_HINT = { // under a section title while all its fields are disabled
+  'Justifikasi PPL Conditional': 'Section ini aktif jika memilih Jenis PPL Conditional (Ubah PPL Periodic atau Tambah PPL Conditional).',
+};
 // Approved Periodic PPL that a Conditional "Ubah PPL Periodic" can change: [ppc, judul, Informasi PPL values].
 // shortcut: the approved sample rows of Daftar PPL (daftar-ppl.js), kept in step by hand until there is a PPL API
 const PPL_PERIODIC = [
-  ['26000105', 'Jasa Inspeksi Peralatan Pemadam Kebakaran', { tahun: '2026', kbo: 'KPI45500', namaKbo: 'HSSE RU II', fungsi: 'HSSE RU II' }],
-  ['26000108', 'Program Pelatihan UMKM Binaan 2027', { tahun: '2027', kbo: 'KPI61100', namaKbo: 'CSR & SMEPP Management', fungsi: 'CSR & SMEPP Management' }],
-  ['26000110', 'Pengadaan CCTV dan Access Control', { tahun: '2026', kbo: 'KPI11500', namaKbo: 'Security Physical', fungsi: 'Security Physical' }],
-  ['26000119', 'Jasa Analisa Laboratorium Sampel Crude', { tahun: '2026', kbo: 'PHI51210', namaKbo: 'Crude Supply', fungsi: 'Crude Supply' }],
-  ['26000120', 'Pengadaan Metal Detector dan X-Ray Bagasi', { tahun: '2027', kbo: 'KPI11500', namaKbo: 'Security Physical', fungsi: 'Security Physical' }],
-  ['26000121', 'Pengadaan Server dan Storage Data Center', { tahun: '2027', kbo: 'KPI72300', namaKbo: 'Programmer Application 01', fungsi: 'Programmer Application' }],
-  ['26000122', 'Jasa Medical Check Up Pekerja RU II', { tahun: '2027', kbo: 'KPI45500', namaKbo: 'HSSE RU II', fungsi: 'HSSE RU II' }],
-  ['26000123', 'Pengadaan Bollard dan Mooring Line', { tahun: '2026', kbo: 'KPI53200', namaKbo: 'Port Management & Marine Regulation', fungsi: 'Port Management & Marine Regulation' }],
-  ['26000124', 'Jasa Pendampingan Sertifikasi Halal UMKM', { tahun: '2027', kbo: 'KPI61100', namaKbo: 'CSR & SMEPP Management', fungsi: 'CSR & SMEPP Management' }],
-  ['26000125', 'Pengadaan Sampling Kit dan Botol Sampel Minyak', { tahun: '2027', kbo: 'PHI51210', namaKbo: 'Crude Supply', fungsi: 'Crude Supply' }],
-  ['26000126', 'Jasa Pemeliharaan Pagar dan Pos Jaga', { tahun: '2027', kbo: 'KPI11500', namaKbo: 'Security Physical', fungsi: 'Security Physical' }],
+  ['26000105', 'Jasa Inspeksi Peralatan Pemadam Kebakaran', { tahun: '2026', kbo: 'KPI45500 - HSSE RU II', fungsi: 'HSSE RU II' }],
+  ['26000108', 'Program Pelatihan UMKM Binaan 2027', { tahun: '2027', kbo: 'KPI61100 - CSR & SMEPP Management', fungsi: 'CSR & SMEPP Management' }],
+  ['26000110', 'Pengadaan CCTV dan Access Control', { tahun: '2026', kbo: 'KPI11500 - Security Physical', fungsi: 'Security Physical' }],
+  ['26000119', 'Jasa Analisa Laboratorium Sampel Crude', { tahun: '2026', kbo: 'PHI51210 - Crude Supply', fungsi: 'Crude Supply' }],
+  ['26000120', 'Pengadaan Metal Detector dan X-Ray Bagasi', { tahun: '2027', kbo: 'KPI11500 - Security Physical', fungsi: 'Security Physical' }],
+  ['26000121', 'Pengadaan Server dan Storage Data Center', { tahun: '2027', kbo: 'KPI72300 - Programmer Application 01', fungsi: 'Programmer Application' }],
+  ['26000122', 'Jasa Medical Check Up Pekerja RU II', { tahun: '2027', kbo: 'KPI45500 - HSSE RU II', fungsi: 'HSSE RU II' }],
+  ['26000123', 'Pengadaan Bollard dan Mooring Line', { tahun: '2026', kbo: 'KPI53200 - Port Management & Marine Regulation', fungsi: 'Port Management & Marine Regulation' }],
+  ['26000124', 'Jasa Pendampingan Sertifikasi Halal UMKM', { tahun: '2027', kbo: 'KPI61100 - CSR & SMEPP Management', fungsi: 'CSR & SMEPP Management' }],
+  ['26000125', 'Pengadaan Sampling Kit dan Botol Sampel Minyak', { tahun: '2027', kbo: 'PHI51210 - Crude Supply', fungsi: 'Crude Supply' }],
+  ['26000126', 'Jasa Pemeliharaan Pagar dan Pos Jaga', { tahun: '2027', kbo: 'KPI11500 - Security Physical', fungsi: 'Security Physical' }],
 ];
 
 // Withdraw (PPL Module flow 18.1 / 18.2): the maker cancels a Waiting PPL; Konseptor and Admin only
-const pplCanWithdraw = r => r.status === 'Waiting' && ['Konseptor', 'Admin'].includes(CURRENT_USER.role);
+const pplCanWithdraw = r => r.status === 'Waiting' && r.kondisi !== 'Cancel' && ['Konseptor', 'Admin'].includes(CURRENT_USER.role);
+// Cancel: the maker asks to cancel an Approved PPL (with a reason). While role Approver decides it is Cancel - Waiting
+// (Kondisi Cancel, Status Waiting; the Kondisi it had is kept in cancelFrom). Approve: Canceled, Reject: Approved again;
+// either way the Kondisi goes back to cancelFrom
+const pplCanCancel = r => r.status === 'Approved' && ['Konseptor', 'Admin'].includes(CURRENT_USER.role);
+// The cancel request goes to the PPL's approver ("Disetujui oleh"); "Ganti pejabat" sends it to another worker instead (e.g. the
+// approver moved or is on leave), with a reason. Resolves { reason, approver, approverEmail, gantiFrom?, gantiWhy? } or false
+const pplAskCancel = r => {
+  const [name = '', mail = ''] = (r.approver?.[0] || '').split(' - '), w = pplWorker(name);
+  const card = `<div class="rounded-lg border border-line bg-raise/40 px-3 py-2 text-[13px]"><span class="font-medium">${K.esc(w ? PPL_WORKER(w) : name || '-')}</span><span class="block text-[12.5px] text-mute">${K.esc(mail || w?.email || '-')}</span></div>`;
+  const id = 'pcNew' + Math.random().toString(36).slice(2, 6);
+  return kitConfirm({ tone: 'danger', title: 'Cancel PPL?', desc: `PPL ${r.ppc} akan dibatalkan total dan tidak bisa diubah lagi. Pengajuan ini perlu persetujuan; selama diproses statusnya Cancel - Waiting. Jika disetujui PPL menjadi Canceled, jika ditolak tetap Approved.`,
+    ok: 'Ajukan Cancel', cancel: 'Kembali', reason: { label: 'Alasan Cancel', placeholder: 'Tulis alasan PPL dibatalkan' },
+    extra: {
+      html: `<p class="mb-1.5 text-[12.5px] text-fg">Disetujui oleh</p><div data-cur>${card}</div>
+        <label class="mt-3 inline-flex items-center gap-2 text-[13px] cursor-pointer"><input type="checkbox" class="cb" data-ganti>Ganti pejabat</label>
+        <div data-new class="hidden mt-3 space-y-3">
+          <div data-field><label for="${id}" class="block mb-1.5 text-[12.5px] text-fg">Pejabat baru<span data-req class="text-red-500" aria-hidden="true"> *</span></label>${kitSuggestField(id, 'Cari nopek atau nama pejabat')}<p data-mail class="mt-1 text-[12px] text-mute"></p></div>
+          <div><label for="${id}W" class="block mb-1.5 text-[12.5px] text-fg">Alasan ganti pejabat<span class="text-red-500" aria-hidden="true"> *</span></label><textarea id="${id}W" rows="2" placeholder="Contoh: pejabat sebelumnya mutasi atau cuti" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea></div>
+        </div>`,
+      mount: (d, check) => {
+        const box = d.querySelector('[data-new]'), cb = d.querySelector('[data-ganti]'), inp = d.querySelector('#' + id), why = d.querySelector('#' + id + 'W'), mailEl = d.querySelector('[data-mail]');
+        // the current approver is not offered again
+        kitSuggest(inp, d.querySelector('#' + id + 'List'), PEKERJA.filter(p => p.nama !== name).map(PPL_WORKER), { html: pplWorkerHtml });
+        cb.addEventListener('change', () => { box.classList.toggle('hidden', !cb.checked); d.querySelector('[data-cur]').classList.toggle('opacity-50', cb.checked); if (cb.checked) inp.focus(); check(); });
+        inp.addEventListener('input', () => { mailEl.textContent = pplWorker(inp.value)?.email || ''; check(); });
+        why.addEventListener('input', check);
+      },
+      valid: d => { if (!d.querySelector('[data-ganti]').checked) return true; const p = pplWorker(d.querySelector('#' + id).value); return !!p && p.nama !== name && !!d.querySelector('#' + id + 'W').value.trim(); },
+      value: d => {
+        if (!d.querySelector('[data-ganti]').checked) return { approver: name, approverEmail: mail || w?.email || '' };
+        const p = pplWorker(d.querySelector('#' + id).value);
+        return { approver: p.nama, approverEmail: p.email, gantiFrom: name, gantiWhy: d.querySelector('#' + id + 'W').value.trim() };
+      },
+    } });
+};
+// res = pplAskCancel's result. The PPL keeps its approver; the request's own approver is cancelApprover
+const pplCancelPatch = (r, res) => ({ status: 'Waiting', kondisi: 'Cancel', cancelFrom: r.kondisi, cancelWhy: res.reason,
+  cancelApprover: res.approverEmail ? `${res.approver} - ${res.approverEmail}` : res.approver, gantiWhy: res.gantiWhy || '',
+  events: [...(r.events || []), { status: 'Waiting', kondisi: 'Cancel', aksi: res.gantiFrom ? `Pengajuan cancel oleh pembuat, approver diganti dari ${res.gantiFrom} ke ${res.approver}` : 'Pengajuan cancel oleh pembuat',
+    oleh: CURRENT_USER.name, at: pplStamp(), catatan: res.gantiWhy ? `${res.reason}\nAlasan ganti pejabat: ${res.gantiWhy}` : res.reason }] });
 const pplStamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 const pplAskWithdraw = r => kitConfirm({ tone: 'danger', title: 'Withdraw PPL?', desc: `PPL ${r.ppc} dibatalkan dan statusnya menjadi Withdraw. PPL yang di-withdraw tidak bisa diubah atau disubmit lagi.`, ok: 'Withdraw', reason: { label: 'Alasan Withdraw', placeholder: 'Tulis alasan PPL dibatalkan' } });
 // stores the Withdraw (status, reason, a Log History entry) by PPC like the other status changes; returns the patch
@@ -85,7 +143,22 @@ const pplWithdraw = (r, why) => {
   return all[r.ppc];
 };
 
-const pplFieldName = k => k === 'cur' ? 'Mata Uang' : PPL_F[k][0];
+// PIC and Approver are workers (PEKERJA, team-proyek.js): fields show "nopek - Nama (Jabatan)", a PPL stores the name
+const PPL_WORKER = p => `${p.no} - ${p.nama} (${p.jabatan})`;
+const pplWorker = v => PEKERJA.find(p => PPL_WORKER(p) === v || p.nama === v);
+const pplWorkerName = v => pplWorker(v)?.nama || v;
+const pplWorkerHtml = o => { const p = pplWorker(o); return `<span data-t class="min-w-0"><b class="font-semibold text-fg">${K.esc(p.no)}</b> - ${K.esc(p.nama)} <span class="text-mute">(${K.esc(p.jabatan)})</span></span>`; };
+// a Waiting PPL whose Penanggung Jawab & Approver change (Withdraw page and Lihat Detail): it stays Waiting, the change goes to
+// Riwayat Perubahan Data and Log History. before / v = { pic, picEmail, approver, approverEmail }; null when nothing changed
+const pplApproverPatch = (r, before, v) => {
+  const diff = Object.keys(v).filter(k => (before[k] || '') !== (v[k] || ''));
+  if (!diff.length) return null;
+  const at = pplStamp(), sid = Date.now();
+  return { pic: v.pic || '-', approver: v.approver ? [v.approverEmail ? `${v.approver} - ${v.approverEmail}` : v.approver] : [], form: { ...pplFormOf(r), ...v },
+    changes: [...(r.changes || []), ...diff.map(k => ({ sid, at, oleh: CURRENT_USER.name, email: CURRENT_USER.email, field: k, dari: before[k] || '', ke: v[k] || '' }))],
+    events: [...(r.events || []), { status: 'Waiting', kondisi: r.kondisi, aksi: 'Penanggung jawab & approver diubah', oleh: CURRENT_USER.name, at, catatan: diff.map(pplFieldName).join(', ') }] };
+};
+const pplFieldName = k => k === 'cur' ? 'Mata Uang' : PPL_F[k]?.[0] || k; // older saves may name a field that was merged
 // a field value as shown: '-' when empty, dates dd/mm/yyyy, % on TKDN
 const pplShow = (k, v) => !v ? '<span class="text-mute">-</span>' : PPL_F[k]?.[1] === 'date' ? kitDmy(v) : PPL_F[k]?.[1] === 'pct' ? `${K.esc(v)}%` : K.esc(v);
 const pplAt = v => `${kitDmy(v.slice(0, 10))} ${v.slice(11, 16)}`;
@@ -96,9 +169,9 @@ const pplGrid = (heads, body, empty) => `<div class="rounded-lg bg-card border b
 // every field of a PPL as the form holds it: the saved form, or (sample rows, saved before .form) what the list row has
 const pplFormOf = r => {
   if (r.form) return r.form;
-  const [namaKbo, kbo = ''] = (r.kbo || '').split(' - ');
+  const [namaKbo, kode = ''] = (r.kbo || '').split(' - '); // the list shows "Nama - KODE"; the form field is "KODE - Nama"
   const [approver, approverEmail = ''] = (r.approver[0] || '').split(' - ');
-  return { rencana: r.rencana, kondisional: r.kondisional, refPpc: r.refPpc, justKet: r.justKet, justDoc: r.justDoc, judul: r.judul, pic: r.pic, pelaksana: r.pelaksana, fungsi: r.fungsi, jenis: r.jenis, tahun: r.tahun, namaKbo, kbo, approver, approverEmail };
+  return { rencana: r.rencana, kondisional: r.kondisional, refPpc: r.refPpc, justKet: r.justKet, justDoc: r.justDoc, judul: r.judul, pic: r.pic, pelaksana: r.pelaksana, fungsi: r.fungsi, jenis: r.jenis, tahun: r.tahun, kbo: kode ? `${kode} - ${namaKbo}` : namaKbo, approver, approverEmail };
 };
 // the change log grouped by save (sid), newest first
 const pplSaves = changes => Object.values(changes.reduce((g, c) => { (g[c.sid ?? c.at + c.oleh] ||= []).push(c); return g; }, {})).reverse();

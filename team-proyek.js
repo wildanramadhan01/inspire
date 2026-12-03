@@ -1,5 +1,5 @@
 /* Step 2 "Anggota" of a pengadaan: one kit table per role (Konseptor, Reviewer, Persetujuan DP3, Pejabat Berwenang)
-   and a "Tambah Anggota" popup. In the popup, No. Pekerja is a search field (suggest() from detail-pekerjaan.js); picking
+   and a "Tambah Anggota" popup. In the popup, No. Pekerja is a search field (kitSuggest() from kit.js); picking
    a worker fills Nama … Company Code, then "Assign User Sebagai" picks the roles. A worker added again only gains roles.
    teamProyek(el, members, { onChange, roles, groups, hideEmpty }) renders into el and returns { get → [{ no, nama, …, roles: [] }], add (opens the popup) }.
    roles: the tables (default TEAM_ROLES). groups: with it, the popup picks one Group from this list instead of the role
@@ -30,7 +30,7 @@ const TEAM_FIELDS = [['nama', 'Nama'], ['jabatan', 'Jabatan'], ['fungsi', 'Fungs
 function teamProyek(el, members = [], { onChange = () => {}, roles = TEAM_ROLES, groups = null, hideEmpty = [] } = {}) {
   const e = K.esc;
   let team = members.map(m => ({ ...m, roles: [...(m.roles || [])] }));
-  const input = 'w-full h-9 px-3 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute disabled:bg-raise disabled:text-mute disabled:cursor-not-allowed';
+  const input = 'w-full h-9 px-3 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute';
   const btn1 = 'inline-flex items-center gap-1.5 h-9 px-4 rounded-lg bg-accent text-white font-medium hover:bg-accenthover';
   const btn2 = 'h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover';
   const svg = (d, c = 'w-3.5 h-3.5') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${c}" aria-hidden="true">${d}</svg>`;
@@ -101,10 +101,7 @@ function teamProyek(el, members = [], { onChange = () => {}, roles = TEAM_ROLES,
       </div>
       <div class="flex-1 min-h-0 overflow-y-auto px-5 py-4 grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
         <div class="min-w-0 sm:col-span-2"><label for="tpNo" class="block mb-1.5 text-[12.5px] text-fg">No. Pekerja<span class="text-red-500" aria-hidden="true"> *</span></label>
-          <div class="relative"><input id="tpNo" role="combobox" aria-expanded="false" aria-controls="tpList" aria-autocomplete="list" autocomplete="off" placeholder="Cari no. pekerja atau nama" class="${input} !pl-9 pr-8">
-            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${svg('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>')}</span>
-            <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${svg('<path d="m7 15 5 5 5-5M7 9l5-5 5 5"/>')}</span>
-            <div id="tpList" role="listbox" class="hidden absolute z-30 left-0 right-0 top-full mt-1 max-h-64 overflow-y-auto p-1 rounded-lg border border-line bg-card text-fg shadow-lg text-[13px]"></div></div>
+          ${kitSuggestField('tpNo', 'Cari no. pekerja atau nama')}
           <p id="tpNoErr" class="hidden mt-1 text-[12px] text-red-500" role="alert">Pilih pekerja dari daftar.</p></div>
         ${TEAM_FIELDS.map(([k, l]) => `<div class="min-w-0"><label for="tp_${k}" class="block mb-1.5 text-[12.5px] text-fg">${l}</label><input id="tp_${k}" data-k="${k}" disabled placeholder="Terisi otomatis dari No. Pekerja" class="${input}"></div>`).join('')}
         ${groups ? `<div class="min-w-0"><span id="tpGroupL" class="block mb-1.5 text-[12.5px] text-fg">Group<span class="text-red-500" aria-hidden="true"> *</span></span><button id="tpGroup" type="button" data-placeholder="Pilih group" aria-labelledby="tpGroupL" class="ddb w-full"></button>
@@ -128,7 +125,7 @@ function teamProyek(el, members = [], { onChange = () => {}, roles = TEAM_ROLES,
     if (p) dlg.querySelector('#tpNoErr').classList.add('hidden');
   });
   dlg.addEventListener('change', ev => { if (ev.target.matches('[data-role]') && picked().length) dlg.querySelector('#tpRoleErr').classList.add('hidden'); });
-  suggest(no, dlg.querySelector('#tpList'), PEKERJA.map(PEKERJA_LABEL), { html: o => { const p = PEKERJA.find(x => PEKERJA_LABEL(x) === o); return `<span data-t class="min-w-0"><b class="font-semibold text-fg">${e(p.no)}</b> – ${e(p.nama)}<span class="block text-[12px] text-mute">${e(p.jabatan)}</span></span>`; } });
+  kitSuggest(no, dlg.querySelector('#tpNoList'), PEKERJA.map(PEKERJA_LABEL), { html: o => { const p = PEKERJA.find(x => PEKERJA_LABEL(x) === o); return `<span data-t class="min-w-0"><b class="font-semibold text-fg">${e(p.no)}</b> – ${e(p.nama)}<span class="block text-[12px] text-mute">${e(p.jabatan)}</span></span>`; } });
   let co = false; // popup opened from Tambah Co-Author: no role checkboxes, the worker joins Konseptor as co-author
   const noErr = dlg.querySelector('#tpNoErr');
   dlg.querySelector('[data-save]').addEventListener('click', () => {

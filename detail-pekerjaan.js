@@ -203,7 +203,7 @@ const DP_SECTIONS = [
 // Same fields for Buat and an existing item: Nomor is assigned on save, Purchasing Group is a search field (suggest)
 function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
   const e = K.esc, id = k => 'dp_' + k;
-  const input = 'w-full h-9 px-3 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute disabled:bg-raise disabled:text-mute disabled:cursor-not-allowed';
+  const input = 'w-full h-9 px-3 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute';
   const btn2 = 'inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-line bg-field text-soft hover:bg-hover shrink-0 disabled:bg-raise disabled:text-mute disabled:cursor-not-allowed';
   const info = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg>';
   const pin = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>';
@@ -220,25 +220,24 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
   // fields nobody can fill (disabled, read-only, Nomor on Buat) are not mandatory for the user, so no asterisk
   const locked = f => f.dis;
   const label = (f, forId) => `<div class="flex items-center gap-1 mb-1.5 text-[12.5px] text-fg"><${forId ? `label for="${forId}"` : 'span'}>${e(f.l)}${f.req && !locked(f) ? '<span data-req class="text-red-500" aria-hidden="true"> *</span>' : ''}</${forId ? 'label' : 'span'}>${tip(f)}</div>`;
-  const dd = (f, extra = '') => `<button id="${id(f.k)}" type="button" data-placeholder="${f.dis ? '-' : 'Pilih ' + e(f.l.toLowerCase())}" class="ddb w-full !h-9 min-w-0 ${extra}" ${f.dis ? 'disabled' : ''}></button>`;
-  // search field with a suggestion list (suggest()): search icon left, chevrons right
-  const combo = (i, ph) => `<div class="relative"><input id="${i}" role="combobox" aria-expanded="false" aria-controls="${i}List" aria-autocomplete="list" autocomplete="off" placeholder="${ph}" class="${input} !pl-9 pr-8"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-mute pointer-events-none" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-mute pointer-events-none" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg><div id="${i}List" role="listbox" class="hidden absolute z-30 left-0 right-0 top-full mt-1 max-h-64 overflow-y-auto p-1 rounded-lg border border-line bg-card text-fg shadow-lg text-[13px]"></div></div>`;
+  const dd = (f, extra = '') => `<button id="${id(f.k)}" type="button" data-placeholder="Pilih ${e(f.l.toLowerCase())}" class="ddb w-full !h-9 min-w-0 ${extra}" ${f.dis ? 'disabled' : ''}></button>`;
+  const combo = kitSuggestField; // search dropdown (kit)
   const control = f => {
     const i = id(f.k), dis = f.dis ? 'disabled' : '';
     switch (f.t) {
       case 'text':
-        if (f.suggest) return combo(i, e(f.ph));
+        if (f.suggest) return combo(i, f.ph);
         return `<input id="${i}" ${f.ph ? `placeholder="${e(f.ph)}"` : ''} ${dis} class="${input}">`;
       case 'num': return `<input id="${i}" inputmode="decimal" ${f.ph ? `placeholder="${e(f.ph)}"` : ''} ${dis} class="${input} tabular-nums">`;
       // money: amount in the currency picked in f.cur; disabled until one is picked
       case 'money': return `<div class="relative"><span id="${i}Cur" class="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none"></span><input id="${i}" inputmode="numeric" placeholder="0" class="${input} !pl-10 tabular-nums"></div>`;
       // address: free text, or picked from the address list (popup table)
-      case 'address': return `<div class="flex gap-2 items-start"><button id="${i}Pick" type="button" class="${btn2}">${pin}Pilih Alamat</button><textarea id="${i}" rows="3" placeholder="Ketik alamat atau pilih dari daftar" class="flex-1 min-w-0 w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea></div>`;
+      case 'address': return `<div class="flex gap-2 items-start"><button id="${i}Pick" type="button" data-control class="${btn2}">${pin}Pilih Alamat</button><textarea id="${i}" rows="3" placeholder="Ketik alamat atau pilih dari daftar" class="flex-1 min-w-0 w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea></div>`;
       case 'area': return `<textarea id="${i}" rows="${f.rows || 2}" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea>`;
       case 'dd': return dd(f);
       case 'sum': return `<div class="flex flex-wrap gap-2"><button id="${i}Round" type="button" data-placeholder="Pembulatan" class="ddb !h-9 !min-w-[8rem]" aria-label="Pembulatan"></button><input id="${i}" disabled class="${input} !w-auto flex-1 min-w-[7rem] tabular-nums" aria-label="Hasil pembulatan"></div>`;
       // tree: chosen items as chips; the button opens the tree popup (treePicker) built from f.tree(value of f.dep)
-      case 'tree': return `<div class="flex gap-2 items-start"><button id="${i}Pick" type="button" class="${btn2}">${plus}${e(f.btn)}</button><div id="${i}" data-box class="flex-1 min-w-0 flex flex-wrap items-center gap-1.5 min-h-9 px-2 py-1.5 rounded-lg border border-line bg-field"></div></div>`;
+      case 'tree': return `<div class="flex gap-2 items-start"><button id="${i}Pick" type="button" data-control class="${btn2}">${plus}${e(f.btn)}</button><div id="${i}" data-box class="flex-1 min-w-0 flex flex-wrap items-center gap-1.5 min-h-9 px-2 py-1.5 rounded-lg border border-line bg-field"></div></div>`;
       case 'tags': return `<div class="flex gap-2 items-start"><div id="${i}" class="flex-1 min-w-0"></div><button id="${i}Add" type="button" class="${btn2}">${plus}Add</button></div>`;
       // ddcheck: the dropdown in the left column; the Mengecualikan toggle and the excluded-value dropdown in the right one
       case 'ddcheck': return `<div class="grid gap-x-4 gap-y-2 sm:grid-cols-2">${dd(f)}<div class="flex flex-wrap items-center gap-x-3 gap-y-2"><span class="flex items-center gap-2 shrink-0"><button id="${i}Ex" type="button" class="tog off" role="switch" aria-checked="false" aria-labelledby="${i}ExL"></button><label id="${i}ExL" for="${i}Ex" class="cursor-pointer">Mengecualikan</label></span><button id="${i}Kec" type="button" data-placeholder="Pilih yang dikecualikan" aria-label="${e(f.l)} yang dikecualikan" class="ddb flex-1 basis-32 !h-9 min-w-0" disabled></button></div></div>`;
@@ -250,7 +249,7 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
   const forId = f => ['text', 'num', 'area', 'address', 'lookup'].includes(f.t) ? id(f.k) : null;
   el.innerHTML = DP_SECTIONS.map((s, si) => `<section class="rounded-lg border border-line bg-card px-5 py-4" aria-labelledby="dpS${si}">
       <h3 id="dpS${si}" class="mb-3 text-[14px] font-semibold">${e(s.title)}</h3>
-      <div class="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">${order(s).map(f => `<div data-f="${f.k}" class="min-w-0${f.full ? ' sm:col-span-2' : ''}">${label(f, forId(f))}${control(f)}<p data-err class="hidden mt-1 text-[12px] text-red-500" role="alert">${f.t === 'dd' || f.t === 'radio' || f.t === 'lookup' || f.t === 'ddcheck' ? 'Pilih' : 'Isi'} ${e(f.l.toLowerCase())}.</p></div>`).join('')}</div>
+      <div class="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">${order(s).map(f => `<div data-f="${f.k}" data-field class="min-w-0${f.full ? ' sm:col-span-2' : ''}">${label(f, forId(f))}${control(f)}<p data-err class="hidden mt-1 text-[12px] text-red-500" role="alert">${f.t === 'dd' || f.t === 'radio' || f.t === 'lookup' || f.t === 'ddcheck' ? 'Pilih' : 'Isi'} ${e(f.l.toLowerCase())}.</p></div>`).join('')}</div>
     </section>`).join('');
 
   const $ = k => document.getElementById(id(k));
@@ -288,7 +287,7 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
       i.value = v ?? '';
       i.addEventListener('input', () => { note(); changed(); });
       note();
-      suggest(i, $(f.k + 'List'), f.o, { html: o => { const p = PPC_LIST.find(x => x.label === o); return `${kitBadge('TERSEDIA', { color: 'success', variant: 'secondary', shape: 'square' })}<span data-t class="min-w-0"><b class="font-semibold text-fg">${e(p.code)}</b> - ${e(p.name)} (${p.year})</span>`; } });
+      kitSuggest(i, $(f.k + 'List'), f.o, { html: o => { const p = PPC_LIST.find(x => x.label === o); return `${kitBadge('TERSEDIA', { color: 'success', variant: 'secondary', shape: 'square' })}<span data-t class="min-w-0"><b class="font-semibold text-fg">${e(p.code)}</b> - ${e(p.name)} (${p.year})</span>`; } });
     }
     if (f.t === 'tags') {
       ctl[f.k] = kitTagSelect($(f.k), f.o.map(o => [o, o]), { selected: v || [], placeholder: 'Pilih KBUP', label: f.l, onChange: changed });
@@ -339,12 +338,11 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
   const currency = () => money.forEach(f => { const c = ctl[f.cur].get()[0], i = $(f.k); $(f.k + 'Cur').textContent = c ? c.split(' ')[0] : ''; i.disabled = !c; i.placeholder = c ? '0' : 'Pilih mata uang terlebih dahulu'; i.classList.toggle('!pl-10', !!c); });
   money.forEach(f => $(f.k).addEventListener('input', ev => { const d = ev.target.value.replace(/\D/g, ''); ev.target.value = d ? kitFmt(+d) : ''; }));
   currency();
-  // fields that depend on another (dep): disabled, without asterisk, until that one has a value
+  // fields that depend on another (dep): disabled until that one has a value (kit.css drops the asterisk meanwhile)
   const depFields = fields.filter(f => f.dep);
   const deps = () => depFields.forEach(f => {
     const off = !ctl[f.dep].get()[0], box = el.querySelector(`[data-f="${f.k}"]`);
     box.querySelectorAll('input, button').forEach(n => { if (!n.closest('.group')) n.disabled = off; }); // .group = tooltip icon, stays usable
-    box.querySelector('[data-req]')?.classList.toggle('hidden', off);
     // radio cards look disabled from CSS (label.rbc:has(:disabled))
     if (f.t === 'tree') { $(f.k).classList.toggle('!bg-raise', off); ctl[f.k].paint(); }
     if (off) box.querySelector('[data-err]').classList.add('hidden');
@@ -359,7 +357,7 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
   const clears = [];
   fields.forEach(f => {
     const c = $(f.k), dd = f.t === 'dd' || f.t === 'ddcheck', area = c?.tagName === 'TEXTAREA';
-    if (!c || f.dis || !(dd || ['text', 'num', 'money', 'area', 'address', 'lookup'].includes(f.t))) return;
+    if (!c || f.dis || c.getAttribute('role') === 'combobox' || !(dd || ['text', 'num', 'money', 'area', 'address', 'lookup'].includes(f.t))) return; // search dropdowns have their own X (kit)
     let box = c.parentElement;
     if (!box.classList.contains('relative')) { // wrap the control so the X can sit inside it
       box = document.createElement('div');
@@ -425,40 +423,8 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
     box.querySelector('[data-err]').classList.add('hidden');
     box.querySelectorAll('.\\!border-red-500').forEach(n => n.classList.remove('!border-red-500'));
   };
-  fields.filter(f => f.suggest).forEach(f => suggest($(f.k), $(f.k + 'List'), f.suggest));
+  fields.filter(f => f.suggest).forEach(f => kitSuggest($(f.k), $(f.k + 'List'), f.suggest));
   return { get, validate };
-}
-
-// Single-pick suggest field in the kit dropdown style (same menu and option look as kitDropdown):
-// type to filter (matches highlighted), ↑/↓ to move, Enter to pick, Esc to close; the value stays editable text.
-function suggest(inp, list, opts, { html } = {}) {
-  let act = -1;
-  const shown = () => { const q = inp.value.trim().toLowerCase(); return opts.filter(o => o.toLowerCase().includes(q)); };
-  const render = () => {
-    const v = shown(), q = inp.value.trim().toLowerCase();
-    act = Math.min(act, v.length - 1);
-    list.innerHTML = v.length ? v.map((o, i) => `<button type="button" role="option" id="${list.id}${i}" tabindex="-1" aria-selected="${o === inp.value}" data-v="${K.esc(o)}" class="w-full flex gap-2 px-2 rounded-lg text-left hover:bg-hover ${html ? 'items-start py-1.5 leading-5' : 'items-center h-7'} ${i === act ? 'bg-hover' : ''} ${o === inp.value ? 'text-accent font-medium' : 'text-soft hover:text-fg'}">${html ? html(o) : `<span data-t class="truncate">${K.esc(o)}</span>`}</button>`).join('')
-      : '<p class="px-2 py-1.5 text-mute">Tidak ada yang cocok.</p>';
-    if (q) list.querySelectorAll('[data-v] [data-t]').forEach(sp => kitMark(sp, q));
-    act >= 0 ? inp.setAttribute('aria-activedescendant', `${list.id}${act}`) : inp.removeAttribute('aria-activedescendant');
-    list.querySelector('.bg-hover')?.scrollIntoView({ block: 'nearest' });
-  };
-  const open = () => { if (list.classList.contains('hidden')) document.dispatchEvent(new CustomEvent('kit:popover', { detail: list })); render(); list.classList.remove('hidden'); inp.setAttribute('aria-expanded', 'true'); };
-  const close = () => { list.classList.add('hidden'); inp.setAttribute('aria-expanded', 'false'); act = -1; };
-  document.addEventListener('kit:popover', e => { if (e.detail !== list) close(); });
-  const pick = v => { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); close(); };
-  inp.addEventListener('focus', open);
-  inp.addEventListener('click', open);
-  inp.addEventListener('input', () => { act = -1; if (!list.classList.contains('hidden') || document.activeElement === inp) open(); });
-  inp.addEventListener('keydown', e => {
-    const n = shown().length;
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); if (list.classList.contains('hidden')) open(); act = n ? (act + (e.key === 'ArrowDown' ? 1 : n - 1 + (act < 0 ? 1 : 0))) % n : -1; render(); }
-    else if (e.key === 'Enter' && act >= 0 && !list.classList.contains('hidden')) { e.preventDefault(); pick(shown()[act]); }
-    else if (e.key === 'Escape' && !list.classList.contains('hidden')) { e.preventDefault(); close(); }
-  });
-  inp.addEventListener('blur', close);
-  list.addEventListener('mousedown', e => e.preventDefault()); // keep focus in the input while clicking an option
-  list.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) pick(b.dataset.v); });
 }
 
 // Popup "Pilih Alamat Korespondensi": kit table of ALAMAT_LIST (search, sort, pages); Pilih calls onPick(alamat). Built once, reused.

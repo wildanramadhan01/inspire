@@ -19,6 +19,10 @@ input.cb:checked::after{content:"";width:4px;height:8px;border:solid #fff;border
 input.cb:disabled,input.cb:disabled:hover{background:rgb(var(--raise));border-color:rgb(var(--line));cursor:not-allowed}
 input.cb:disabled:checked::after{border-color:rgb(var(--mute))}
 input.cb:disabled:indeterminate::after{background:rgb(var(--mute))}
+/* search dropdown (kitSuggestField): its X shows while the field has a value; off while disabled or locked */
+[data-sclear]{display:none}
+input:not(:placeholder-shown)~[data-sclear]{display:grid}
+input:disabled~[data-sclear],:is(.kit-lock,[inert]) [data-sclear]{display:none!important}
 /* dropdown with a clear X placed (absolute) just left of its chevron */
 .ddb.ddb-x>span:first-child{margin-right:1.5rem}
 /* radio: same size and colours as .cb, round with a dot */
@@ -35,6 +39,11 @@ label.rbc:hover{background:rgb(var(--hover))}
 label.rbc:has(:checked){border-color:rgb(var(--accent));background:rgb(var(--accent)/.05)}
 label.rbc:has(:disabled){background:rgb(var(--raise));color:rgb(var(--mute));cursor:not-allowed}
 label.rbc:has(:disabled:checked){border-color:rgb(var(--line2))}
+/* locked section (kit-lock / inert): radio cards look disabled but keep showing the saved choice */
+:is(.kit-lock,[inert]) label.rbc{background:rgb(var(--raise));color:rgb(var(--mute));cursor:not-allowed}
+:is(.kit-lock,[inert]) label.rbc:has(:checked){border-color:rgb(var(--line2))}
+:is(.kit-lock,[inert]) input.rb{background:rgb(var(--raise));border-color:rgb(var(--line2))}
+:is(.kit-lock,[inert]) input.rb:checked::after{background:rgb(var(--mute))}
 [role=radiogroup]:has(~[role=alert]:not(.hidden)) label.rbc{border-color:rgb(239 68 68)}
 /* toggle: 26x15, on = brand, off = line2 */
 .tog{width:26px;height:15px;border-radius:99px;background:rgb(var(--accent));position:relative;flex:none;cursor:pointer;border:0}
@@ -45,8 +54,18 @@ label.rbc:has(:disabled:checked){border-color:rgb(var(--line2))}
 /* dropdown trigger (.ddb): 36px like every field, border line, label + chevron */
 .ddb{display:inline-flex;align-items:center;justify-content:space-between;gap:.5rem;height:2.25rem;padding:0 .75rem;font-size:13px;border-radius:.5rem;border:1px solid rgb(var(--line));color:rgb(var(--fg));background:rgb(var(--field));white-space:nowrap;min-width:9rem}
 .ddb:hover{background:rgb(var(--hover))}
-/* disabled fields keep their outline: grey fill and muted text instead of fading out */
+/* disabled fields keep their outline: grey fill and muted text instead of fading out (text fields and .ddb alike) */
+:is(input:not([type=checkbox],[type=radio],[type=file]),textarea):disabled:not(.bg-transparent){background:rgb(var(--raise));color:rgb(var(--mute));cursor:not-allowed}
 .ddb:disabled{background:rgb(var(--raise));color:rgb(var(--mute));pointer-events:none}
+/* saved record (data-saved, kitSaved), disabled or locked with no value: the placeholder reads "-" (inputs: kitDash in kit.js) */
+[data-saved] :is(.ddb:disabled,.kit-lock,[inert]) [data-ph]{position:relative;color:transparent!important}
+[data-saved] :is(.ddb:disabled,.kit-lock,[inert]) [data-ph]::after{content:"-";position:absolute;left:0;color:rgb(var(--mute))}
+/* field wrapper [data-field]: while none of its controls can be used (disabled, or a locked kit-lock / inert area) the
+   required mark [data-req] goes (a custom control, e.g. a picker button, counts when marked data-control) and the helper [data-off-hint] ("Field ini aktif jika …") shows; enabled again, it swaps back */
+[data-field]:not(:has(:is(input,textarea,select,.ddb,[data-control]):enabled)) [data-req],:is(.kit-lock,[inert]) [data-req]{display:none}
+[data-field]:has(:is(input,textarea,select,.ddb,[data-control]):enabled) [data-off-hint],:is(.kit-lock,[inert]) [data-off-hint]{display:none}
+/* the same for a whole section [data-section]: its own [data-off-hint] (under the title) shows while no field in it can be used */
+[data-section]:has(:is(input,textarea,select,.ddb,[data-control]):enabled)>[data-off-hint]{display:none}
 /* locked section (inert): its fields look disabled like above instead of the whole block fading */
 .kit-lock :is(input:not([type=checkbox]):not([type=radio]),textarea,select,.ddb,[data-zone],[data-box],[contenteditable]){background:rgb(var(--raise))!important;color:rgb(var(--mute))!important}
 /* step bar and cards use Tailwind classes; the page background dot grid is optional */

@@ -9,6 +9,8 @@
    Approver PPL (one or more), Nama Fungsi, Jenis Pengadaan, Dibuat Oleh, Tahun Periode and Aksi
    (Lihat Detail: popup with tabs Form PPL, Riwayat Perubahan Data, Riwayat Penolakan, Status History; Ubah for Draft and Rejected).
    Daftar PPL: Withdraw on a Waiting PPL (Konseptor, Admin): the action opens Buat PPL ?edit=1&withdraw=1, Lihat Detail withdraws at once.
+   Cancel on an Approved PPL (Konseptor, Admin, with a reason) → Cancel - Waiting on Approval PPL (Approver: Approve or Reject only)
+   → Approve: Canceled, Reject: Approved again; the Kondisi goes back to the one it had (ppl-shared.js pplCanCancel).
    Download Template (next to Export) gives the Import template (.csv). Load after kit.js, app.js and ppl-shared.js. */
 (() => {
   const e = K.esc, $ = id => document.getElementById(id);
@@ -72,12 +74,12 @@
     // Revise - Waiting: rejected, fixed in two saves, then submitted again with a new title
     26000103: {
       catatan: 'Estimasi nilai anggaran, ruang lingkup, dan rencana waktu pelaksanaan belum diisi.',
-      form: { rencana: 'Periodic', tahun: '2027', kbo: 'KPI72300', namaKbo: 'Programmer Application 01', fungsi: 'Programmer Application', pic: 'Yohanes Ndapa', picEmail: 'yohanes.ndapa@pertamina.com',
+      form: { rencana: 'Periodic', tahun: '2027', kbo: 'KPI72300 - Programmer Application 01', fungsi: 'Programmer Application', pic: 'Yohanes Ndapa', picEmail: 'yohanes.ndapa@pertamina.com',
         approver: 'Krisna Bayu Segara', approverEmail: 'krisna.segara@pertamina.com', judul: 'Pengembangan Aplikasi Monitoring Pengadaan Berbasis Web', jenis: 'Pengadaan Jasa',
         sifat: 'Rutin', pelaksana: 'Procurement Pusat', lokasi: 'Kantor Pusat', kodeStatus: 'Baru', metode: 'Tender', publikasi: 'Ya', cur: 'Rp', nilai: '1.250.000.000', kimap: 'SM-72031',
         ruangLingkup: 'Analisis kebutuhan, desain, pengembangan, dan uji aplikasi monitoring pengadaan.\nPelatihan pengguna dan dukungan operasional 6 bulan setelah go-live.',
         pembiayaan: 'Operasional (termasuk ABO khusus)', pembebanan: 'Single Year', tahunBeban: '2027-01-01', mulai: '2027-02-01', berakhir: '2027-12-31',
-        kbup: '(R) JASA LAINNYA', golongan: 'Menengah (M)', tkdnKat: '', tkdn: '' },
+        tkdn: '' },
       changes: [
         ...log(1, '2026-11-23T13:10', YN, [['nilai', '', '1.250.000.000'], ['ruangLingkup', '', 'Analisis kebutuhan, desain, pengembangan, dan uji aplikasi monitoring pengadaan.'], ['kimap', '', 'SM-72031']]),
         ...log(2, '2026-11-23T14:05', YN, [['metode', '', 'Tender'], ['mulai', '', '2027-02-01'], ['berakhir', '', '2027-12-31'], ['ruangLingkup', 'Analisis kebutuhan, desain, pengembangan, dan uji aplikasi monitoring pengadaan.', 'Analisis kebutuhan, desain, pengembangan, dan uji aplikasi monitoring pengadaan.\nPelatihan pengguna dan dukungan operasional 6 bulan setelah go-live.']]),
@@ -87,13 +89,13 @@
     // Revise - Draft: rejected, fixed and saved as draft, not submitted yet
     26000107: {
       catatan: 'Pekerjaan termasuk pemasangan, jenis pengadaan harus Gabungan Barang & Jasa. Lengkapi juga kategori dan nilai TKDN.',
-      form: { rencana: 'Periodic', tahun: '2026', kbo: 'KPI53200', namaKbo: 'Port Management & Marine Regulation', fungsi: 'Port Management & Marine Regulation', pic: 'Wildan Ramadhan', picEmail: 'mk.wildan.ramadhan@mitrakerja.pertamina.com',
+      form: { rencana: 'Periodic', tahun: '2026', kbo: 'KPI53200 - Port Management & Marine Regulation', fungsi: 'Port Management & Marine Regulation', pic: 'Wildan Ramadhan', picEmail: 'mk.wildan.ramadhan@mitrakerja.pertamina.com',
         approver: 'Pandu Setiadi', approverEmail: 'pandu.setiadi@pertamina.com', judul: 'Pengadaan Fender dan Perlengkapan Dermaga', jenis: 'Pengadaan Gabungan Barang & Jasa',
         sifat: 'Non Rutin', pelaksana: 'Procurement Region', lokasi: 'Regional 3 - Jatimbalinus', kodeStatus: 'Baru', metode: 'Tender', publikasi: 'Tidak', cur: 'Rp', nilai: '3.400.000.000', kimap: '',
         ruangLingkup: 'Pengadaan dan pemasangan fender karet tipe cone beserta perlengkapan dermaga di Terminal Tanjung Perak.',
         pembiayaan: 'Investasi', pembebanan: 'Single Year', tahunBeban: '2026-01-01', mulai: '2026-12-01', berakhir: '2027-05-31',
-        kbup: '(P) PENGADAAN BARANG', golongan: 'Besar (B)', tkdnKat: 'TKDN + BMP ≥ 40%', tkdn: '42,5' },
-      changes: log(1, '2026-11-19T15:15', WR, [['jenis', 'Pengadaan Barang', 'Pengadaan Gabungan Barang & Jasa'], ['tkdnKat', '', 'TKDN + BMP ≥ 40%'], ['tkdn', '', '42,5'], ['berakhir', '2027-03-31', '2027-05-31']]),
+        tkdn: '42,5' },
+      changes: log(1, '2026-11-19T15:15', WR, [['jenis', 'Pengadaan Barang', 'Pengadaan Gabungan Barang & Jasa'], ['tkdn', '', '42,5'], ['berakhir', '2027-03-31', '2027-05-31']]),
     },
   };
   let rows = [
@@ -185,13 +187,13 @@
   const sel = new Set(); // selected row ids
 
   const svg = (d, c = 'w-3.5 h-3.5') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${c} shrink-0" aria-hidden="true">${d}</svg>`;
-  const STATUS_COLOR = { Draft: 'gray', Waiting: 'yellow', Approved: 'green', Rejected: 'red', Withdraw: 'gray' }, KONDISI_COLOR = { New: 'blue', Revise: 'orange' };
+  const STATUS_COLOR = { Draft: 'gray', Waiting: 'yellow', Approved: 'green', Rejected: 'red', Withdraw: 'gray', Canceled: 'red' }, KONDISI_COLOR = { New: 'blue', Revise: 'yellow', Cancel: 'red' };
   const btn1 = 'inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-accent bg-accent text-white font-medium hover:bg-accenthover';
   const btn2 = 'inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover disabled:bg-raise disabled:text-mute disabled:cursor-not-allowed';
   const solid = c => `inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border font-medium text-white ${c} disabled:bg-raise disabled:border-line disabled:text-mute disabled:cursor-not-allowed`;
   const ACT_CLS = { '': btn2, black: 'inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-fg bg-fg text-bg font-medium hover:opacity-90 disabled:bg-raise disabled:border-line disabled:text-mute disabled:opacity-100 disabled:cursor-not-allowed', green: solid('border-emerald-600 bg-emerald-600 hover:bg-emerald-700'), red: solid('border-red-600 bg-red-600 hover:bg-red-700') };
   // Draft shows solid (dark gray, like the Revise button that sends a PPL back to Draft); Withdraw stays soft gray
-  const statusBadge = r => kitBadge(r.status, { color: STATUS_COLOR[r.status], variant: r.status === 'Draft' ? 'secondary' : 'default' });
+  const statusBadge = r => kitBadge(r.status, { color: STATUS_COLOR[r.status], variant: r.status === 'Draft' || r.status === 'Canceled' ? 'secondary' : 'default' });
   const WD_ICON = '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>';
   const ACT_ICON = { kat: '<path d="M12 2 2 7l10 5 10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>', submit: '<path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/>', approve: '<path d="M20 6 9 17l-5-5"/>', reject: '<path d="M18 6 6 18M6 6l12 12"/>', revise: '<path d="M3 7v6h6M21 17a9 9 0 0 0-15-6.7L3 13"/>' };
   // status history of a PPL (oldest first). shortcut: built from the current status, kondisi and creation time until
@@ -206,15 +208,16 @@
   const rejections = r => r.rejections || history(r).filter(h => h.status === 'Rejected').map(({ at, oleh, catatan }) => ({ at, oleh, catatan }));
   // Ubah: only a Draft (not sent yet, or sent back by Revise) can be changed; Rejected is final. Opens on Buat PPL (?edit=1)
   const editable = r => r.status === 'Draft';
-  // Approval (Revise, Reject, Approve) is for the View role only
-  const APPROVE_KEYS = ['revise', 'reject', 'approve'], canApprove = () => CURRENT_USER.role === 'View';
+  // Approval (Revise, Reject, Approve) is for the Approver role only
+  const APPROVE_KEYS = ['revise', 'reject', 'approve'], canApprove = () => CURRENT_USER.role === 'Approver';
   // a row's own actions follow its status, on every page it shows on (Reject last)
   const rowActs = r => r.status === 'Draft' ? [['submit', 'Submit', '']]
-    : r.status === 'Waiting' && canApprove() ? [['revise', 'Revise', 'black'], ['approve', 'Approve', 'green'], ['reject', 'Reject', 'red']]
+    : r.status === 'Waiting' && canApprove() ? [...(r.kondisi === 'Cancel' ? [] : [['revise', 'Revise', 'black']]), ['approve', 'Approve', 'green'], ['reject', 'Reject', 'red']]
     : r.status === 'Approved' && (!r.kategori || r.kategori === '-') ? [['kat', 'Kategorisasi PPL', '']] : [];
   const ubah = r => { sessionStorage.pplEdit = JSON.stringify({ ...r, rejections: rejections(r) }); location.href = 'buat-ppl.html?edit=1'; };
   const history = r => {
     if (r.history) return r.history;
+    if (r.cancelFrom) r = { ...r, status: 'Approved', kondisi: r.cancelFrom }; // it was Approved before the cancel request; the rest is in r.events
     const rev = r.kondisi === 'Revise', end = plus(r.waktu, rev ? 50 : 26), why = reason(r);
     const h = [{ status: 'Draft', kondisi: 'New', aksi: 'PPL dibuat', oleh: r.oleh, at: r.waktu }];
     if (r.status === 'Draft' && !rev) return h;
@@ -277,7 +280,7 @@
       </div>
       ${[0, 1, 2, 3].map(i => `<div role="tabpanel" id="plDP${i}" aria-labelledby="plDT${i}" tabindex="0" class="flex-1 min-h-0 overflow-y-auto px-5 py-4 bg-bg/40"${i ? ' hidden' : ''}></div>`).join('')}
     </div>
-    <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line"><button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Close</button><button type="button" id="plWd" class="${btn2}">${svg(WD_ICON)}Withdraw</button>${[['revise', 'Revise', 'black'], ['reject', 'Reject', 'red'], ['approve', 'Approve', 'green']].map(([k, l, c]) => `<button type="button" data-decide="${k}" class="${ACT_CLS[c]}">${svg(ACT_ICON[k])}${l}</button>`).join('')}<button type="button" id="plEdit" class="${btn1}">${svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>')}Edit</button></div>
+    <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line"><button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Close</button><button type="button" id="plWd" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-red-600 bg-red-600 text-white font-medium hover:bg-red-700">${svg(WD_ICON)}Withdraw</button><button type="button" id="plCancel" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-red-600 bg-red-600 text-white font-medium hover:bg-red-700">${svg(WD_ICON)}Cancel</button><button type="button" id="plSend" class="${btn1}">${svg(ACT_ICON.submit)}Submit</button>${[['revise', 'Revise', 'black'], ['reject', 'Reject', 'red'], ['approve', 'Approve', 'green']].map(([k, l, c]) => `<button type="button" data-decide="${k}" class="${ACT_CLS[c]}">${svg(ACT_ICON[k])}${l}</button>`).join('')}<button type="button" id="plEdit" class="${btn1}">${svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>')}Edit</button></div>
     </div>
   </dialog>`);
 
@@ -299,18 +302,20 @@
     ['oleh', 'Dibuat Oleh', true, true],
     ['tahun', 'Tahun Periode', true, true],
   ], rows, {
-    numbered: true, empty: 'Belum ada PPL.',
+    numbered: true, empty: 'Belum ada PPL.', // columns with a fixed set of values list all of them in their filter, also when no PPL has one now (kit standard)
+    filterOptions: { kondisi: Object.keys(KONDISI_COLOR), status: Object.keys(STATUS_COLOR), rencana: PPL_F.rencana[3], jenis: PPL_F.jenis[3] },
     toolbar: { label: 'PPL', search: ['ppc', 'judul', 'rencana', 'status', 'kondisi', 'dp3', 'kategori', 'waktu', 'pic', 'pelaksana', 'approver', 'fungsi', 'jenis', 'oleh', 'tahun', 'kbo'] },
     render: (r, k) => k === 'ppc' ? `<span data-id="${r.id}" class="font-medium text-fg">${e(r.ppc)}</span>`
       : k === 'status' ? statusBadge(r)
       : k === 'kondisi' ? kitBadge(r.kondisi, { color: KONDISI_COLOR[r.kondisi], variant: 'outline' })
       : k === 'waktu' ? waktu(r.waktu)
       : k === 'kbo' || k === 'judul' || k === 'fungsi' ? `<div class="whitespace-normal min-w-[180px] max-w-[260px]">${e(r[k])}</div>`
-      : k === 'approver' ? `<div class="whitespace-normal min-w-[240px]">${r.approver.map(approver).join('')}</div>`
+      : k === 'approver' ? `<div class="whitespace-normal min-w-[240px]">${(r.kondisi === 'Cancel' && r.cancelApprover ? [r.cancelApprover] : r.approver).map(approver).join('')}</div>` // a cancel request waits on its own approver
       : e(r[k]),
     actions: r => [
       { key: 'detail', label: 'View Detail', icon: svg('<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/>') },
       ...(pplCanWithdraw(r) ? [{ key: 'withdraw', label: 'Withdraw', icon: svg(WD_ICON) }] : []),
+      ...(pplCanCancel(r) ? [{ key: 'cancel', label: 'Cancel', icon: svg(WD_ICON) }] : []),
       ...(editable(r) ? [{ key: 'ubah', label: 'Edit', icon: svg('<path d="M21.17 6.81a1 1 0 0 0-3.99-3.98L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5zM15 5l4 4"/>') }] : []),
       ...rowActs(r).map(([key, label, c]) => ({ key, label, icon: svg(ACT_ICON[key]), tone: c })),
     ],
@@ -319,6 +324,7 @@
   // row Action menu; also opened from a notification link (?ppc=…)
   function rowAction(key, r) {
     if (key === 'ubah') return ubah(r);
+    if (key === 'cancel') return askCancel(r);
     if (key === 'withdraw') { sessionStorage.pplEdit = JSON.stringify({ ...r, rejections: rejections(r) }); location.href = 'buat-ppl.html?edit=1&withdraw=1'; return; }
     if (['submit', 'kat', ...APPROVE_KEYS].includes(key)) return act(key, [r]);
     if (key === 'detail') {
@@ -327,6 +333,12 @@
       const kv = (l, v, wide) => `<div class="min-w-0${wide ? ' sm:col-span-2' : ''}"><dt class="text-[12px] text-mute">${l}</dt><dd class="mt-0.5 font-medium break-words">${v}</dd></div>`;
       const box = (title, body) => `<section class="rounded-lg border border-line bg-card px-5 py-4"><h4 class="mb-3 text-[14px] font-semibold">${title}</h4><dl class="grid gap-x-6 gap-y-3.5 sm:grid-cols-2">${body}</dl></section>`;
       const ref = PPL_PERIODIC.find(p => p[0] === f.refPpc);
+      // a Waiting PPL its maker can withdraw: Penanggung Jawab & Approver can change here, as on the Withdraw page (Submit below)
+      const ed = pplCanWithdraw(r);
+      const edBox = (title, keys) => `<section data-section class="rounded-lg border border-line bg-card px-5 py-4"><h4 class="mb-3 text-[14px] font-semibold">${e(title)}</h4><div class="grid gap-x-6 gap-y-3.5 sm:grid-cols-2">${keys.map(k => {
+        const [l, t, req, ph] = PPL_F[k];
+        return `<div data-field class="min-w-0"><label for="plE_${k}" class="block mb-1.5 text-[12.5px] text-fg">${e(l)}${req ? '<span data-req class="text-red-500" aria-hidden="true"> *</span>' : ''}</label>${t === 'suggest' ? kitSuggestField('plE_' + k, ph) : `<input id="plE_${k}" disabled placeholder="${e(ph || '')}" class="w-full h-9 px-3 rounded-lg border border-line bg-field outline-none placeholder:text-mute">`}</div>`;
+      }).join('')}</div></section>`;
       const value = k => k === 'refPpc' && ref ? `${e(ref[0])} · ${e(ref[1])}` : k === 'justKet' && f[k] ? `<span class="font-normal whitespace-pre-line">${e(f[k])}</span>`
         : k === 'nilai' && f.nilai && f.cur ? `${e(f.cur)} ${e(f.nilai)}` : k === 'ruangLingkup' && f[k] ? `<span class="font-normal whitespace-pre-line">${e(f[k])}</span>` : pplShow(k, f[k] === '-' ? '' : f[k]);
       $('plDlgSub').textContent = `PPC ${r.ppc} · ${r.judul}`;
@@ -334,9 +346,24 @@
         + kv('Status DP3', e(r.dp3)) + kv('Kategorisasi', e(r.kategori)) + kv('Dibuat Oleh', e(r.oleh)) + kv('Tanggal Buat PPL', waktu(r.waktu))
         + (r.status === 'Rejected' ? kv('Alasan Reject', `<span class="font-normal text-soft">${e(reason(r))}</span>`, true) : '')
         + (r.kondisi === 'Revise' ? kv('Alasan Revise', `<span class="font-normal text-soft">${e(r.revise ? r.revise.catatan : reason(r))}</span>`, true) : '')
-        + (r.status === 'Withdraw' && r.withdrawWhy ? kv('Alasan Withdraw', `<span class="font-normal text-soft">${e(r.withdrawWhy)}</span>`, true) : ''))}
+        + (r.status === 'Withdraw' && r.withdrawWhy ? kv('Alasan Withdraw', `<span class="font-normal text-soft">${e(r.withdrawWhy)}</span>`, true) : '')
+        + (r.cancelWhy ? kv('Alasan Cancel', `<span class="font-normal text-soft">${e(r.cancelWhy)}</span>`, true) : '')
+        + (r.cancelApprover ? kv('Approver Pengajuan Cancel', approver(r.cancelApprover), true) : '')
+        + (r.gantiWhy ? kv('Alasan Ganti Pejabat', `<span class="font-normal text-soft">${e(r.gantiWhy)}</span>`, true) : '')
+        + (r.cancelReject ? kv('Alasan Penolakan Cancel', `<span class="font-normal text-soft">${e(r.cancelReject)}</span>`, true) : ''))}
         ${PPL_GROUPS.map(([title, keys, full = []]) => [title, keys.filter(k => pplShown(k, f)), full]).filter(g => g[1].length) // fields that do not apply are left out
-          .map(([title, keys, full]) => box(e(title), keys.map(k => kv(e(PPL_F[k][0]), value(k), full.includes(k))).join(''))).join('')}</div>`;
+          .map(([title, keys, full]) => ed && title === 'Penanggung Jawab & Approver' ? edBox(title, keys) : box(e(title), keys.map(k => kv(e(PPL_F[k][0]), value(k), full.includes(k))).join(''))).join('')}</div>`;
+      if (ed) { // fill it: a worker shows as "nopek - Nama (Jabatan)", the emails follow the pick
+        const fillMail = (k, to) => { $(to).value = pplWorker($(k).value)?.email || ''; };
+        [['plE_pic', 'plE_picEmail', f.pic, f.picEmail], ['plE_approver', 'plE_approverEmail', f.approver, f.approverEmail]].forEach(([k, to, name, mail]) => {
+          const w = name && name !== '-' && pplWorker(name);
+          $(k).value = w ? PPL_WORKER(w) : name && name !== '-' ? name : ''; $(to).value = mail || w?.email || '';
+          kitSuggest($(k), $(k + 'List'), PEKERJA.map(PPL_WORKER), { html: pplWorkerHtml });
+          $(k).addEventListener('input', () => fillMail(k, to));
+        });
+      }
+      const edVals = () => ({ pic: pplWorkerName($('plE_pic').value.trim()), picEmail: $('plE_picEmail').value, approver: pplWorkerName($('plE_approver').value.trim()), approverEmail: $('plE_approverEmail').value });
+      const edInit = ed ? edVals() : null;
       $('plDP1').innerHTML = pplChangesHTML(changes);
       $('plDP2').innerHTML = pplRejectionsHTML(rej);
       $('plDlg').querySelector('[data-dn="1"]').textContent = pplSaves(changes).length;
@@ -356,10 +383,23 @@
       detailTabs.show(0);
       $('plEdit').classList.toggle('!hidden', !editable(r));
       $('plEdit').onclick = () => ubah(r);
-      // Revise, Reject, Approve on a Waiting PPL for the View role, the same as the row actions; the popup closes once one is done
+      // Revise, Reject, Approve on a Waiting PPL for the Approver role, the same as the row actions; the popup closes once one is done
       const decide = r.status === 'Waiting' && canApprove();
-      $('plDlg').querySelectorAll('[data-decide]').forEach(b => { b.classList.toggle('!hidden', !decide); b.onclick = async () => { if (await act(b.dataset.decide, [r])) kitDialog($('plDlg')).close(); }; });
+      $('plDlg').querySelectorAll('[data-decide]').forEach(b => { b.classList.toggle('!hidden', !decide || (b.dataset.decide === 'revise' && r.kondisi === 'Cancel')); b.onclick = async () => { if (await act(b.dataset.decide, [r])) kitDialog($('plDlg')).close(); }; });
       $('plWd').classList.toggle('!hidden', !pplCanWithdraw(r));
+      $('plCancel').classList.toggle('!hidden', !pplCanCancel(r));
+      $('plSend').classList.toggle('!hidden', !ed);
+      $('plSend').onclick = async () => {
+        const v = edVals();
+        if (!(await kitConfirm({ tone: 'info', title: 'Simpan perubahan approver?', desc: `PPL ${r.ppc} tetap menunggu persetujuan, sekarang oleh ${v.approver || 'approver'}.`, ok: 'Submit' }))) return;
+        const p = pplApproverPatch(r, edInit, v);
+        kitDialog($('plDlg')).close();
+        if (!p) return kitToast('Tidak ada perubahan penanggung jawab & approver');
+        PATCH[r.ppc] = { ...PATCH[r.ppc], ...p }; sessionStorage.pplPatch = JSON.stringify(PATCH);
+        rows = rows.map(x => x.ppc === r.ppc ? { ...x, ...p } : x); table.setRows(rows);
+        kitToast(`Perubahan penanggung jawab & approver PPL ${r.ppc} tersimpan`);
+      };
+      $('plCancel').onclick = async () => { if (await askCancel(r)) kitDialog($('plDlg')).close(); };
       $('plWd').onclick = async () => {
         const why = await pplAskWithdraw(r); if (!why) return;
         const p = pplWithdraw(r, why); PATCH[r.ppc] = p;
@@ -486,26 +526,40 @@
     rows = rows.map(r => ids.has(r.id) ? { ...r, ...PATCH[r.ppc] } : r).filter(VIEW.rows); ids.forEach(id => sel.delete(id)); counter(); table.setRows(rows);
     kitToast(msg);
   };
+  // the maker asks to cancel an Approved PPL (reason required); it waits on Approval PPL as Cancel - Waiting
+  const askCancel = async r => {
+    const res = await pplAskCancel(r); if (!res) return false;
+    done([r], pplCancelPatch(r, res), `Pengajuan cancel PPL ${r.ppc} dikirim ke ${res.approver || 'approver'}`);
+    return true;
+  };
+  // a cancel request decided (approve: Canceled, reject: Approved again); the Kondisi goes back to the one it had
+  const cancelDone = (r, ok, why) => ({ status: ok ? 'Canceled' : 'Approved', kondisi: r.cancelFrom, ...(ok ? {} : { cancelReject: why }),
+    events: [...(r.events || []), { status: ok ? 'Canceled' : 'Approved', kondisi: r.cancelFrom, aksi: ok ? 'Pengajuan cancel disetujui' : 'Pengajuan cancel ditolak, PPL tetap Approved', oleh: CURRENT_USER.name, at: now(), catatan: ok ? '' : why }] });
   // a page action on the ticked rows (selection buttons) or on one row (Action menu)
   const act = async (k, picked) => {
     const n = picked.length, ppc = picked.map(r => r.ppc).join(', ');
     // returns true when the action went ahead (the Detail popup then closes)
-    if (APPROVE_KEYS.includes(k) && !canApprove()) { kitToast('Approval hanya bisa dilakukan oleh role View', 'error'); return false; }
+    if (APPROVE_KEYS.includes(k) && !canApprove()) { kitToast('Approval hanya bisa dilakukan oleh role Approver', 'error'); return false; }
     if (k === 'kat') return katOpen(picked);
+    // cancel requests (Kondisi Cancel) are only approved or rejected; a ticked mix is decided per row
+    const isCx = r => r.kondisi === 'Cancel', cx = picked.every(isCx);
+    if (k === 'revise' && picked.some(isCx)) { kitToast('Pengajuan cancel hanya bisa di-Approve atau di-Reject', 'error'); return false; }
     if (k === 'submit') {
       if (!(await kitConfirm({ tone: 'info', title: `Submit ${n} PPL?`, desc: `PPL ${ppc} akan dikirim ke approver untuk disetujui dan statusnya menjadi Waiting.`, ok: 'Submit' }))) return false;
       done(picked, { status: 'Waiting' }, `${n} PPL berhasil disubmit untuk persetujuan`);
     } else if (k === 'approve') {
-      if (!(await kitConfirm({ tone: 'success', title: `Approve ${n} PPL?`, desc: `PPL ${ppc} akan disetujui dan statusnya menjadi Approved.`, ok: 'Approve' }))) return false;
-      done(picked, { status: 'Approved' }, `${n} PPL berhasil di-approve`);
+      if (!(await kitConfirm(cx ? { tone: 'success', title: `Setujui pengajuan cancel ${n} PPL?`, desc: `PPL ${ppc} dibatalkan dan statusnya menjadi Canceled.`, ok: 'Approve', cancel: 'Kembali' }
+        : { tone: 'success', title: `Approve ${n} PPL?`, desc: `PPL ${ppc} akan disetujui dan statusnya menjadi Approved${picked.some(isCx) ? ' (pengajuan cancel: Canceled)' : ''}.`, ok: 'Approve' }))) return false;
+      done(picked, r => isCx(r) ? cancelDone(r, true) : { status: 'Approved' }, cx ? `Pengajuan cancel ${n} PPL disetujui` : `${n} PPL berhasil di-approve`);
     } else if (k === 'revise') { // back to the maker as Draft (Kondisi Revise) to be fixed and submitted again
       const why = await kitConfirm({ tone: 'warning', title: `Revise ${n} PPL?`, desc: `PPL ${ppc} akan dikembalikan ke pembuat dengan status Draft untuk diperbaiki, lalu bisa disubmit ulang.`, ok: 'Revise', reason: { label: 'Alasan Revise', placeholder: 'Tulis bagian yang perlu diperbaiki' } });
       if (!why) return false;
       done(picked, { status: 'Draft', kondisi: 'Revise', revise: { at: now(), oleh: CURRENT_USER.name, catatan: why } }, `${n} PPL dikembalikan ke pembuat untuk direvisi`);
     } else { // Reject is final: the PPL cannot be changed or submitted again
-      const why = await kitConfirm({ tone: 'danger', title: `Reject ${n} PPL?`, desc: `PPL ${ppc} akan ditolak dan statusnya menjadi Rejected.`, note: 'PPL yang di-Reject langsung selesai dan tidak bisa diubah atau disubmit ulang. Jika PPL masih bisa diperbaiki, gunakan Revise.', ok: 'Reject', reason: { label: 'Alasan Reject', placeholder: 'Tulis alasan PPL ditolak' } });
+      const why = await kitConfirm(cx ? { tone: 'danger', title: `Tolak pengajuan cancel ${n} PPL?`, desc: `PPL ${ppc} tidak jadi dibatalkan dan tetap Approved.`, ok: 'Reject', cancel: 'Kembali', reason: { label: 'Alasan Penolakan', placeholder: 'Tulis alasan pengajuan cancel ditolak' } }
+        : { tone: 'danger', title: `Reject ${n} PPL?`, desc: `PPL ${ppc} akan ditolak dan statusnya menjadi Rejected.`, note: 'PPL yang di-Reject langsung selesai dan tidak bisa diubah atau disubmit ulang. Jika PPL masih bisa diperbaiki, gunakan Revise.', ok: 'Reject', reason: { label: 'Alasan Reject', placeholder: 'Tulis alasan PPL ditolak' } });
       if (!why) return false;
-      done(picked, r => ({ status: 'Rejected', catatan: why, rejections: [...rejections(r), { at: now(), oleh: CURRENT_USER.name, catatan: why }] }), `${n} PPL berhasil di-reject`);
+      done(picked, r => isCx(r) ? cancelDone(r, false, why) : { status: 'Rejected', catatan: why, rejections: [...rejections(r), { at: now(), oleh: CURRENT_USER.name, catatan: why }] }, cx ? `Pengajuan cancel ${n} PPL ditolak, PPL tetap Approved` : `${n} PPL berhasil di-reject`);
     }
     return true;
   };

@@ -66,7 +66,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
         <!-- the selected item (name, number · KBO · konseptor), under the step header; hidden on Buat -->
         <div id="dtHead" class="mb-3 flex items-center gap-3 px-5 pt-4 pb-3.5 rounded-lg border border-line bg-card">
           <div class="min-w-0 flex-1"><h2 id="dtH" class="text-[15px] font-medium truncate"></h2><p id="dtSub" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
-          <!-- role View approves: Reject / Approve, only while In Progress (app.js role switch) -->
+          <!-- role Approver approves: Reject / Approve, only while In Progress (app.js role switch) -->
           <button id="dtReject" type="button" class="hidden inline-flex items-center gap-1.5 h-9 px-4 shrink-0 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700">${icon('M18 6 6 18M6 6l12 12')}Reject</button>
           <button id="dtApprove" type="button" class="hidden inline-flex items-center gap-1.5 h-9 px-4 shrink-0 rounded-lg bg-emerald-600 text-white font-medium hover:bg-emerald-700">${icon('M20 6 9 17l-5-5')}Approve</button>
           <button id="dtLink" type="button" aria-label="Copy Link" title="Copy Link" class="grid place-items-center w-9 h-9 shrink-0 rounded-lg border border-line bg-field text-soft hover:bg-hover">${ICON.link}</button>
@@ -140,7 +140,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       ['tanggal', 'Tanggal', true],
       ['konseptor', 'Konseptor', true, true],
     ], rows, {
-      numbered: true, stickyLeft: 1, resizable: true, empty: `Belum ada ${lower} di rentang tanggal ini.`,
+      numbered: true, stickyLeft: 1, resizable: true, empty: `Belum ada ${lower} di rentang tanggal ini.`, filterOptions: { status: Object.keys(STATUS_COLOR) },
       toolbar: { date: 'tanggal', label: lower, maxDays: 31, start: kitIso(-30), end: kitIso() },
       render: (r, k) => k === 'tanggal' ? kitDmy(r.tanggal)
         : k === 'status' ? kitBadge(r.status, { color: STATUS_COLOR[r.status] })
@@ -170,9 +170,9 @@ function pengadaanPage({ title, noun, rows, split = false }) {
     const STEP_DESC = ['Informasi pekerjaan, ketentuan pemilihan penyedia, dan nilai pengadaan', 'Anggota tim per peran dalam pengadaan ini', 'Rencana Kerja dan Syarat-syarat pengadaan', 'Dokumen pendukung yang dilampirkan pada pengadaan', 'Alur dan status persetujuan pengadaan'];
     let cur = null, step = 1, form = null, team = null, rks = null, dok = null, pst = null, dirty = false, creating = false;
     const list = $('pgList'), q = $('pgQ'), save = $('dtSave');
-    // role View (app.js role switch) only reads: steps 1, 2 and 4 show their data as text (dtView), RKS opens read-only,
+    // role Approver (app.js role switch) only reads: steps 1, 2 and 4 show their data as text (dtView), RKS opens read-only,
     // no Buat / Simpan / Submit; Approve and Reject in the item header
-    const viewOnly = () => CURRENT_USER.role === 'View';
+    const viewOnly = () => CURRENT_USER.role === 'Approver';
     const roBox = (t, body) => `<section class="rounded-lg border border-line bg-card px-5 py-4"><h4 class="mb-3 text-[14px] font-semibold">${e(t)}</h4>${body}</section>`;
     const none = '<p class="text-mute">-</p>';
     const teamView = members => `<div class="space-y-3">${TEAM_ROLES.map(role => { const ms = members.filter(m => m.roles.includes(role)).sort((a, b) => (a.pos?.[role] ?? 1e9) - (b.pos?.[role] ?? 1e9));
@@ -284,7 +284,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
     const create = async () => {
       if (!(await discardOk())) return;
       setCreating(true);
-      step = 1; dirty = false;
+      step = 1; dirty = false; kitSaved(undefined, false); // not saved yet: disabled fields keep their placeholder
       $('dtH').textContent = `Buat ${noun}`;
       $('dtSub').textContent = `${noun} baru disimpan dengan status Draft`;
       form = detailPekerjaan($('dtForm'), { createBy: CURRENT_USER.name }, { onChange });
@@ -302,7 +302,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
     };
     const open = r => {
       pgFill(r); // sample data for every step (sample-pengadaan.js)
-      cur = r; step = 1; dirty = false;
+      cur = r; step = 1; dirty = false; kitSaved(); // a saved item (also right after its first save)
       renderList();
       $('dtH').textContent = r.nama;
       $('dtSub').textContent = `${r.rks} · KBO ${r.kbo} · ${r.konseptor}`;
@@ -349,7 +349,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       kitToast('Pengadaan berhasil disubmit');
     });
     $('dtBack').addEventListener('click', back);
-    // Approval by role View. shortcut: Approve signs the whole route and Reject returns it to Draft; per-approver steps come with the approval API
+    // Approval by role Approver. shortcut: Approve signs the whole route and Reject returns it to Draft; per-approver steps come with the approval API
     const renderApproval = () => {
       ['dtApprove', 'dtReject'].forEach(id => $(id).classList.toggle('hidden', creating || !viewOnly()));
     };

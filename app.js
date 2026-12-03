@@ -5,9 +5,9 @@ const item = (label, d, href = '#') => ({ label, href, icon: icon(d) });
 // signed-in account (shortcut: fixed until login exists); used by the profile menu and as "Dibuat Oleh" on new items
 const CURRENT_USER = { name: 'Wildan Ramadhan', email: 'mk.wildan.ramadhan@mitrakerja.pertamina.com', role: 'Admin', initials: 'WR' };
 // role switch (sidebar bottom). shortcut: demo switch, nothing is gated yet; pages read <html data-role> or listen for 'rolechange'
-const ROLES = ['Konseptor', 'Procurement', 'View', 'Admin'];
-const ROLE_HIDE = { Konseptor: ['Procurement Plan List', 'Periode Input dan Perubahan PPL', 'Rancangan Kontrak'] }; // menu groups or items a role does not see
-try { if (ROLES.includes(localStorage.role)) CURRENT_USER.role = localStorage.role; } catch (e) {}
+const ROLES = ['Konseptor', 'Procurement', 'Approver', 'Admin'];
+const ROLE_HIDE = { Konseptor: ['Periode Input dan Perubahan PPL', 'Rancangan Kontrak'] }; // menu groups or items a role does not see
+try { if (localStorage.role === 'View') localStorage.role = 'Approver'; if (ROLES.includes(localStorage.role)) CURRENT_USER.role = localStorage.role; } catch (e) {} // View was renamed Approver
 document.documentElement.dataset.role = CURRENT_USER.role.toLowerCase();
 // WhatsApp help (floating button, bottom right). shortcut: no help-desk number yet, so wa.me opens WhatsApp to pick a contact;
 // set it as country code + number without '+', e.g. '62812…'
@@ -250,7 +250,7 @@ const MENU = [
   const profPanel = document.getElementById('profPanel'), prof = kitPopover(document.getElementById('profBtn'), profPanel);
   profPanel.querySelector('[data-logout]').addEventListener('click', async () => {
     prof.close();
-    if (await kitConfirm({ tone: 'warning', title: 'Keluar dari aplikasi?', desc: 'Anda perlu masuk lagi untuk membuka DocGen.', ok: 'Log Out' })) location.href = 'login.html';
+    if (await kitConfirm({ tone: 'warning', title: 'Keluar dari aplikasi?', desc: 'Anda perlu masuk lagi untuk membuka DocGen.', ok: 'Log Out' })) { dispatchEvent(new Event('kit:leave')); location.href = 'login.html'; } // kit:leave: a page with unsaved changes skips its own prompt, Log Out already asked
   });
 })();
 
