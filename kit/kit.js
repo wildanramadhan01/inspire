@@ -392,6 +392,22 @@ function kitDialog(dlg) {
 }
 // Document preview popup (one per page, reused). pages: HTML strings, each on an A4 sheet; with more than one, thumbnails sit on the left
 // and the wheel scrolls through the pages (header and thumbnail follow). body: any HTML instead (iframe, img, table). download: { href, name } or a function.
+// View Document: the one button for opening a document in the preview popup (eye icon, secondary). With href (+ name, sub) it
+// wires itself: a click previews the document (kitPreviewDoc). Without href, attrs carry the page's own data-* for its own handler.
+const KIT_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>';
+function kitViewDocBtn({ href = '', name = '', sub = '', attrs = '', size = 'sm' } = {}) {
+  const doc = href ? ` data-viewdoc="${K.esc(href)}" data-name="${K.esc(name)}" data-sub="${K.esc(sub)}"` : '';
+  return `<button type="button"${doc} ${attrs} aria-haspopup="dialog"${name ? ` aria-label="View document ${K.esc(name)}"` : ''} class="inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap ${size === 'md' ? 'h-9 px-4' : 'h-7 px-2.5 text-[12.5px]'} rounded-lg border border-line bg-field text-soft hover:bg-hover">${KIT_EYE}View Document</button>`;
+}
+// preview a document by its URL: PDF / HTML / text in a frame, an image as is, other types a note to use Download
+function kitPreviewDoc({ href, name = 'Dokumen', sub = '' }) {
+  const ext = (name.split('.').pop() || '').toLowerCase(), src = K.esc(href);
+  const body = ['pdf', 'html', 'htm', 'txt'].includes(ext) ? `<iframe src="${src}" title="Pratinjau ${K.esc(name)}" class="w-full h-full min-h-[60vh] rounded-lg bg-white"></iframe>`
+    : ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext) ? `<img src="${src}" alt="${K.esc(name)}" class="max-w-full max-h-full mx-auto rounded-lg">`
+    : `<div class="py-20 text-center"><p class="text-mute">Pratinjau tidak tersedia untuk file ${K.esc(ext.toUpperCase())}. Gunakan Download untuk membukanya.</p></div>`;
+  kitPreview({ title: name, sub, body, download: { href, name } });
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-viewdoc]'); if (b) kitPreviewDoc({ href: b.dataset.viewdoc, name: b.dataset.name, sub: b.dataset.sub }); });
 function kitPreview({ title = '', sub = '', pages = null, body = '', download = null } = {}) {
   const $ = id => document.getElementById(id);
   const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -957,7 +973,7 @@ function kitFileField(el, { accept = '', maxMB = 5, label = 'File', placeholder 
       <span data-name class="flex-1 min-w-0 truncate text-mute">${K.esc(placeholder)}</span>
       <button type="button" data-rm aria-label="Remove file" title="Remove file" class="hidden grid place-items-center shrink-0 w-6 h-6 rounded-lg text-red-500 hover:bg-red-500/10">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>
       <label for="${id}" data-choose class="shrink-0 grid place-items-center h-7 px-3 rounded-lg border border-line bg-card text-soft hover:bg-hover cursor-pointer">Choose File</label>
-      <button type="button" data-view class="hidden shrink-0 items-center gap-1.5 h-7 px-3 rounded-lg border border-line bg-card text-soft hover:bg-hover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>View</button>
+      <button type="button" data-view class="hidden shrink-0 items-center gap-1.5 h-7 px-3 rounded-lg border border-line bg-card text-soft hover:bg-hover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>View Document</button>
       <input id="${id}" type="file" class="sr-only" ${accept ? `accept="${K.esc(accept)}"` : ''} aria-label="${K.esc(label)}">
     </div>
     <p data-hint class="mt-1 text-[12px] text-mute">${K.esc([exts.map(x => x.replace('.', '').toUpperCase()).join(', '), `maks. ${maxMB} MB`].filter(Boolean).join(' · '))}</p>`;

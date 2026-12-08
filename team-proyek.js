@@ -25,6 +25,9 @@ const sampleTeam = konseptor => {
 };
 const PEKERJA_LABEL = p => `${p.no} – ${p.nama}`;
 const TEAM_ROLES = ['Konseptor', 'Reviewer', 'Persetujuan DP3', 'Pejabat Berwenang'];
+// table title: sentence case, abbreviations stay capital (the role / group name itself is unchanged)
+const TEAM_ABBR = ['FPP', 'HSSE', 'DP3', 'PGS'];
+const TEAM_TITLE = r => { const s = r.toLowerCase().replace(/[a-z0-9]+/g, w => TEAM_ABBR.includes(w.toUpperCase()) ? w.toUpperCase() : w); return s.charAt(0).toUpperCase() + s.slice(1); };
 const TEAM_FIELDS = [['nama', 'Nama'], ['jabatan', 'Jabatan'], ['fungsi', 'Fungsi'], ['direktorat', 'Direktorat'], ['email', 'Email'], ['kbo', 'KBO'], ['company', 'Company Code']];
 
 function teamProyek(el, members = [], { onChange = () => {}, roles = TEAM_ROLES, groups = null, hideEmpty = [] } = {}) {
@@ -39,7 +42,7 @@ function teamProyek(el, members = [], { onChange = () => {}, roles = TEAM_ROLES,
   // one table per role (kit table, same columns); the step header with Tambah Anggota is pengadaan-page.js's (add())
   el.innerHTML = `<div class="space-y-3">
     ${roles.map((r, i) => `<section data-table class="rounded-lg border border-line bg-card/60 p-1.5 sm:p-2" aria-labelledby="tpH${i}">
-      <div class="flex items-center justify-between gap-3 px-2.5 pt-1.5 pb-2"><h3 id="tpH${i}" class="text-[14px] font-medium">${e(r)}</h3>${i || groups ? '' : `<button type="button" data-co class="${btn2} inline-flex items-center gap-1.5 shrink-0">${svg('<path d="M12 5v14M5 12h14"/>')}Tambah Co-Author</button>`}</div>
+      <div class="flex items-center justify-between gap-3 px-2.5 pt-1.5 pb-2"><h3 id="tpH${i}" class="text-[14px] font-medium">${e(TEAM_TITLE(r))}</h3>${i || groups ? '' : `<button type="button" data-co class="${btn2} inline-flex items-center gap-1.5 shrink-0">${svg('<path d="M12 5v14M5 12h14"/>')}Tambah Co-Author</button>`}</div>
       <div class="rounded-lg bg-card border border-line scroll-x"><table data-role-table="${i}" class="w-max min-w-full text-[13px]"></table></div>
     </section>`).join('')}
   </div>`;

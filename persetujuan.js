@@ -97,7 +97,7 @@ function persetujuanStep(el, { item, detail, team, dok, readonly = false }) {
     : `<ul class="rounded-lg border border-line bg-card divide-y divide-line">${files.map((x, i) => `<li class="flex items-center gap-2.5 px-3 py-2.5">
         <span class="grid place-items-center shrink-0 w-8 h-8 rounded-lg bg-raise text-mute">${svg(ICO.file, 'w-4 h-4')}</span>
         <span class="min-w-0 flex-1"><span class="block truncate font-medium" title="${e(x.f.name)}">${e(x.f.name)}</span><span class="block truncate text-[12px] text-mute" title="${e(x.doc)}">${e(x.doc)} · ${size(x.f.size)}</span></span>
-        <button type="button" data-show="${i}" class="${btn2}" aria-label="View document ${e(x.f.name)}" aria-haspopup="dialog">${svg(ICO.eye)}View Document</button>
+        ${kitViewDocBtn({ name: x.f.name, attrs: `data-show="${i}"` })}
         <a href="${urlOf(x.f)}" download="${e(x.f.name)}" class="${btn2} !px-2" aria-label="Download ${e(x.f.name)}" title="Download">${svg(ICO.down)}</a>
       </li>`).join('')}</ul>`;
   const showDoc = ev => {
