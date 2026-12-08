@@ -27,27 +27,42 @@ function dpViewHTML(v) {
 // from the item's members. Returns { steps, html }; steps carry state 'done' | 'now' | 'wait' and when it happened.
 const psAt = (item, i, h = 0) => { const d = new Date(`${item.tanggal || kitIso()}T09:00`); d.setDate(d.getDate() + i); d.setHours(d.getHours() + h); return d; };
 const psWhen = d => { const p2 = x => String(x).padStart(2, '0'); return `${p2(d.getDate())}/${p2(d.getMonth() + 1)}/${d.getFullYear()} ${p2(d.getHours())}:${p2(d.getMinutes())}`; };
-function lacakApproval(item, members, roles) {
+function lacakApproval(item, members, roles, { paralel = [], lanes = [] } = {}) {
   // the route in Anggota order. shortcut: progress follows the item status until the approval API
   // exists (Draft: Konseptor still drafting; In Progress: Konseptor and the first Reviewer done; Signed: all done)
   const ROLES = (roles || ['Konseptor', 'Reviewer', 'Persetujuan DP3', 'Pejabat Berwenang']).map(r => [r, r]); // roles: another route (Rancangan Kontrak groups)
-  const route = members => ROLES.flatMap(([role, label]) => {
-    const rs = members.filter(m => m.roles.includes(role)).sort((a, b) => (a.pos?.[role] ?? 1e9) - (b.pos?.[role] ?? 1e9));
-    return rs.map((m, k) => ({ m, role, label: rs.length > 1 ? `${label} ${k + 1}` : label }));
-  });
+  // stages: one per person (serial), except
+  // - a role in paralel with 2+ people: one stage for all of them, done once any one approves
+  // - the roles in lanes (Rancangan Kontrak: User Reviewer – Fungsi Lain): one stage, the functions side by side (paralel), each one serial (lane = its order)
+  const rsOf = role => members.filter(m => m.roles.includes(role)).sort((a, b) => (a.pos?.[role] ?? 1e9) - (b.pos?.[role] ?? 1e9));
+  const route = () => {
+    const laneStage = lanes.flatMap(role => { const rs = rsOf(role); return rs.map((m, k) => ({ m, role, label: rs.length > 1 ? `${role} ${k + 1}` : role, lane: k })); });
+    let placed = false;
+    return ROLES.flatMap(([role, label]) => {
+      if (lanes.includes(role)) { if (placed || !laneStage.length) return []; placed = true; return [laneStage]; }
+      const rs = rsOf(role);
+      if (paralel.includes(role) && rs.length > 1) return [rs.map(m => ({ m, role, label: `${label} (paralel)`, any: true }))];
+      return rs.map((m, k) => [{ m, role, label: rs.length > 1 ? `${label} ${k + 1}` : label }]);
+    });
+  };
   const at = (i, h) => psAt(item, i, h), when = psWhen, e = K.esc;
   const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true">${d}</svg>`;
-  const progress = steps => {
-    const done = item.done ?? (item.status === 'Signed' ? steps.length : item.status === 'In Progress' ? Math.min(2, steps.length - 1) : 0); // item.done: set on Submit
-    return steps.map((s, i) => ({ ...s, state: i < done ? 'done' : i === done ? 'now' : 'wait', at: i <= done ? at(i) : null }));
+  // progress counts stages; in a finished paralel stage the first person approved and the others were not needed (skip);
+  // in the lanes stage while it runs, the first reviewer of every function is at work and the next ones wait their turn
+  const progress = stages => {
+    const done = item.done ?? (item.status === 'Signed' ? stages.length : item.status === 'In Progress' ? Math.min(2, stages.length - 1) : 0); // item.done: set on Submit
+    return stages.flatMap((g, i) => g.map((s, k) => {
+      const state = i < done ? (s.any && k ? 'skip' : 'done') : i === done ? (s.lane ? 'wait' : 'now') : 'wait';
+      return { ...s, state, at: state === 'done' || state === 'now' ? at(i) : null };
+    }));
   };
-  const STATE = { done: ['Selesai', 'green'], now: [item.status === 'Draft' ? 'Disusun' : 'Sedang Diproses', 'yellow'], wait: ['Menunggu', 'gray'] };
+  const STATE = { done: ['Selesai', 'green'], now: [item.status === 'Draft' ? 'Disusun' : 'Sedang Diproses', 'yellow'], wait: ['Menunggu', 'gray'], skip: ['Tidak diperlukan', 'gray'] };
   const lacakHTML = steps => {
     if (!steps.length) return '<div class="rounded-lg border border-dashed border-line px-4 py-12 text-center text-mute">Belum ada anggota.</div>';
-    const done = steps.filter(s => s.state === 'done').length, now = steps.find(s => s.state === 'now');
+    const done = steps.filter(s => s.state === 'done' || s.state === 'skip').length, nows = steps.filter(s => s.state === 'now'), now = nows[0];
     return `<div class="rounded-lg border border-line bg-card px-5 py-4">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-        <p class="text-soft">${now ? `Tahap saat ini: <span class="font-medium text-fg">${e(now.label)} · ${e(now.m.nama)}</span>` : '<span class="font-medium text-fg">Semua tahap selesai</span>'}</p>
+        <p class="text-soft">${now ? `Tahap saat ini: <span class="font-medium text-fg">${nows.every(s => s.label === now.label) ? `${e(now.label)} · ${nows.map(s => e(s.m.nama)).join(' / ')}` : nows.map(s => `${e(s.label)} · ${e(s.m.nama)}`).join(', ')}</span>` : '<span class="font-medium text-fg">Semua tahap selesai</span>'}</p>
         <p class="text-[12.5px] text-mute tabular-nums">${done} dari ${steps.length} tahap selesai</p>
       </div>
       <ol>${steps.map((s, i) => `<li class="relative flex gap-3 pb-5 last:pb-0"${s.state === 'now' ? ' aria-current="step"' : ''}>
@@ -60,7 +75,7 @@ function lacakApproval(item, members, roles) {
       </li>`).join('')}</ol>
     </div>`;
   };
-  const steps = progress(route(members));
+  const steps = progress(route());
   return { steps, html: lacakHTML(steps) };
 }
 

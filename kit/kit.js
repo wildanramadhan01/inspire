@@ -392,6 +392,7 @@ function kitDialog(dlg) {
 }
 // Document preview popup (one per page, reused). pages: HTML strings, each on an A4 sheet; with more than one, thumbnails sit on the left
 // and the wheel scrolls through the pages (header and thumbnail follow). body: any HTML instead (iframe, img, table). download: { href, name } or a function.
+// aside: optional el => void that fills a panel on the right (e.g. review inputs); without it the panel is hidden.
 // View Document: the one button for opening a document in the preview popup (eye icon, secondary). With href (+ name, sub) it
 // wires itself: a click previews the document (kitPreviewDoc). Without href, attrs carry the page's own data-* for its own handler.
 const KIT_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -408,7 +409,7 @@ function kitPreviewDoc({ href, name = 'Dokumen', sub = '' }) {
   kitPreview({ title: name, sub, body, download: { href, name } });
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-viewdoc]'); if (b) kitPreviewDoc({ href: b.dataset.viewdoc, name: b.dataset.name, sub: b.dataset.sub }); });
-function kitPreview({ title = '', sub = '', pages = null, body = '', download = null } = {}) {
+function kitPreview({ title = '', sub = '', pages = null, body = '', download = null, aside = null } = {}) {
   const $ = id => document.getElementById(id);
   const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="${d}"/></svg>`;
   const sheet = (html, i, n) => `<div style="position:relative;width:600px;min-height:848px;padding:56px 60px;background:#fff;color:#111;font:12px/1.6 Inter,Arial,sans-serif">${html}${n > 1 ? `<span style="position:absolute;bottom:24px;left:0;right:0;text-align:center;font-size:10px;color:#777">${i + 1} / ${n}</span>` : ''}</div>`;
@@ -424,6 +425,7 @@ function kitPreview({ title = '', sub = '', pages = null, body = '', download = 
         <div class="flex flex-1 min-h-0">
           <nav id="kitPrevThumbs" aria-label="Halaman dokumen" class="hidden flex-col gap-3 w-[156px] shrink-0 overflow-y-auto p-3 border-r border-line bg-raise/40"></nav>
           <div id="kitPrevMain" class="flex-1 min-w-0 overflow-auto p-4 bg-zinc-300 dark:bg-black/60"></div>
+          <aside id="kitPrevAside" class="hidden flex-col w-[340px] max-w-[45%] shrink-0 min-h-0 border-l border-line bg-card"></aside>
         </div>
       </div>
     </dialog>`);
@@ -446,6 +448,9 @@ function kitPreview({ title = '', sub = '', pages = null, body = '', download = 
   $('kitPrevH').textContent = title;
   $('kitPrevSub').textContent = sub;
   $('kitPrevDl').classList.toggle('hidden', !download);
+  const as = $('kitPrevAside'); as.innerHTML = ''; as.classList.toggle('hidden', !aside); as.classList.toggle('flex', !!aside);
+  $('kitPrev').classList.toggle('max-w-[1100px]', !aside); $('kitPrev').classList.toggle('max-w-[1360px]', !!aside);
+  if (aside) aside(as);
   $('kitPrevThumbs').classList.toggle('sm:flex', n > 1);
   $('kitPrevThumbs').innerHTML = n > 1 ? pages.map((p, i) => `<button type="button" data-pg="${i}" aria-label="Halaman ${i + 1}" class="group text-center">
       <span class="block w-[120px] h-[170px] mx-auto overflow-hidden rounded border border-line bg-white group-hover:border-accent/60 group-aria-[current=true]:border-accent group-aria-[current=true]:ring-2 group-aria-[current=true]:ring-accent/30"><span class="block" style="zoom:.2">${sheet(p, i, n)}</span></span>

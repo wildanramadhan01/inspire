@@ -44,7 +44,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
     </section>
     <section class="flex flex-col gap-3 min-h-0 min-w-0" aria-labelledby="dtH">
       <!-- step bar outside the boxes, on the left; Sebelumnya / Selanjutnya on the right of the same row -->
-      <div class="flex items-center gap-3">
+      <div id="dtStepBar" class="flex items-center gap-3">
         <div class="flex-1 min-w-0 overflow-x-auto"><ol id="dtSteps" class="flex items-center gap-1.5 w-max" aria-label="Tahapan"></ol></div>
         <div class="flex shrink-0 items-center gap-2">
           <button id="dtPrev" type="button" class="${btn2} inline-flex items-center gap-1.5 !pl-3">${icon('m15 18-6-6 6-6')}Previous</button>
@@ -53,19 +53,14 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       </div>
       <!-- each form section is its own box (detail-pekerjaan.js) -->
       <div id="dtBody" class="flex-1 min-h-0 overflow-y-auto">
-        <!-- step header: name and what the step holds; on the right Gunakan Template (Detail Pengadaan) or Tambah Anggota (Anggota), then Simpan sebagai Draft -->
-        <div class="flex flex-wrap items-center justify-between gap-3 mb-3 px-5 py-3.5 rounded-lg border border-line bg-card">
-          <div class="min-w-[12rem] flex-1"><h3 id="dtStepH" class="text-[14px] font-semibold"></h3><p id="dtStepD" class="mt-0.5 text-[12.5px] text-mute"></p></div>
-          <div id="dtStepActs" class="flex flex-wrap items-center gap-2 max-w-full">
-            <button id="dtTemplate" type="button" class="${btn2} inline-flex items-center gap-1.5 shrink-0 hidden">${icon('M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M4 9h4M4 15h4')}Use Template</button>
-            <button id="dtStepAdd" type="button" class="${btn2} inline-flex items-center gap-1.5 shrink-0 hidden">${icon('M12 5v14M5 12h14')}Tambah Anggota</button>
-            <button id="dtSave" type="button" class="${btn2} inline-flex items-center gap-1.5 shrink-0">${icon('M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7')}Save as Draft</button>
-            <button id="dtSubmit" type="button" class="${btn1} hidden">${icon('M22 2 11 13M22 2l-7 20-4-9-9-4z')}Submit</button>
-          </div>
-        </div>
-        <!-- the selected item (name, number · KBO · konseptor), under the step header; hidden on Buat -->
-        <div id="dtHead" class="mb-3 flex items-center gap-3 px-5 pt-4 pb-3.5 rounded-lg border border-line bg-card">
-          <div class="min-w-0 flex-1"><h2 id="dtH" class="text-[15px] font-medium truncate"></h2><p id="dtSub" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
+        <!-- the selected item (name, number · KBO · konseptor) with the step actions: Use Template (Detail Pengadaan) or Tambah Anggota
+             (Anggota), Save as Draft, Submit (Persetujuan); role Approver: Reject / Approve; Copy Link. Hidden on Buat -->
+        <div id="dtHead" class="mb-3 flex flex-wrap items-center gap-3 px-5 pt-4 pb-3.5 rounded-lg border border-line bg-card">
+          <div class="min-w-[12rem] flex-1"><h2 id="dtH" class="text-[15px] font-medium truncate"></h2><p id="dtSub" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
+          <button id="dtTemplate" type="button" class="${btn2} inline-flex items-center gap-1.5 shrink-0 hidden">${icon('M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M4 9h4M4 15h4')}Use Template</button>
+          <button id="dtStepAdd" type="button" class="${btn2} inline-flex items-center gap-1.5 shrink-0 hidden">${icon('M12 5v14M5 12h14')}Tambah Anggota</button>
+          <button id="dtSave" type="button" class="${btn2} inline-flex items-center gap-1.5 shrink-0">${icon('M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7')}Save as Draft</button>
+          <button id="dtSubmit" type="button" class="${btn1} hidden">${icon('M22 2 11 13M22 2l-7 20-4-9-9-4z')}Submit</button>
           <!-- role Approver approves: Reject / Approve, only while In Progress (app.js role switch) -->
           <button id="dtReject" type="button" class="hidden inline-flex items-center gap-1.5 h-9 px-4 shrink-0 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700">${icon('M18 6 6 18M6 6l12 12')}Reject</button>
           <button id="dtApprove" type="button" class="hidden inline-flex items-center gap-1.5 h-9 px-4 shrink-0 rounded-lg bg-emerald-600 text-white font-medium hover:bg-emerald-700">${icon('M20 6 9 17l-5-5')}Approve</button>
@@ -86,9 +81,11 @@ function pengadaanPage({ title, noun, rows, split = false }) {
   <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
     <h1 id="pgTitle" class="text-[17px] sm:text-[19px] font-medium">${e(title)}</h1>
     <button id="newBtn" type="button" class="${btn1}">${plus}Buat ${e(noun)}</button>
-    <!-- Buat mode (split): Kembali -->
+    <!-- Buat mode (split, same as Buat Rancangan Kontrak): Back, Use Template, Save as Draft (primary, enabled after a change) -->
     <div id="pgCreateBar" class="hidden flex flex-wrap items-center gap-2">
       <button id="dtBack" type="button" class="${btn2} inline-flex items-center gap-1.5">${icon('M19 12H5M12 19l-7-7 7-7')}Back</button>
+      <button id="dtNewTpl" type="button" class="${btn2} inline-flex items-center gap-1.5">${icon('M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M4 9h4M4 15h4')}Use Template</button>
+      <button id="dtNewSave" type="button" disabled class="${btn1}">${icon('M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7')}Save as Draft</button>
     </div>
   </div>
   ${split ? splitHtml : tableHtml}
@@ -167,7 +164,6 @@ function pengadaanPage({ title, noun, rows, split = false }) {
 
   const splitView = () => {
     const STEPS = ['Detail Pengadaan', 'Anggota', 'RKS', 'Dokumen Pendukung', 'Persetujuan'];
-    const STEP_DESC = ['Informasi pekerjaan, ketentuan pemilihan penyedia, dan nilai pengadaan', 'Anggota tim per peran dalam pengadaan ini', 'Rencana Kerja dan Syarat-syarat pengadaan', 'Dokumen pendukung yang dilampirkan pada pengadaan', 'Alur dan status persetujuan pengadaan'];
     let cur = null, step = 1, form = null, team = null, rks = null, dok = null, pst = null, dirty = false, creating = false;
     const list = $('pgList'), q = $('pgQ'), save = $('dtSave');
     // role Approver (app.js role switch) only reads: steps 1, 2 and 4 show their data as text (dtView), RKS opens read-only,
@@ -220,8 +216,6 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       $('dtPst').classList.toggle('hidden', step !== 5);
       if (step === 3) rks.refresh(); // the preview shows the current Detail Pengadaan
       if (step === 5) pst.refresh(); // Persetujuan shows what the other steps hold now
-      $('dtStepH').textContent = STEPS[step - 1];
-      $('dtStepD').textContent = STEP_DESC[step - 1];
       $('dtStepAdd').classList.toggle('hidden', step !== 2 || ro);
       $('dtTemplate').classList.toggle('hidden', step !== 1 || ro);
       save.classList.toggle('hidden', ro);
@@ -269,8 +263,10 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       if (n === 3 && step !== 3 && !viewOnly()) rksWarning(); // every time RKS is entered
       step = n; renderSteps();
     };
-    const onChange = () => { dirty = true; }; // Simpan sebagai Draft (secondary) stays clickable; dirty only drives the "buang perubahan" prompt
-    // Buat: the list is hidden and the detail panel (same 5 steps and fields) takes the whole width, empty for a new item
+    // Save as Draft of an item stays clickable (dirty only drives the "buang perubahan" prompt); on Buat it is enabled by the first change
+    const onChange = () => { dirty = true; $('dtNewSave').disabled = false; };
+    // Buat (same as Buat Rancangan Kontrak): the list, the step bar and the item header are hidden, only the Detail Pengadaan form shows;
+    // the other steps are filled from the list after Save as Draft
     const setCreating = on => {
       creating = on;
       $('pgListBox').classList.toggle('hidden', on);
@@ -278,13 +274,13 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       $('newBtn').classList.toggle('hidden', on);
       $('pgCreateBar').classList.toggle('hidden', !on);
       $('pgTitle').textContent = on ? `Buat ${noun}` : title;
-      $('dtHead').classList.toggle('hidden', on); // the page title already says Buat …
+      ['dtStepBar', 'dtHead'].forEach(id => $(id).classList.toggle('hidden', on));
     };
     const discardOk = async () => !dirty || kitConfirm({ tone: 'warning', title: 'Buang perubahan?', desc: creating ? `${noun} baru belum disimpan.` : `Perubahan pada ${cur.rks} belum disimpan.`, ok: 'Discard' });
     const create = async () => {
       if (!(await discardOk())) return;
       setCreating(true);
-      step = 1; dirty = false; kitSaved(undefined, false); // not saved yet: disabled fields keep their placeholder
+      step = 1; dirty = false; $('dtNewSave').disabled = true; kitSaved(undefined, false); // not saved yet: disabled fields keep their placeholder
       $('dtH').textContent = `Buat ${noun}`;
       $('dtSub').textContent = `${noun} baru disimpan dengan status Draft`;
       form = detailPekerjaan($('dtForm'), { createBy: CURRENT_USER.name }, { onChange });
@@ -337,6 +333,10 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       } else { cur.detail = v; cur.team = team.get(); cur.rksDoc = rks.get(); cur.dok = dok.get(); dirty = false; }
     };
     save.addEventListener('click', () => { store(); kitToast('Draft tersimpan'); });
+    $('dtNewSave').addEventListener('click', async () => {
+      if (!(await kitConfirm({ tone: 'info', title: 'Save as Draft?', desc: `${noun} akan menjadi draft dan tersedia di halaman utama ${title} yaitu di Daftar ${noun}. Pilih ${lower} untuk melanjutkan mengisi Anggota, RKS, Dokumen Pendukung, dan Persetujuan.`, ok: 'Save as Draft' }))) return;
+      store(); kitToast('Draft tersimpan');
+    });
     // Submit (step Persetujuan): required Detail Pengadaan fields filled, confirm, then the Draft goes to the first Reviewer
     // (In Progress; Lacak Approval: Konseptor done)
     $('dtSubmit').addEventListener('click', async () => {

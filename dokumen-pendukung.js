@@ -38,8 +38,6 @@ function dokumenPendukung(el, values = {}, { onChange = () => {} } = {}) {
   // same tooltip look as Detail Pengadaan (info icon, "Informasi" title)
   const tip = (k, l, t) => t ? `<span class="relative group inline-flex"><button type="button" class="grid place-items-center w-5 h-5 rounded text-mute hover:text-fg" aria-label="Informasi ${e(l)}" aria-describedby="dok_${k}Tip">${info}</button><span id="dok_${k}Tip" role="tooltip" class="hidden group-hover:block group-focus-within:block absolute left-0 top-full mt-1.5 z-20 w-64 kit-tip rounded-lg bg-zinc-900 p-3 text-[12.5px] font-normal leading-5 text-white/85 shadow-lg"><span class="block mb-1 font-medium text-fg">Informasi</span>${e(t)}</span></span>` : '';
   const svg = (d, c = 'w-4 h-4') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${c}" aria-hidden="true">${d}</svg>`;
-  const ICO_DOC = svg('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M10 13h4M10 17h4"/>');
-  const ICO_OK = svg('<path d="M20 6 9 17l-5-5"/>');
   const chips = a => a.split(',').map(x => `<span class="inline-flex items-center h-5 px-1.5 rounded-md bg-raise text-[11px] font-medium text-soft tracking-wide">${e(x.replace('.', '').toUpperCase())}</span>`).join('') + '<span class="text-[11.5px] text-mute">maks. 100 MB</span>';
   // one row per document: left = icon, name, formats and a compact upload button; right = the uploaded files
   el.innerHTML = `<div class="space-y-3">${DOK_GROUPS.map(([g, docs], gi) => `<section data-group="${gi}" class="rounded-lg border border-line bg-card" aria-labelledby="dokG${gi}">
@@ -48,8 +46,7 @@ function dokumenPendukung(el, values = {}, { onChange = () => {} } = {}) {
         <span data-count class="inline-flex items-center h-6 px-2.5 rounded-full bg-raise text-[12px] font-medium text-soft tabular-nums"></span>
       </div>
       <div class="divide-y divide-line">${docs.map(([k, l, a, req, t, ex]) => `<div data-row="${k}" class="grid gap-3 px-5 py-4 xl:grid-cols-[minmax(0,340px)_minmax(0,1fr)] xl:gap-5">
-        <div class="flex items-start gap-3 min-w-0">
-          <span data-ico class="grid place-items-center shrink-0 w-9 h-9 rounded-lg bg-raise text-mute transition-colors">${ICO_DOC}</span>
+        <div class="flex items-start min-w-0">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 text-[13px] font-medium text-fg"><span>${e(l)}</span>${req ? '<span class="inline-flex items-center h-5 px-1.5 rounded-md bg-red-500/10 text-red-500 text-[11px] font-medium">Wajib</span>' : ''}${tip(k, l, t)}</div>
             <div class="mt-1 flex flex-wrap items-center gap-1">${chips(a)}</div>
@@ -69,9 +66,6 @@ function dokumenPendukung(el, values = {}, { onChange = () => {} } = {}) {
       const row = el.querySelector(`[data-row="${k}"]`), has = ups[k].get().length > 0;
       n += has;
       row.querySelector('[data-none]').classList.toggle('hidden', has);
-      const ico = row.querySelector('[data-ico]');
-      ico.innerHTML = has ? ICO_OK : ICO_DOC;
-      ico.className = `grid place-items-center shrink-0 w-9 h-9 rounded-lg transition-colors ${has ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' : 'bg-raise text-mute'}`;
     });
     const c = el.querySelector(`[data-group="${gi}"] [data-count]`);
     c.textContent = `${n}/${docs.length} terunggah`;

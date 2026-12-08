@@ -1,5 +1,5 @@
 /* Rancangan Kontrak: the split layout of Permintaan Pemilihan (card list left, the selected item right) with five tabs. Detail Kontrak = the form: Jenis Kontrak, Judul, Nomor, Eksepsi, Pejabat Berwenang (search by nopek/nama, jabatan fills itself), Keterangan,
-   Dokumen Pendukung. Anggota = the member tables per role (teamProyek). Lacak Approval = contract and vendor info, then the approval route
+   Dokumen Pendukung. Anggota = the member tables per role (teamProyek). Lacak Approval = the flow chart per Eksepsi, then each approver
    (lacakApproval, persetujuan.js). Pratinjau = every contract document with view / download.
    Riwayat = activity log, newest on top. Buat hides the list and the form takes the full width. Role View reads only.
    Load after kit.js, app.js, data.js, detail-pekerjaan.js (suggest) and team-proyek.js (PEKERJA). */
@@ -21,7 +21,7 @@
     { nama: 'PT DUTA INDAH KONSTRUKSI', no: 'R2106250089', npwp: '666777888999000', email: 'marketing@dutaindah.co.id' },
     { nama: 'CV SUMBER REJEKI SERVIS', no: 'R2106250095', npwp: '777888999000111', email: 'sumberrejeki.servis@gmail.com' },
   ];
-  const STATUS_COLOR = { Draft: 'warning', 'In Progress': 'info', Signed: 'success' };
+  const STATUS_COLOR = { Draft: 'gray', 'In Progress': 'blue', Waiting: 'yellow', Signed: 'green' }; // Waiting: same yellow as PPL
   // Anggota and the approval route follow Eksepsi Rancangan Kontrak (flow Eksepsi): the fixed tables always show, Diperbolehkan adds
   // Vendor (review dokumen) and Procurement (review ulang) after Procurement. A group picked in Tambah Anggota (User Reviewer – Fungsi Lain)
   // gets its table right before Finalisasi 1 while it has members. No eksepsi picked yet: the Tidak Diperbolehkan route
@@ -29,23 +29,42 @@
   const RK_FINAL = ['PROCUREMENT (FINALISASI 1)', 'VENDOR (FINALISASI)', 'PROCUREMENT (FINALISASI 2)'];
   const rkTables = ex => ['PROCUREMENT', ...(ex === 'Diperbolehkan' ? ['VENDOR (REVIEW DOKUMEN)', 'PROCUREMENT (REVIEW ULANG)'] : []), ...RK_FINAL];
   const rkRoles = ex => { const t = rkTables(ex); return [...t.slice(0, -RK_FINAL.length), ...RK_GROUPS.filter(g => !t.includes(g)), ...RK_FINAL]; };
-  // shortcut: the same sample Procurement members on every contract until the kontrak API (no other group, so only the four default tables show)
-  const rkTeam = () => [['Muhammad Amar', 'PROCUREMENT'], ['Ichwan Prasetya Adrianto', 'PROCUREMENT']]
-    .map(([nama, g]) => ({ ...PEKERJA.find(p => p.nama === nama), roles: [g] }));
+  // shortcut: the same sample members on every contract until the kontrak API: the same two people in Procurement, Finalisasi 1 and
+  // Finalisasi 2, plus an example User Reviewer – Fungsi Lain (FPP with two reviewers in series, Legal, Finance)
+  const RK_PROC = ['PROCUREMENT', 'PROCUREMENT (FINALISASI 1)', 'PROCUREMENT (FINALISASI 2)'];
+  const rkTeam = () => [['Muhammad Amar', RK_PROC], ['Ichwan Prasetya Adrianto', RK_PROC], ['Yohanes Ndapa', ['FPP']], ['Siti Rahmawati', ['FPP']],
+    ['Andrianti Pramudia Dewi', ['LEGAL']], ['Endah Rini Mayasari', ['FINANCE']]]
+    .map(([nama, roles]) => ({ ...PEKERJA.find(p => p.nama === nama), roles: [...roles] }));
+  // approval rule: Procurement (awal) and each function run serial; Finalisasi 1 and 2 run paralel, done once any one person approves
+  const RK_ANY = ['PROCUREMENT (FINALISASI 1)', 'PROCUREMENT (FINALISASI 2)'];
+  const RK_REVIEW = 'PROCUREMENT (REVIEW ULANG)';
   const PJ_LABEL = p => `${p.no} - ${p.nama} (${p.jabatan})`;
   // shortcut: sample contracts built from rkRows (data.js); replace with the kontrak API
-  const rows = rkRows.map((r, i) => {
-    const pj = PEKERJA[(i % 2) + 4];
-    return { judul: r.nama.replace(/^Pengadaan /, 'Kontrak '), nomor: r.status === 'Draft' ? '' : `${String(4100 + i * 7).padStart(6, '0')}-PK/PNG320000/2025`, jenis: JENIS[i % JENIS.length],
-      eksepsi: EKSEPSI[i % 2], pejabat: PJ_LABEL(pj), jabatanPj: pj.jabatan, ket: '', docs: [], status: r.status, tanggal: r.tanggal, konseptor: r.konseptor, vendor: VENDORS[i % VENDORS.length], vendors: [{ ...VENDORS[i % VENDORS.length], team: rkTeam() }], docId: crypto.randomUUID() };
-  });
-  // shortcut: sample history from the status (created, submitted, signed); real entries come with the kontrak API
+  const rkRef = i => `CNT-${String(67 + i).padStart(6, '0')}/KONTRAK/${new Date().getFullYear()}`; // shortcut: sample numbering until the kontrak API
   const who = nama => ({ nama, jabatan: PEKERJA.find(p => p.nama === nama)?.jabatan || '-' });
   const at = (iso, days, h = 9) => { const d = new Date(`${iso}T${String(h).padStart(2, '0')}:00`); d.setDate(d.getDate() + days); return d; };
-  rows.forEach(r => {
-    r.log = [{ ...who(r.konseptor), status: ['Dibuat', 'gray'], at: at(r.tanggal, 0), ket: 'Rancangan kontrak dibuat sebagai draft.' }];
-    if (r.status !== 'Draft') r.log.push({ ...who(r.konseptor), status: ['Diajukan', 'blue'], at: at(r.tanggal, 1), ket: 'Rancangan kontrak diajukan untuk direview.' });
-    if (r.status === 'Signed') r.log.push({ ...who(r.pejabat.split(' - ')[1].replace(/ \(.*$/, '')), status: ['Disetujui', 'green'], at: at(r.tanggal, 3), ket: 'Rancangan kontrak disetujui pejabat berwenang.' });
+  // every vendor of a contract has its own approval progress (status, turn, done = stages finished) and Riwayat (log);
+  // the contract shows the least finished vendor: one Draft vendor makes it Draft, Signed only when every vendor is Signed
+  const ST_ORDER = ['Draft', 'In Progress', 'Signed'];
+  const sync = r => { if (!r.vendors?.length) return; r.status = ST_ORDER[Math.min(...r.vendors.map(v => ST_ORDER.indexOf(v.status)))]; r.turn = r.vendors.some(v => v.status === 'In Progress' && v.turn); };
+  // shortcut: sample cases until the kontrak API: 1 to 3 vendors per contract; Draft contracts, every other one with a vendor rejected
+  // back to Draft while the others run; In Progress contracts mixing In Progress (at and past the Approver's stage) and Signed vendors;
+  // Signed contracts with every vendor Signed. turn: every other In Progress vendor sits at the Approver's stage
+  let nIP = 0, nDraft = 0;
+  const rows = rkRows.map((r, i) => {
+    const pj = PEKERJA[(i % 2) + 4], pjNama = pj.nama, rejected = r.status === 'Draft' && nDraft++ % 2 === 1;
+    const vendors = Array.from({ length: 1 + (i % 3) }, (_, k) => {
+      const st = r.status === 'Signed' ? 'Signed' : r.status === 'Draft' ? (rejected && k ? 'In Progress' : 'Draft') : k % 2 ? 'Signed' : 'In Progress';
+      const log = [{ ...who(r.konseptor), status: ['Dibuat', 'gray'], at: at(r.tanggal, 0), ket: 'Rancangan kontrak dibuat sebagai draft.' }];
+      if (st !== 'Draft' || rejected) log.push({ ...who(r.konseptor), status: ['Diajukan', 'blue'], at: at(r.tanggal, 1), ket: 'Rancangan kontrak diajukan untuk direview.' });
+      if (rejected && !k) log.push({ ...who(pjNama), status: ['Ditolak', 'red'], at: at(r.tanggal, 2), ket: 'Pasal jangka waktu pelaksanaan perlu direvisi sebelum diajukan kembali.' });
+      if (st === 'Signed') log.push({ ...who(pjNama), status: ['Disetujui', 'green'], at: at(r.tanggal, 3), ket: 'Rancangan kontrak disetujui pejabat berwenang.' });
+      return { ...VENDORS[(i * 3 + k) % VENDORS.length], team: rkTeam(), status: st, log, turn: st === 'In Progress' && nIP++ % 2 === 0, done: st === 'In Progress' ? 1 + ((i + k) % 3) : undefined };
+    });
+    const row = { ref: rkRef(i), judul: r.nama.replace(/^Pengadaan /, 'Kontrak '), nomor: r.status === 'Draft' && !rejected ? '' : `${String(4100 + i * 7).padStart(6, '0')}-PK/PNG320000/2025`, jenis: JENIS[i % JENIS.length],
+      eksepsi: EKSEPSI[i % 2], pejabat: PJ_LABEL(pj), jabatanPj: pj.jabatan, ket: '', docs: [], tanggal: r.tanggal, konseptor: r.konseptor, vendor: vendors[0], vendors, docId: crypto.randomUUID() };
+    sync(row);
+    return row;
   });
 
   const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="${d}"/></svg>`;
@@ -73,21 +92,16 @@
         <button id="rkStatus" type="button" data-placeholder="Semua status" class="ddb !min-w-0 w-[8.5rem]" aria-label="Filter status"></button>
       </div>
       <div id="rkList" class="flex-1 min-h-0 max-h-[60vh] lg:max-h-none overflow-y-auto space-y-1.5 p-px" aria-label="Daftar rancangan kontrak"></div>
-      <!-- paging of the list: info and rows per page on top, page numbers below (kit's kitPageList) -->
-      <div id="rkPager" class="flex flex-col gap-2 px-1 pt-2 text-[13px]">
-        <div class="flex items-center justify-between gap-2"><span id="rkPagerInfo" class="text-mute tabular-nums" aria-live="polite"></span>
-          <div class="flex items-center gap-2 shrink-0"><span class="text-mute">Baris per halaman:</span><button id="rkPer" type="button" class="ddb !min-w-0" aria-label="Baris per halaman"></button></div></div>
-        <nav id="rkPages" aria-label="Halaman daftar" class="flex flex-wrap items-center justify-center gap-1"></nav>
-      </div>
     </section>
     <section class="flex flex-col gap-3 min-h-0 min-w-0" aria-labelledby="rkFormH">
       <!-- the selected contract (or "Rancangan Kontrak Baru"), actions on the right -->
       <div id="rkHead" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 rounded-lg border border-line bg-card">
         <div class="min-w-[12rem] flex-1"><h2 id="rkFormH" class="text-[15px] font-medium truncate"></h2><p id="rkSub" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
         <div id="rkActs" class="flex flex-wrap items-center gap-2">
-          <button id="rkReject" type="button" class="hidden inline-flex items-center gap-1.5 h-9 px-4 shrink-0 rounded-lg bg-red-600 text-white font-medium hover:bg-red-700">${icon('M18 6 6 18M6 6l12 12')}Reject</button>
-          <button id="rkApprove" type="button" class="hidden inline-flex items-center gap-1.5 h-9 px-4 shrink-0 rounded-lg bg-emerald-600 text-white font-medium hover:bg-emerald-700">${icon('M20 6 9 17l-5-5')}Approve</button>
-          <button id="rkSubmit" type="button" disabled class="${btn1} disabled:bg-raise disabled:border-line disabled:text-mute disabled:cursor-not-allowed">${icon('M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7')}Save</button>
+          <button id="rkDoApv" type="button" aria-haspopup="dialog" class="${btn1} shrink-0 hidden">${icon('M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11')}Lakukan Approval</button>
+          <button id="rkDraft2" type="button" disabled class="inline-flex items-center gap-1.5 h-9 px-4 shrink-0 rounded-lg border border-line bg-field text-soft hover:bg-hover disabled:bg-raise disabled:text-mute disabled:cursor-not-allowed">${icon('M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7')}Save as Draft</button>
+          <button id="rkUpdate" type="button" disabled class="${btn1} shrink-0 hidden disabled:bg-raise disabled:border-line disabled:text-mute disabled:cursor-not-allowed">${icon('M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7')}Update Kontrak</button>
+          <button id="rkSubmit" type="button" class="${btn1} shrink-0">${icon('M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11zM21.854 2.147l-10.94 10.939')}Submit Kontrak</button>
         </div>
       </div>
       <div id="rkTabs" class="flex flex-col flex-1 min-h-0">
@@ -96,15 +110,15 @@
         </div>
         <!-- every tab but Detail Kontrak: one tab per vendor in Daftar Vendor; Tambah Anggota on the right (Anggota only) -->
         <!-- folder tabs: the picked vendor's tab joins the panel below (rkBody), whose content is that vendor's page -->
-        <div id="rkVRow" class="relative hidden flex items-end justify-between gap-3">
-          <!-- the panel's top edge: above the other tabs, under the picked one -->
-          <span aria-hidden="true" class="absolute inset-x-0 bottom-0 h-px bg-line z-[1] pointer-events-none"></span>
-          <div id="rkVTabs" aria-label="Vendor" class="flex items-end gap-9 min-w-0 pt-1 pl-4 pr-[17px] scroll-x"></div>
+        <div id="rkVRow" class="relative hidden flex items-end justify-between gap-3 bg-[linear-gradient(rgb(var(--line)),rgb(var(--line)))] bg-no-repeat bg-bottom bg-[length:100%_1px]">
+          <!-- the panel's top-right corner: the line turns down into the rounded right edge (same colour as the panel border) -->
+          <span aria-hidden="true" class="absolute right-0 top-full -mt-px w-2 h-2 rounded-tr-lg border-t border-r border-line pointer-events-none"></span>
+          <div id="rkVTabs" aria-label="Vendor" class="flex items-end gap-9 min-w-0 pt-1 pb-px pl-4 pr-[17px] scroll-x"></div>
         </div>
       <div id="rkBody" class="flex-1 min-h-0 overflow-y-auto">
       <div role="tabpanel" id="rkP0" aria-labelledby="rkT0" tabindex="0">
       <form id="rkForm" novalidate class="rounded-lg border border-line bg-card px-5 py-4 grid gap-x-4 gap-y-3.5 sm:grid-cols-2" aria-labelledby="rkFormT">
-        <h3 id="rkFormT" class="sm:col-span-2 text-[14px] font-semibold">Form Kontrak</h3>
+        <div class="sm:col-span-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1"><h3 id="rkFormT" class="text-[14px] font-semibold">Form Kontrak</h3><p class="text-[12.5px] text-mute">Nomor Referensi: <span id="rkRef" class="font-medium text-fg tabular-nums"></span></p></div>
         <div class="min-w-0">${lab('Jenis Kontrak', 'rkJenis', 1)}<button id="rkJenis" type="button" data-placeholder="Pilih jenis kontrak" class="ddb w-full !h-9 !rounded-lg"></button>${err('rkJenis', 'Pilih jenis kontrak.')}</div>
         <div class="min-w-0">${lab('Judul Kontrak', 'rkJudul', 1)}<input id="rkJudul" placeholder="Judul kontrak" aria-describedby="rkJudulErr" class="${input}">${err('rkJudul', 'Isi judul kontrak.')}</div>
         <div class="min-w-0">${lab('Nomor Kontrak', 'rkNomor')}<input id="rkNomor" placeholder="Nomor kontrak" class="${input}"></div>
@@ -119,13 +133,13 @@
       <!-- same look as the Anggota tables (team-proyek.js) -->
       <section id="rkVend" class="mt-3 rounded-lg border border-line bg-card/60 p-1.5 sm:p-2" aria-labelledby="rkVendH">
         <div class="flex items-center justify-between gap-3 px-2.5 pt-1.5 pb-2"><h3 id="rkVendH" class="text-[14px] font-medium">Daftar Vendor</h3>
-          <button id="rkVendAdd" type="button" class="${btn2} shrink-0">${icon('M12 5v14M5 12h14')}Tambah Vendor</button></div>
+          <button id="rkVendAdd" type="button" class="${btn2} shrink-0 disabled:bg-raise disabled:text-mute disabled:cursor-not-allowed">${icon('M12 5v14M5 12h14')}Tambah Vendor</button></div>
         <div class="rounded-lg bg-card border border-line scroll-x"><table id="rkVendT" class="w-max min-w-full text-[13px]"></table></div>
       </section>
       <!-- role Approver: the same fields as read-only text -->
       <div id="rkView" class="hidden space-y-3"></div>
       </div>
-      <div role="tabpanel" id="rkP1" aria-labelledby="rkT1" tabindex="0" hidden><div class="flex flex-wrap items-center justify-between gap-3 mb-4"><h3 class="text-[18px] font-semibold">Grup</h3><button id="rkAdd" type="button" class="inline-flex items-center gap-1.5 h-10 px-5 shrink-0 rounded-lg border border-line bg-field text-[14px] text-soft hover:bg-hover hidden">${icon('M12 5v14M5 12h14')}Tambah Anggota</button></div><div id="rkTeam"></div><div id="rkTeamView" class="hidden"></div></div>
+      <div role="tabpanel" id="rkP1" aria-labelledby="rkT1" tabindex="0" hidden><div class="flex flex-wrap items-center gap-3 mb-4"><button id="rkAdd" type="button" class="inline-flex items-center gap-1.5 h-10 px-5 shrink-0 rounded-lg border border-line bg-field text-[14px] text-soft hover:bg-hover hidden">${icon('M12 5v14M5 12h14')}Tambah Anggota</button></div><div id="rkTeam"></div><div id="rkTeamView" class="hidden"></div></div>
       <div role="tabpanel" id="rkP2" aria-labelledby="rkT2" tabindex="0" hidden></div>
       <div role="tabpanel" id="rkP3" aria-labelledby="rkT3" tabindex="0" hidden></div>
       <div role="tabpanel" id="rkP4" aria-labelledby="rkT4" tabindex="0" hidden></div>
@@ -135,16 +149,25 @@
   </div>
 </div>`);
 
-  let cur = null, creating = false, dirty = false, team = null;
+  let cur = null, creating = false, dirty = false, team = null, laTab = 0;
   const list = $('rkList'), q = $('rkQ'), form = $('rkForm'), pj = $('rkPj');
   const viewOnly = () => CURRENT_USER.role === 'Approver';
   // read only: role Approver, or a contract already submitted (not Draft); Reject / Approve show for role Approver, same as Permintaan Pemilihan
   const locked = () => viewOnly() || (!creating && cur.status !== 'Draft');
-  const canDecide = () => viewOnly() && !creating;
-  const status = kitDropdown($('rkStatus'), Object.keys(STATUS_COLOR).map(s => [s, s]), { multi: true, onChange: () => { rkPage = 1; renderList(); } });
+  // the open vendor tab carries its own progress (Lakukan Approval, Lacak Approval, Pratinjau, Riwayat); a contract without vendors keeps its own
+  const vs = () => !creating && vSel?.status ? vSel : cur;
+  const canDecide = () => viewOnly() && !creating && stOf(vs()) === 'Waiting';
+  // In Progress (not role Approver): the form and Anggota stay editable, saved with Update Kontrak; vendors stay as submitted
+  const inProg = () => !viewOnly() && !creating && cur?.status === 'In Progress';
+  const teamLocked = () => locked() && !inProg();
+  // role Approver sees Waiting (its own turn), In Progress (another stage) and Signed; other roles see Draft, In Progress and Signed
+  const stOpts = () => (viewOnly() ? ['Waiting', 'In Progress', 'Signed'] : ['Draft', 'In Progress', 'Signed']).map(s => [s, s]);
+  const status = kitDropdown($('rkStatus'), stOpts(), { multi: true, onChange: () => { renderList(); } });
   const showErr = (id, on, el = $(id)) => { $(id + 'Err').classList.toggle('hidden', !on); el.classList.toggle('!border-red-500', on); el.setAttribute('aria-invalid', on); return on; };
   // Save / Save as Draft stay disabled until the form has a change
-  const saveBtns = () => { ['rkSubmit', 'rkDraft'].forEach(id => { $(id).disabled = !dirty; }); };
+  // one status, labelled per role: a submitted contract is In Progress for Procurement and Waiting for role Approver
+  const stOf = r => viewOnly() && r.status === 'In Progress' && r.turn ? 'Waiting' : r.status;
+  const saveBtns = () => { ['rkDraft2', 'rkDraft', 'rkUpdate'].forEach(id => { $(id).disabled = !dirty; }); };
   const touch = () => { dirty = true; saveBtns(); };
   const jenis = kitDropdown($('rkJenis'), JENIS.map(j => [j, j]), { onChange: () => { touch(); showErr('rkJenis', false); } });
   const docs = kitUpload($('rkDocs'), { accept: '.pdf,.docx,.xlsx,.jpg,.png', maxMB: 10, multiple: true, onChange: () => { touch(); if (team) renderTabs(); } });
@@ -183,7 +206,7 @@
         + pasal(6, 'PENYELESAIAN PERSELISIHAN', para('Perselisihan yang timbul diselesaikan secara musyawarah. Apabila tidak tercapai kesepakatan, perselisihan diselesaikan melalui pengadilan negeri setempat.')),
       `${para('Demikian kontrak ini dibuat dalam rangkap dua bermeterai cukup dan mempunyai kekuatan hukum yang sama.')}<div style="display:flex;justify-content:space-between;margin-top:60px;text-align:center"><div><p style="font-weight:600">PIHAK PERTAMA</p><p style="margin-top:80px;text-decoration:underline">${e(pj)}</p><p>${e(r.jabatanPj || '')}</p></div><div><p style="font-weight:600">PIHAK KEDUA</p><p style="margin-top:80px;text-decoration:underline">${vn}</p></div></div>`,
     ]; };
-  const openDoc = r => kitPreview({ title: 'Rancangan Kontrak Awal', sub: `${r.nomor || 'Nomor belum ada'} · ID ${r.docId}`,
+  const openDoc = (r, aside = null) => kitPreview({ aside, title: 'Rancangan Kontrak Awal', sub: `${r.nomor || 'Nomor belum ada'} · ID ${r.docId}`,
     pages: pagesOf(r).map(h => `<div style="font-family:Georgia,serif">${h}</div>`),
     download: { href: genUrl(r, 'Rancangan Kontrak Awal'), name: `Rancangan Kontrak Awal - ${r.nomor || r.judul}.html` } });
   // Pratinjau: every contract document in order; each shows View / Download once it exists
@@ -212,31 +235,111 @@
       <td class="py-2 px-3">${kitBadge(x.status[0], { color: x.status[1] })}</td><td class="py-2 px-3 whitespace-nowrap tabular-nums">${when(x.at)}</td>
       <td class="py-2 px-3 min-w-[220px]">${e(x.ket)}</td><td class="py-2 px-3">${x.file ? e(x.file) : '<span class="text-mute">-</span>'}</td></tr>`).join('') : '<tr><td colspan="6" class="py-8 text-center text-mute">Belum ada aktivitas.</td></tr>'}</tbody>
   </table></div>`;
-  // above Lacak Approval: the contract and its vendor side by side
-  const row = (l, v) => `<div class="flex items-start gap-2.5"><dt class="shrink-0 text-mute">${l}</dt><dd class="min-w-0 font-medium break-words">${v || '<span class="font-normal text-mute">-</span>'}</dd></div>`;
-  const col = (t, rows) => `<div class="min-w-0 px-5 py-4"><h4 class="pb-3 mb-3 border-b border-line text-[14px] font-semibold">${e(t)}</h4><dl class="space-y-2">${rows}</dl></div>`;
-  const infoHTML = r => { const v = r.vendor || {};
-    return `<section class="mb-3 grid sm:grid-cols-2 sm:divide-x divide-line rounded-lg border border-line bg-card" aria-label="Informasi kontrak dan vendor">
-      ${col('Informasi Kontrak',
-        row('Judul Kontrak', e(r.judul || '')) + row('Nomor Kontrak', e(r.nomor || '')))}
-      ${col(v.nama || 'Vendor',
-        row('Nomor Vendor', e(v.no || '')) + row('NPWP', e(v.npwp || ''))
-        + row('Email', v.email ? `<a href="mailto:${e(v.email)}" class="text-accent hover:underline">${e(v.email)}</a>` : ''))}
-    </section>`; };
-  const logOf = () => creating ? [] : cur.log || [];
+  // Lacak Approval chart (reference flow per Eksepsi): numbered stages; Fungsi Lain = parallel between functions, serial inside one;
+  // back = a Hasil Review after the stage, Reject returns to that stage (as the arrows in the reference flow)
+  const RK_FLOW = ex => {
+    const dp = ex === 'Diperbolehkan';
+    return [
+      { title: 'Procurement', note: 'Urutan pertama', groups: ['PROCUREMENT'] },
+      ...(dp ? [{ title: 'Vendor', note: 'Review dokumen', groups: ['VENDOR (REVIEW DOKUMEN)'] }, { title: 'Procurement', note: 'Review ulang', groups: ['PROCUREMENT (REVIEW ULANG)'] }] : []),
+      { title: 'User Reviewer – Fungsi Lain', groups: RK_GROUPS.filter(g => !rkTables(ex).includes(g)), parallel: true },
+      { title: 'Procurement (Finalisasi 1)', groups: ['PROCUREMENT (FINALISASI 1)'], back: dp ? 'Procurement (Finalisasi 1)' : '' },
+      { title: 'Vendor (Finalisasi)', groups: ['VENDOR (FINALISASI)'], back: dp ? 'Vendor (Finalisasi)' : 'Procurement (Finalisasi 1)' },
+      { title: 'Procurement (Finalisasi 2)', groups: ['PROCUREMENT (FINALISASI 2)'] },
+    ];
+  };
+  const ICO_USERS = 'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M13 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75';
+  // connector from one stage number to the next: solid green once the stage is done, dashed while it is running or waiting
+  const FLOW_LINE = { done: 'border-solid border-emerald-500 text-emerald-500', now: 'border-dashed border-accent text-accent', wait: 'border-dashed border-line3 text-line3' };
+  // a stage is done when all its people are (skip: not needed in a paralel stage), in progress while one of them is
+  const flowSt = ss => ss.some(s => s.state === 'now') ? 'now' : ss.length && ss.every(s => s.state === 'done' || s.state === 'skip') ? 'done' : 'wait';
+  const FLOW_NUM = { done: 'bg-emerald-600 text-white', now: 'bg-accent text-white ring-4 ring-accent/15', wait: 'bg-raise text-mute border border-line' };
+  const FLOW_BOX = { done: 'border-emerald-500/40 bg-emerald-500/5', now: 'border-accent bg-accent/5', wait: 'border-line bg-card' };
+  const FLOW_DOT = { done: 'bg-emerald-500', now: 'bg-accent', wait: 'bg-line2', skip: 'bg-line2' };
+  const flowHTML = (steps, ex, item) => {
+    const lab = { done: ['Selesai', 'green'], now: [item.status === 'Draft' ? 'Disusun' : 'Sedang Diproses', 'yellow'], wait: ['Menunggu', 'gray'] };
+    const badge = st => kitBadge(lab[st][0], { color: lab[st][1] });
+    // one approver: avatar (initials, a check when done) with the order number when serial, name, jabatan and state; serial people
+    // are joined by a line that turns green once the one above has approved. compact (narrow lane): state under the jabatan
+    const ini = n => n.split(/\s+/).slice(0, 2).map(w => w[0] || '').join('').toUpperCase();
+    const AV = { done: 'bg-emerald-600 text-white', now: 'bg-accent text-white ring-4 ring-accent/15', wait: 'bg-raise text-mute border border-line', skip: 'bg-raise text-mute border border-dashed border-line2' };
+    const TXT = { done: ['Selesai', 'text-emerald-600'], now: ['Sedang direview', 'text-accent font-medium'], wait: ['Menunggu giliran', 'text-mute'], skip: ['Tidak diperlukan', 'text-mute'] };
+    const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+    const person = (s, k, serial, last, compact) => {
+      const [t, c] = TXT[s.state], when = s.at && s.state !== 'wait' ? psWhen(s.at) : '';
+      const state = `<span class="${c}">${t}</span>${when ? `<span class="${compact ? 'block ' : ''}text-mute tabular-nums">${when}</span>` : ''}`;
+      return `<li class="relative flex items-start gap-2.5${last ? '' : ' pb-3'}">
+        ${serial && !last ? `<span class="absolute left-[15px] top-9 bottom-1 w-px ${s.state === 'done' ? 'bg-emerald-500/60' : 'bg-line'}" aria-hidden="true"></span>` : ''}
+        <span class="relative grid place-items-center shrink-0 w-8 h-8 rounded-full text-[11px] font-semibold ${AV[s.state]}">${s.state === 'done' ? CHECK : e(ini(s.m.nama))}${serial ? `<span class="absolute -top-1 -right-1.5 grid place-items-center min-w-4 h-4 px-0.5 rounded-full bg-card border border-line text-[9.5px] font-semibold text-soft">${k + 1}</span>` : ''}</span>
+        <span class="min-w-0 flex-1"><span class="block text-[12.5px] font-medium truncate${s.state === 'skip' ? ' text-mute line-through' : ''}" title="${e(s.m.nama)}">${e(s.m.nama)}</span>
+          <span class="block text-[11.5px] text-mute truncate" title="${e(s.m.jabatan || '')}">${e(s.m.jabatan || '-')}</span>${compact ? `<span class="block text-[11.5px] leading-snug">${state}</span>` : ''}</span>
+        ${compact ? '' : `<span class="shrink-0 text-right text-[11.5px] leading-snug flex flex-col items-end">${state}</span>`}
+      </li>`;
+    };
+    const people = (ss, compact) => `<ol class="mt-2.5${compact ? '' : ' pl-9'}">${ss.map((s, k) => person(s, k, ss.length > 1 && !s.any, k === ss.length - 1, compact)).join('')}</ol>`;
+    const names = ss => !ss.length ? '<p class="mt-1.5 pl-9 text-[12.5px] text-mute">Belum ada anggota</p>' : people(ss);
+    const fungsi = groups => {
+      const cols = groups.map(g => [g, steps.filter(s => s.role === g)]).filter(([, ss]) => ss.length);
+      if (!cols.length) return '<p class="mt-3 rounded-lg border border-dashed border-line px-3 py-3 text-center text-[12.5px] text-mute">Belum ada fungsi lain, tahap dilewati.</p>';
+      return `<div class="mt-3 grid gap-2 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">${cols.map(([g, ss]) => `<div class="min-w-0 rounded-lg border border-line bg-card p-2.5">
+        <div class="flex items-center justify-between gap-2"><p class="text-[12.5px] font-semibold truncate">${e(TEAM_TITLE(g))}</p>${ss.length > 1 ? kitBadge('Serial', { variant: 'outline' }) : ''}</div>
+        ${people(ss, true)}</div>`).join('')}</div>`;
+    };
+    const flow = RK_FLOW(ex);
+    const li = flow.map((f, i) => {
+      const ss = steps.filter(s => f.groups.includes(s.role)), st = flowSt(ss);
+      const head = `<div class="flex flex-wrap items-start justify-between gap-2"><div class="min-w-0 flex items-center gap-2">
+          <span class="grid place-items-center shrink-0 w-7 h-7 rounded-lg bg-raise text-soft">${icon(ICO_USERS)}</span>
+          <p class="min-w-0"><span class="font-semibold">${e(f.title)}</span>${f.note ? ` <span class="text-[12.5px] text-mute">(${e(f.note)})</span>` : ''}</p></div>
+          <div class="flex items-center gap-1.5">${f.parallel ? kitBadge('Paralel antar fungsi', { variant: 'outline' }) : ss.some(s => s.any) ? kitBadge('Paralel · salah satu cukup', { variant: 'outline' }) : ss.length > 1 ? kitBadge('Serial', { variant: 'outline' }) : ''}${badge(st)}</div></div>`;
+      const body = f.parallel ? fungsi(f.groups) : names(ss);
+      const decide = f.back ? `<div class="flex flex-wrap items-center gap-x-2 gap-y-1 py-1 text-[12px] text-mute">
+          <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rotate-45 border border-amber-500 bg-amber-400/30" aria-hidden="true"></span>Hasil Review?</span>
+          ${kitBadge('Approve', { color: 'green' })}<span>lanjut</span><span aria-hidden="true">·</span>${kitBadge('Reject', { color: 'red' })}<span>↩ kembali ke ${e(f.back)}</span></div>` : '';
+      const last = i === flow.length - 1;
+      const next = last ? '' : `<div class="flex gap-3"><div class="w-7 shrink-0"></div><div class="min-w-0 flex-1 min-h-7 py-1">${decide}</div></div>`;
+      const line = last ? '' : `<span class="absolute left-[13px] top-9 -bottom-2 border-l-2 ${FLOW_LINE[st]}" aria-hidden="true">
+          <svg viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute -left-[7px] -bottom-px w-3 h-2"><path d="M1 1l5 5 5-5"/></svg></span>`;
+      return `<li class="relative"${st === 'now' ? ' aria-current="step"' : ''}>${line}<div class="flex gap-3">
+          <span class="grid place-items-center shrink-0 w-7 h-7 mt-2 rounded-full text-[12px] font-semibold ${FLOW_NUM[st]}">${i + 1}</span>
+          <div class="min-w-0 flex-1 rounded-lg border ${FLOW_BOX[st]} px-3 py-2.5">${head}${body}</div></div>${next}</li>`;
+    }).join('');
+    return `<section class="rounded-lg border border-line bg-card px-5 py-4" aria-label="Alur approval">
+      <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4"><h4 class="text-[14px] font-semibold">Tahap approval</h4>
+        <p class="text-[12.5px] text-mute">Eksepsi ${e(ex === 'Diperbolehkan' ? 'Diperbolehkan' : 'Tidak Diperbolehkan')} · ${flow.length} tahap</p></div>
+      <ol>${li}</ol>
+      <div class="mt-4 pt-3 border-t border-line text-[12px] text-mute">
+        <p class="mb-2 text-[12.5px] font-semibold text-fg">Catatan</p>
+        <div class="flex flex-col gap-1.5">
+          <span>${kitBadge('Paralel antar fungsi', { variant: 'outline' })} review antar fungsi dilakukan bersamaan</span>
+          <span>${kitBadge('Serial', { variant: 'outline' })} dalam satu fungsi (lebih dari satu reviewer) bergantian sesuai urutan</span>
+          <span>${kitBadge('Paralel · salah satu cukup', { variant: 'outline' })}Procurement (finalisasi 1 dan 2) diterima semua anggota, selesai saat satu orang approve</span>
+        </div></div>
+    </section>`;
+  };
+  const logOf = () => creating ? [] : vs().log || [];
   const renderTabs = () => {
-    const item = creating ? { status: 'Draft', tanggal: kitIso() } : cur;
-    $('rkP2').innerHTML = infoHTML(item) + lacakApproval(item, team.get(), rkRoles(eks.get())).html;
-    $('rkP3').innerHTML = pratinjauHTML(creating ? {} : cur, docs.get());
+    const item = creating ? { status: 'Draft', tanggal: kitIso() } : { ...cur, status: vs().status, done: vs().done };
+    const la = lacakApproval(item, team.get(), rkRoles(eks.get()), { paralel: RK_ANY, lanes: RK_GROUPS.filter(g => !rkTables(eks.get()).includes(g)) });
+    // two sub tabs; the open one is kept in laTab across re-renders
+    const sub = [['Alur Approval', flowHTML(la.steps, eks.get(), item)], ['Detail per Approver', la.html]];
+    $('rkP2').innerHTML = `<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 mb-3"><div role="tablist" aria-label="Lacak Approval" class="inline-flex gap-1 p-1 rounded-lg bg-raise border border-line">${sub.map(([l], i) => `<button type="button" role="tab" id="rkLa${i}" data-la="${i}" aria-controls="rkLaP${i}" aria-selected="${i === laTab}" tabindex="${i === laTab ? 0 : -1}" class="h-8 px-3.5 rounded-md text-[13px] text-mute hover:text-fg aria-selected:bg-card aria-selected:text-fg aria-selected:font-medium aria-selected:shadow-sm">${l}</button>`).join('')}</div>
+      <p class="text-[12.5px] text-mute">Eksepsi Rancangan Kontrak: <span class="font-medium text-fg">${e(eks.get() || '-')}</span></p></div>`
+      + sub.map(([, h], i) => `<div role="tabpanel" id="rkLaP${i}" aria-labelledby="rkLa${i}"${i === laTab ? '' : ' hidden'}>${h}</div>`).join('');
+    $('rkP3').innerHTML = pratinjauHTML(creating ? {} : { ...cur, status: vs().status }, docs.get());
     $('rkP4').innerHTML = riwayatHTML(logOf());
   };
   // tabs: Detail Kontrak, Anggota, Lacak Approval, Pratinjau, Riwayat; the vendor tabs show on all but Detail Kontrak, Tambah Anggota on Anggota only
   $('rkP3').addEventListener('click', ev => { if (ev.target.closest('[data-rkdoc]')) openDoc(cur); });
+  // Lacak Approval sub tabs: click, or arrow keys between the two
+  $('rkP2').addEventListener('click', ev => { const b = ev.target.closest('[data-la]'); if (b) { laTab = +b.dataset.la; renderTabs(); $('rkLa' + laTab).focus(); } });
+  $('rkP2').addEventListener('keydown', ev => { if (!ev.target.closest('[data-la]') || !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return; laTab = 1 - laTab; renderTabs(); $('rkLa' + laTab).focus(); });
   // the vendor row and its panel: on every tab but Detail Kontrak, never while creating
   // the row's bottom line is the panel's top edge; the picked tab covers it, so it opens into the panel
-  const PANEL = ['rounded-b-lg', 'border', 'border-t-0', 'border-line', 'bg-card', 'p-3'];
+  // the panel has no top border: the line the folder tabs sit on is the bottom 1px of #rkVTabs, so the picked tab can cover it
+  const PANEL = ['rounded-tr-lg', 'rounded-b-lg', 'border', 'border-t-0', 'border-line', 'bg-card', 'p-3'];
   const vrow = on => { $('rkVRow').classList.toggle('hidden', !on); PANEL.forEach(c => $('rkBody').classList.toggle(c, on)); };
-  const tabs = kitTabs($('rkTabs'), { onChange: t => { vrow(!creating && t.id !== 'rkT0'); $('rkAdd').classList.toggle('hidden', t.id !== 'rkT1' || locked()); if (team) renderTabs(); $('rkBody').scrollTop = 0; } });
+  const tabs = kitTabs($('rkTabs'), { onChange: t => { vrow(!creating && t.id !== 'rkT0'); $('rkAdd').classList.toggle('hidden', t.id !== 'rkT1' || teamLocked()); if (team) renderTabs(); $('rkBody').scrollTop = 0; } });
   $('rkAdd').addEventListener('click', () => { if (!vSel) { kitToast('Tambah vendor terlebih dahulu'); return; } team.add(); });
   // Daftar Vendor: Nomor, Nama, Email; delete per row while editable
   let vendors = [];
@@ -250,21 +353,24 @@
   // shortcut: Anggota and Riwayat are shared by all vendors of a contract until the kontrak API keeps them per vendor
   let vSel = null;
   // folder tab: a fixed-size SVG on each side for the rounded, slanted edge (same fill and line as the tab); -top-px as absolute
-  // positions from inside the tab's top border. Office icon, accent on the picked tab
-  const VTAB_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0 text-mute group-aria-selected:text-accent" aria-hidden="true"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18ZM6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2M10 6h4M10 10h4M10 14h4M10 18h4"/></svg>';
+  // positions from inside the tab's top border. Right of the name: the vendor's progress (check = Signed, clock = running,
+  // alert = the Approver's turn, dashed circle = Draft); the status as text for screen readers and on hover
+  const VST_ICON = { Signed: ['text-emerald-600', '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>'], 'In Progress': ['text-accent', '<circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/>'],
+    Waiting: ['text-amber-500', '<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/>'], Draft: ['text-mute', '<circle cx="12" cy="12" r="10" stroke-dasharray="4 3"/>'] };
+  const vstIcon = v => { const s = stOf(v), [c, d] = VST_ICON[s] || VST_ICON.Draft; return `<span class="inline-flex ${c}" title="${s}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true">${d}</svg><span class="sr-only">${s}</span></span>`; };
   const renderVTabs = () => {
     if (!vendors.includes(vSel)) { vSel = vendors[0] || null; mountTeam(vSel?.team || []); } // the picked vendor was deleted
     if (!creating && cur) cur.vendor = vSel || undefined;
     const box = $('rkVTabs');
     if (vendors.length) box.setAttribute('role', 'tablist'); else box.removeAttribute('role');
-    box.innerHTML = vendors.length ? vendors.map((v, i) => `<button type="button" role="tab" data-vt="${i}" aria-selected="${v === vSel}" class="group relative shrink-0 h-10 px-3 border-t border-line bg-raise text-[13px] text-mute whitespace-nowrap hover:text-fg aria-selected:bg-card aria-selected:text-fg aria-selected:font-medium aria-selected:z-[2]">
+    box.innerHTML = vendors.length ? vendors.map((v, i) => `<button type="button" role="tab" data-vt="${i}" aria-selected="${v === vSel}" class="group relative shrink-0 aria-selected:-mb-px h-10 px-3 border-t border-line bg-raise text-[13px] text-mute whitespace-nowrap hover:text-fg aria-selected:bg-card aria-selected:text-fg aria-selected:font-medium aria-selected:z-[2]">
         <svg viewBox="0 0 18 40" aria-hidden="true" class="absolute -top-px right-full -mr-px w-[18px] h-10 overflow-visible"><path d="M18 0H16Q12.4 0 11.4 4L1.4 40H18Z" class="fill-raise group-aria-selected:fill-card"/><path d="M18 .5H16Q12.4 .5 11.4 4L1.4 40" fill="none" class="stroke-line"/></svg>
         <svg viewBox="0 0 18 40" aria-hidden="true" class="absolute -top-px left-full -ml-px w-[18px] h-10 overflow-visible"><path d="M0 0H2Q5.6 0 6.6 4L16.6 40H0Z" class="fill-raise group-aria-selected:fill-card"/><path d="M0 .5H2Q5.6 .5 6.6 4L16.6 40" fill="none" class="stroke-line"/></svg>
-        <span class="relative inline-flex items-center gap-2">${VTAB_ICON}${e(v.nama)}</span></button>`).join('')
+        <span class="relative inline-flex items-center gap-2">${e(v.nama)}${!creating && v.status ? vstIcon(v) : ''}</span></button>`).join('')
       : `<div class="pb-2">${none('Belum ada vendor. Tambahkan di Detail Kontrak › Daftar Vendor.')}</div>`;
   };
   // picking a vendor: its team (Grup / Anggota) is shown; the team on screen is kept with the vendor it belongs to
-  const pickVendor = v => { if (vSel && team && v !== vSel) vSel.team = team.get(); vSel = v; mountTeam(v?.team || []); renderVTabs(); renderTabs(); };
+  const pickVendor = v => { if (vSel && team && v !== vSel) vSel.team = members(); vSel = v; mountTeam(v?.team || []); renderVTabs(); renderTabs(); };
   $('rkVTabs').addEventListener('click', ev => { const b = ev.target.closest('[data-vt]'); if (!b) return; pickVendor(vendors[+b.dataset.vt]); });
   const renderVend = () => { vendTbl.setRows([...vendors]); renderVTabs(); };
   $('rkVendT').addEventListener('click', async ev => {
@@ -297,7 +403,7 @@
     const v = vPicked(), dup = v && vendors.some(x => x.no === v.no);
     vErr.textContent = dup ? 'Vendor ini sudah ada di Daftar Vendor.' : 'Pilih vendor dari daftar.';
     if (!v || dup) { vErr.classList.remove('hidden'); vNo.focus(); return; }
-    vendors.push({ ...v, team: [] }); touch(); renderVend(); vD.close();
+    vendors.push({ ...v, team: [], status: 'Draft', log: [{ ...who(CURRENT_USER.name), status: ['Dibuat', 'gray'], at: new Date(), ket: `${v.nama} ditambahkan ke rancangan kontrak.` }] }); touch(); renderVend(); vD.close();
     kitToast(`${v.nama} ditambahkan ke Daftar Vendor`);
   });
   $('rkVendAdd').addEventListener('click', () => {
@@ -306,11 +412,19 @@
   });
   const get = () => ({ vendors: [...vendors], jenis: jenis.get()[0] || '', judul: $('rkJudul').value.trim(), nomor: $('rkNomor').value.trim(), eksepsi: eks.get(), pejabat: pj.value.trim(), jabatanPj: $('rkJabPj').value, ket: $('rkKet').value.trim(), docs: docs.get() });
   // Anggota tables for the Eksepsi in the form; built again (members kept) when Eksepsi changes
-  const mountTeam = ms => { const ex = eks.get(); team = teamProyek($('rkTeam'), ms, { roles: rkRoles(ex), groups: RK_GROUPS, hideEmpty: RK_GROUPS.filter(g => !rkTables(ex).includes(g)), onChange: () => { touch(); if (vSel) vSel.team = team.get(); renderTabs(); } }); };
+  // the Vendor tables list the vendor of the open tab (from Daftar Vendor), read only; members() leaves them out of the saved team
+  const vRows = v => v ? [{ no: 'V-' + v.no, nama: v.nama, jabatan: 'Vendor', fungsi: v.no, direktorat: '-', email: v.email, roles: ['VENDOR (REVIEW DOKUMEN)', 'VENDOR (FINALISASI)'], vendor: true }] : [];
+  const members = () => team.get().filter(m => !m.vendor);
+  // Procurement (review ulang) always holds the people of Procurement (awal): when Procurement changes, the table is built again
+  const mirrorReview = ms => ms.map(m => { const roles = m.roles.filter(r => r !== RK_REVIEW); if (!m.roles.includes('PROCUREMENT')) return { ...m, roles };
+    return { ...m, roles: [...roles, RK_REVIEW], pos: { ...m.pos, [RK_REVIEW]: m.pos?.PROCUREMENT } }; });
+  const mountTeam = ms => { const ex = eks.get(), fixed = mirrorReview(ms.filter(m => !m.vendor)); team = teamProyek($('rkTeam'), [...fixed, ...vRows(vSel)], { roles: rkRoles(ex), groups: RK_GROUPS, hideEmpty: RK_GROUPS.filter(g => !rkTables(ex).includes(g)), onChange: () => {
+    touch(); const ms2 = members(), fixed2 = mirrorReview(ms2); if (JSON.stringify(fixed2) !== JSON.stringify(ms2)) { mountTeam(fixed2); } if (vSel) vSel.team = members(); renderTabs(); } }); };
   const fill = r => {
+    $('rkRef').textContent = r.ref || 'Terbit setelah disimpan';
     jenis.set(r.jenis ? [r.jenis] : []); $('rkJudul').value = r.judul || ''; $('rkNomor').value = r.nomor || ''; eks.set(r.eksepsi || '');
     pj.value = r.pejabat || ''; $('rkJabPj').value = r.jabatanPj || ''; $('rkKet').value = r.ket || ''; docs.clear(); docs.set(r.docs || []); vendors = [...(r.vendors || [])];
-    vSel = null; pickVendor(vendors[0] || null); // the first vendor's team opens
+    vSel = null; pickVendor(vendors.find(v => stOf(v) === 'Waiting') || vendors[0] || null); // role Approver: the vendor at its stage; else the first vendor
     ['rkJenis', 'rkJudul'].forEach(id => showErr(id, false)); showErr('rkEks', false, $('rkEks'));
     dirty = false; saveBtns();
   };
@@ -318,34 +432,23 @@
 
   const shown = () => {
     const s = q.value.trim().toLowerCase(), st = status.get();
-    return rows.filter(r => (!st.length || st.includes(r.status)) && (!s || [r.judul, r.nomor, r.jenis, r.konseptor, r.status].some(v => v.toLowerCase().includes(s))));
+    return rows.filter(r => !(viewOnly() && r.status === 'Draft') && (!st.length || st.includes(stOf(r))) && (!s || [r.judul, r.nomor, r.jenis, r.konseptor, stOf(r)].some(v => v.toLowerCase().includes(s))));
   };
   const card = r => `<button type="button" data-i="${rows.indexOf(r)}" aria-current="${r === cur}" class="w-full flex flex-col p-3 rounded-lg border border-line bg-card text-left hover:bg-hover aria-[current=true]:border-accent/40 aria-[current=true]:bg-accent/10">
       <span class="flex items-baseline justify-between gap-2"><span class="font-medium truncate">${e(r.judul)}</span><span class="shrink-0 text-[12px] text-mute tabular-nums">${kitDmy(r.tanggal)}</span></span>
       <span class="block mt-0.5 text-[12.5px] text-soft truncate">${e(r.nomor || 'Nomor belum ada')} · ${e(r.konseptor)}</span>
-      <span class="flex flex-wrap gap-1.5 mt-2">${kitBadge(r.status, { color: STATUS_COLOR[r.status] })}${kitBadge(r.jenis, { variant: 'outline' })}</span>
+      <span class="flex flex-wrap gap-1.5 mt-2">${kitBadge(stOf(r), { color: STATUS_COLOR[stOf(r)] })}</span>
     </button>`;
-  // list paging: rkPer rows a page; a new search, filter or saved contract goes back to page 1
-  let rkPage = 1, rkPer = 10;
-  const pageBtn = 'min-w-8 h-8 px-2 rounded-lg border border-line bg-field text-soft hover:bg-hover aria-[current=page]:bg-accent aria-[current=page]:border-accent aria-[current=page]:text-white disabled:opacity-40 disabled:pointer-events-none';
   const renderList = () => {
-    const s = shown(), n = Math.max(1, Math.ceil(s.length / rkPer));
-    rkPage = Math.min(rkPage, n);
-    const part = s.slice((rkPage - 1) * rkPer, rkPage * rkPer);
-    list.innerHTML = part.length ? part.map(card).join('') : `<p class="px-2.5 py-10 text-center text-mute">${q.value.trim() || status.get().length ? 'Tidak ada rancangan kontrak yang cocok dengan pencarian atau filter.' : 'Belum ada rancangan kontrak.'}</p>`;
+    const s = shown();
+    list.innerHTML = s.length ? s.map(card).join('') : `<p class="px-2.5 py-10 text-center text-mute">${q.value.trim() || status.get().length ? 'Tidak ada rancangan kontrak yang cocok dengan pencarian atau filter.' : 'Belum ada rancangan kontrak.'}</p>`;
     if (q.value.trim()) list.querySelectorAll('[data-i]').forEach(b => kitMark(b, q.value.trim().toLowerCase()));
-    $('rkPagerInfo').textContent = `Menampilkan ${part.length ? (rkPage - 1) * rkPer + 1 : 0} sampai ${(rkPage - 1) * rkPer + part.length} dari ${s.length} data`;
-    $('rkPages').innerHTML = `<button type="button" data-rp="${rkPage - 1}" aria-label="Halaman sebelumnya" class="${pageBtn}" ${rkPage <= 1 ? 'disabled' : ''}>‹</button>`
-      + kitPageList(rkPage, n).map(p => p === '…' ? '<span class="px-1 text-mute" aria-hidden="true">…</span>' : `<button type="button" data-rp="${p}" class="${pageBtn}" ${p === rkPage ? 'aria-current="page"' : ''}>${p}</button>`).join('')
-      + `<button type="button" data-rp="${rkPage + 1}" aria-label="Halaman berikutnya" class="${pageBtn}" ${rkPage >= n ? 'disabled' : ''}>›</button>`;
   };
-  $('rkPages').addEventListener('click', ev => { const b = ev.target.closest('[data-rp]'); if (!b || b.disabled) return; rkPage = +b.dataset.rp; renderList(); });
-  kitDropdown($('rkPer'), [5, 10, 20].map(n => [n, String(n)]), { selected: [rkPer], onChange: v => { rkPer = v[0]; rkPage = 1; renderList(); } });
   // what the header shows and who may edit: role Approver and a submitted contract read only
   // role Approver: Detail Kontrak and Anggota as read-only text (same look as Permintaan Pemilihan for role Approver)
   const roBox = (t, body) => `<section class="rounded-lg border border-line bg-card px-5 py-4"><h4 class="mb-3 text-[14px] font-semibold">${e(t)}</h4>${body}</section>`;
   const dd = (l, v, full) => `<div class="min-w-0${full ? ' sm:col-span-2' : ''}"><dt class="text-[12px] text-mute">${l}</dt><dd class="mt-0.5 font-medium break-words whitespace-pre-line">${v ? e(v) : '<span class="font-normal text-mute">-</span>'}</dd></div>`;
-  const detailView = r => roBox('Detail Kontrak', `<dl class="grid gap-x-6 gap-y-3.5 sm:grid-cols-2">${dd('Jenis Kontrak', r.jenis) + dd('Judul Kontrak', r.judul) + dd('Nomor Kontrak', r.nomor)
+  const detailView = r => roBox('Detail Kontrak', `<dl class="grid gap-x-6 gap-y-3.5 sm:grid-cols-2">${dd('Nomor Referensi', r.ref) + dd('Jenis Kontrak', r.jenis) + dd('Judul Kontrak', r.judul) + dd('Nomor Kontrak', r.nomor)
       + dd('Eksepsi Rancangan Kontrak', r.eksepsi) + dd('Pejabat Berwenang', r.pejabat) + dd('Jabatan Pejabat Berwenang', r.jabatanPj) + dd('Keterangan', r.ket, 1)}</dl>`)
     + roBox('Daftar Vendor', '<div class="rounded-lg bg-card border border-line scroll-x"><table id="rkVendRO" class="w-max min-w-full text-[13px]"></table></div>')
     + roBox('Dokumen Pendukung', (r.docs || []).length ? `<ul>${r.docs.map(f => fileRow(f.name, size(f.size), urlOf(f))).join('')}</ul>` : none('Belum ada dokumen pendukung.'));
@@ -357,20 +460,25 @@
   }).join('')}</div>`;
   const paint = () => {
     saveBtns();
-    const ro = viewOnly(), lock = locked(), decide = canDecide();
+    const ro = viewOnly(), lock = locked(), decide = canDecide(), prog = inProg();
     $('rkFormH').textContent = creating ? 'Rancangan Kontrak Baru' : cur.judul;
-    $('rkSub').textContent = creating ? 'Disimpan dengan status Draft' : `${cur.nomor || 'Nomor belum ada'} · ${cur.jenis} · ${cur.status}`;
-    renderVend(); $('rkVendAdd').classList.toggle('hidden', lock);
-    [form, $('rkTeam'), $('rkVend')].forEach(x => { x.inert = lock; x.classList.toggle('kit-lock', lock); x.classList.toggle('hidden', ro); });
+    $('rkSub').textContent = creating ? 'Disimpan dengan status Draft' : `${cur.nomor || 'Nomor belum ada'} · ${cur.jenis} · ${stOf(cur)}`;
+    renderVend(); $('rkVendAdd').classList.toggle('hidden', lock && !prog); $('rkVendAdd').disabled = prog;
+    [form, $('rkTeam'), $('rkVend')].forEach(x => { x.classList.toggle('hidden', ro); });
+    // In Progress: every field stays editable, saved with Update Kontrak (vendors stay as submitted)
+    [...form.children].forEach(c => { const l = lock && !prog; c.inert = l; c.classList.toggle('kit-lock', l); });
+    [[$('rkTeam'), teamLocked()], [$('rkVend'), lock && !prog]].forEach(([x, l]) => { x.inert = l; x.classList.toggle('kit-lock', l); });
+    $('rkVendT').inert = prog; // vendors cannot be removed either
     ['rkView', 'rkTeamView'].forEach(id => $(id).classList.toggle('hidden', !ro));
     $('rkView').innerHTML = ro ? detailView(cur) : '';
     if (ro) vendorKit($('rkVendRO'), false).setRows([...(cur.vendors || [])]);
     $('rkTeamView').innerHTML = ro ? teamView(team.get()) : '';
     renderTabs();
-    $('rkActs').classList.toggle('hidden', lock && !decide);
-    $('rkSubmit').classList.toggle('hidden', lock);
-    $('rkAdd').classList.toggle('hidden', lock || $('rkT1').getAttribute('aria-selected') !== 'true');
-    ['rkReject', 'rkApprove'].forEach(id => $(id).classList.toggle('hidden', !decide));
+    $('rkActs').classList.toggle('hidden', lock && !decide && !prog);
+    $('rkUpdate').classList.toggle('hidden', !prog);
+    ['rkSubmit', 'rkDraft2'].forEach(id => $(id).classList.toggle('hidden', lock)); // after Submit: no Save as Draft, no Tambah Vendor
+    $('rkAdd').classList.toggle('hidden', teamLocked() || $('rkT1').getAttribute('aria-selected') !== 'true');
+    $('rkDoApv').classList.toggle('hidden', !decide);
     $('rkNew').classList.toggle('hidden', ro || creating);
     $('rkBack').classList.toggle('hidden', !creating);
     $('rkDraft').classList.toggle('hidden', !creating);
@@ -389,37 +497,109 @@
   // keeps the form on the item; a new one joins the top of the list as Draft and opens there
   const store = () => {
     const v = get();
-    if (creating) { rkPage = 1; const r = { ...v, judul: v.judul || '(Tanpa judul)', status: 'Draft', tanggal: kitIso(), konseptor: CURRENT_USER.name, docId: crypto.randomUUID(), log: [{ ...who(CURRENT_USER.name), status: ['Dibuat', 'gray'], at: new Date(), ket: 'Rancangan kontrak dibuat sebagai draft.' }] }; rows.unshift(r); setCreating(false); open(r); }
+    if (creating) { const r = { ...v, ref: rkRef(rows.length), judul: v.judul || '(Tanpa judul)', status: 'Draft', tanggal: kitIso(), konseptor: CURRENT_USER.name, docId: crypto.randomUUID(), log: [{ ...who(CURRENT_USER.name), status: ['Dibuat', 'gray'], at: new Date(), ket: 'Rancangan kontrak dibuat sebagai draft.' }] }; rows.unshift(r); setCreating(false); open(r); }
     else { Object.assign(cur, v, { judul: v.judul || cur.judul }); dirty = false; renderList(); paint(); }
   };
 
   list.addEventListener('click', async ev => { const b = ev.target.closest('[data-i]'); if (!b || rows[+b.dataset.i] === cur || !(await discardOk())) return; open(rows[+b.dataset.i]); });
-  q.addEventListener('input', () => { rkPage = 1; renderList(); });
+  q.addEventListener('input', () => { renderList(); });
   $('rkNew').addEventListener('click', async () => { if (!(await discardOk())) return; setCreating(true); kitSaved(undefined, false); fill({ team: [] }); tabs.show(0); paint(); $('rkJenis').focus(); });
   $('rkBack').addEventListener('click', async () => { if (!(await discardOk())) return; setCreating(false); open(cur || rows[0]); });
-  $('rkDraft').addEventListener('click', async () => {
-    if (!(await kitConfirm({ tone: 'info', title: 'Save as Draft?', desc: 'Kontrak akan menjadi draft dan tersedia di halaman utama Rancangan Kontrak yaitu di Daftar Rancangan Kontrak. Pilih kontrak untuk melanjutkan mengisi kontrak.', ok: 'Save as Draft' }))) return;
+  const saveDraft = async () => {
+    const desc = creating ? 'Kontrak akan menjadi draft dan tersedia di halaman utama Rancangan Kontrak yaitu di Daftar Rancangan Kontrak. Pilih kontrak untuk melanjutkan mengisi kontrak.' : `Perubahan pada ${cur.judul} disimpan dan statusnya tetap Draft.`;
+    if (!(await kitConfirm({ tone: 'info', title: 'Save as Draft?', desc, ok: 'Save as Draft' }))) return;
     store(); kitToast('Draft tersimpan');
-  });
+  };
+  ['rkDraft', 'rkDraft2'].forEach(id => $(id).addEventListener('click', saveDraft));
   $('rkSubmit').addEventListener('click', async () => {
     if (validate()) { form.querySelector('[aria-invalid=true]')?.focus(); kitToast('Lengkapi field wajib', 'error'); return; }
-    if (!(await kitConfirm({ tone: 'info', title: 'Save rancangan kontrak?', desc: `${get().judul || 'Rancangan kontrak ini'} akan dikirim untuk direview dan statusnya menjadi In Progress.`, ok: 'Save' }))) return;
-    store(); cur.status = 'In Progress'; cur.log.push({ ...who(CURRENT_USER.name), status: ['Diajukan', 'blue'], at: new Date(), ket: 'Rancangan kontrak diajukan untuk direview.' }); renderList(); paint();
-    kitToast('Rancangan kontrak berhasil disimpan');
+    if (!(await kitConfirm({ tone: 'info', title: 'Submit rancangan kontrak?', desc: `${get().judul || 'Rancangan kontrak ini'} akan dikirim untuk direview dan statusnya menjadi In Progress. Setelah disubmit, Save as Draft tidak tersedia lagi dan vendor tidak bisa ditambah.`, ok: 'Submit Kontrak' }))) return;
+    store();
+    // every vendor still in Draft (new, or returned by a Reject) goes for review; vendors already further keep their progress
+    const sent = { ...who(CURRENT_USER.name), status: ['Diajukan', 'blue'], at: new Date(), ket: 'Rancangan kontrak diajukan untuk direview.' };
+    if (cur.vendors?.length) { cur.vendors.filter(v => v.status === 'Draft').forEach(v => { v.status = 'In Progress'; v.done = undefined; v.log.push({ ...sent }); }); sync(cur); }
+    else { cur.status = 'In Progress'; cur.log.push(sent); }
+    renderList(); paint();
+    kitToast('Rancangan kontrak berhasil disubmit');
+  });
+  $('rkUpdate').addEventListener('click', async () => {
+    if (validate()) { tabs.show(0); form.querySelector('[aria-invalid=true]')?.focus(); kitToast('Lengkapi field wajib', 'error'); return; }
+    if (!(await kitConfirm({ tone: 'info', title: 'Update kontrak?', desc: `Perubahan pada ${get().judul || cur.judul} akan disimpan. Status tetap In Progress.`, ok: 'Update Kontrak' }))) return;
+    const upd = { ...who(CURRENT_USER.name), status: ['Diperbarui', 'blue'], at: new Date(), ket: 'Rancangan kontrak diperbarui.' };
+    (cur.vendors?.length ? cur.vendors.map(v => v.log) : [cur.log]).forEach(l => l.push({ ...upd })); // the form belongs to every vendor
+    store(); kitToast('Kontrak berhasil diupdate');
   });
   // Approve / Reject by role Approver: catatan and lampiran from kitDecision; Approve signs the contract, Reject returns it to Draft
   const decide = (status, msg, badge, ket, d) => {
-    cur.log.push({ ...who(CURRENT_USER.name), status: badge, at: new Date(), ket: d.catatan || ket, file: d.lampiran.map(f => f.name).join(', ') });
-    cur.status = status; renderList(); paint(); kitToast(msg);
+    const v = vs(); // the decision is for the open vendor; the contract status follows its vendors
+    v.log.push({ ...who(CURRENT_USER.name), status: badge, at: new Date(), ket: d.catatan || ket, file: d.lampiran.map(f => f.name).join(', ') });
+    v.status = status; v.turn = false; v.done = undefined; sync(cur); kitToast(v === cur ? msg : `${msg} untuk ${v.nama}`);
+    if (cur.status === 'Draft') open(shown()[0]); else { renderList(); paint(); } // a returned contract leaves the Approver's list
   };
-  $('rkApprove').addEventListener('click', async () => {
-    const d = await kitDecision({ tone: 'success', title: 'Approve rancangan kontrak?', desc: `${cur.judul} akan disetujui dan statusnya menjadi Signed.`, ok: 'Approve' });
-    if (d) decide('Signed', 'Rancangan kontrak disetujui', ['Disetujui', 'green'], 'Rancangan kontrak disetujui.', d);
+  // Lakukan Approval: popup with the documents to approve (cards, room for more than one), then Approve / Reject the contract
+  // shortcut: only Rancangan Kontrak Awal needs approval now; add rows to APV_DOCS when other documents join the flow
+  const APV_DOCS = [['Rancangan Kontrak Awal', 'Dokumen hasil rancangan awal dari kontrak', r => openDoc(r, reviewAside)]];
+  document.body.insertAdjacentHTML('beforeend', `<dialog id="rkADlg" aria-labelledby="rkADlgH" class="w-[calc(100vw-24px)] max-w-[960px] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60">
+    <div class="flex flex-col">
+      <div class="flex items-start justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
+        <div class="min-w-0"><h3 id="rkADlgH" class="text-[15px] font-medium">Lakukan Approval</h3><p id="rkADlgS" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
+        <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 shrink-0 rounded-lg text-mute hover:bg-hover hover:text-fg">${icon('M18 6 6 18M6 6l12 12')}</button>
+      </div>
+      <div class="px-5 py-4"><p class="mb-3 text-[12.5px] text-soft">Periksa dokumen berikut sebelum memberikan keputusan.</p><ul id="rkADocs" class="grid gap-2.5"></ul></div>
+      <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line">
+        <button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Cancel</button>
+      </div>
+    </div>
+  </dialog>`);
+  const aDlg = $('rkADlg'), aD = kitDialog(aDlg);
+  // View Document from Lakukan Approval: panel on the right of the preview with Review (decision, note, lampiran) and History (cur.log)
+  const RV = [['approve', 'Approve', 'Setujui rancangan kontrak', 'text-emerald-600', 'has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-500/10', 'M20 6 9 17l-5-5'],
+    ['reject', 'Reject', 'Kembalikan ke Konseptor', 'text-red-500', 'has-[:checked]:border-red-500 has-[:checked]:bg-red-500/10', 'M18 6 6 18M6 6l12 12']];
+  const historyHTML = log => log.length ? `<ol class="space-y-2.5">${[...log].sort((a, b) => b.at - a.at).map(x => `<li class="p-3 rounded-lg border border-line">
+      <div class="flex items-start justify-between gap-2"><span class="min-w-0"><span class="block font-medium truncate">${e(x.nama)}</span><span class="block text-[12px] text-mute truncate">${e(x.jabatan)}</span></span>${kitBadge(x.status[0], { color: x.status[1] })}</div>
+      ${x.ket ? `<p class="mt-1.5 text-[12.5px] text-soft">${e(x.ket)}</p>` : ''}${x.file ? `<p class="mt-1 text-[12px] text-mute break-words">Lampiran: ${e(x.file)}</p>` : ''}
+      <p class="mt-1 text-[12px] text-mute tabular-nums">${when(x.at)}</p></li>`).join('')}</ol>` : none('Belum ada aktivitas.');
+  const reviewAside = el => {
+    el.innerHTML = `<div role="tablist" aria-label="Review dokumen" class="flex gap-1 px-4 pt-2 border-b border-line">${['Review', 'History'].map((l, i) => `<button type="button" role="tab" id="rkRvT${i}" aria-controls="rkRvP${i}" class="h-10 px-3 -mb-px border-b-2 border-transparent text-mute hover:text-fg aria-selected:border-accent aria-selected:text-fg aria-selected:font-medium">${l}</button>`).join('')}</div>
+      <form id="rkRvP0" role="tabpanel" aria-labelledby="rkRvT0" novalidate class="flex-1 min-h-0 flex flex-col [&[hidden]]:hidden">
+        <div class="flex-1 min-h-0 overflow-y-auto p-4 space-y-4">
+          <fieldset><legend class="mb-1.5 text-[12.5px]">Keputusan<span class="text-red-500" aria-hidden="true"> *</span></legend>
+            <div class="flex flex-col gap-2">${RV.map(([v, l, d, c, on, ic]) => `<label class="flex flex-col gap-1 p-3 rounded-lg border border-line bg-field cursor-pointer hover:bg-hover has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-accent/40 ${on}">
+              <input type="radio" name="rkRv" value="${v}" class="sr-only"><span class="flex items-center gap-1.5 font-medium ${c}">${icon(ic)}${l}</span><span class="text-[12px] text-mute">${d}</span></label>`).join('')}</div></fieldset>
+          <div><label for="rkRvNote" class="block mb-1.5 text-[12.5px]">Catatan<span class="text-red-500" aria-hidden="true"> *</span></label>
+            <textarea id="rkRvNote" rows="4" required placeholder="Tulis catatan" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea></div>
+          <div><p class="mb-1.5 text-[12.5px]">Lampiran</p><div id="rkRvUp"></div></div>
+        </div>
+        <div class="px-4 py-3 border-t border-line"><button type="submit" disabled class="${btn1} w-full justify-center disabled:opacity-40 disabled:pointer-events-none">Submit</button></div>
+      </form>
+      <div id="rkRvP1" role="tabpanel" aria-labelledby="rkRvT1" class="flex-1 min-h-0 overflow-y-auto p-4">${historyHTML(logOf())}</div>`;
+    kitTabs(el);
+    const f = $('rkRvP0'), note = $('rkRvNote'), btn = f.querySelector('[type=submit]');
+    const up = kitUpload($('rkRvUp'), { accept: '.pdf,.docx,.xlsx,.jpg,.jpeg,.png', maxMB: 10, multiple: true });
+    const pick = () => f.querySelector('[name=rkRv]:checked')?.value;
+    const check = () => { btn.disabled = !pick() || !note.value.trim(); };
+    f.addEventListener('input', check); f.addEventListener('change', check);
+    f.addEventListener('submit', async ev => {
+      ev.preventDefault(); check(); if (btn.disabled) return;
+      const ok = pick() === 'approve', d = { catatan: note.value.trim(), lampiran: up.get() };
+      if (!(await kitConfirm({ tone: ok ? 'info' : 'warning', title: ok ? 'Approve rancangan kontrak?' : 'Reject rancangan kontrak?', desc: `${cur.judul}${vSel ? ` untuk ${vSel.nama}` : ''} ${ok ? 'akan disetujui dan statusnya menjadi Signed.' : 'dikembalikan ke Konseptor dengan status Draft.'}`, ok: ok ? 'Approve' : 'Reject' }))) return;
+      $('kitPrev').close(); aD.close();
+      if (ok) decide('Signed', 'Rancangan kontrak disetujui', ['Disetujui', 'green'], 'Rancangan kontrak disetujui.', d);
+      else decide('Draft', 'Rancangan kontrak ditolak', ['Ditolak', 'red'], 'Rancangan kontrak ditolak.', d);
+    });
+  };
+  $('rkDoApv').addEventListener('click', () => {
+    $('rkADlgS').textContent = [cur.judul, vSel?.nama, cur.ref || cur.nomor].filter(Boolean).join(' · ');
+    $('rkADocs').innerHTML = APV_DOCS.map(([t, desc], i) => `<li class="flex items-center gap-3 p-3 rounded-lg border border-line bg-raise/40">
+        <span class="grid place-items-center w-10 h-10 shrink-0 rounded-lg bg-accent/10 text-accent">${icon('M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7zM14 2v4a2 2 0 0 0 2 2h4M10 13h4M10 17h4')}</span>
+        <span class="min-w-0 flex-1"><span class="block font-medium truncate">${e(t)}</span><span class="block text-[12px] text-mute truncate">${e(desc)}</span>
+          <span class="block text-[12px] text-mute truncate">${e(cur.nomor || 'Nomor belum ada')} · ID ${e(cur.docId || '-')}</span></span>
+        ${kitViewDocBtn({ attrs: `data-apvdoc="${i}"` })}</li>`).join('');
+    aD.open();
   });
-  $('rkReject').addEventListener('click', async () => {
-    const d = await kitDecision({ tone: 'warning', title: 'Reject rancangan kontrak?', desc: `${cur.judul} dikembalikan ke Konseptor dengan status Draft.`, ok: 'Reject', note: 'Alasan', required: true });
-    if (d) decide('Draft', 'Rancangan kontrak ditolak', ['Ditolak', 'red'], 'Rancangan kontrak ditolak.', d);
+  aDlg.addEventListener('click', async ev => {
+    const v = ev.target.closest('[data-apvdoc]'); if (v) APV_DOCS[v.dataset.apvdoc][2](cur);
   });
-  addEventListener('rolechange', () => { if (viewOnly() && creating) { setCreating(false); open(cur || rows[0]); } else paint(); });
-  open(rows[0]);
+  addEventListener('rolechange', () => { status.options(stOpts()); if (viewOnly() && (creating || cur?.status === 'Draft')) { setCreating(false); open(shown()[0]); } else { renderList(); paint(); } });
+  open(shown()[0] || rows[0]);
 })();
