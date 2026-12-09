@@ -5,8 +5,9 @@ const item = (label, d, href = '#') => ({ label, href, icon: icon(d) });
 // signed-in account (shortcut: fixed until login exists); used by the profile menu and as "Dibuat Oleh" on new items
 const CURRENT_USER = { name: 'Wildan Ramadhan', email: 'mk.wildan.ramadhan@mitrakerja.pertamina.com', role: 'Admin', initials: 'WR' };
 // role switch (sidebar bottom). shortcut: demo switch, nothing is gated yet; pages read <html data-role> or listen for 'rolechange'
-const ROLES = ['Konseptor', 'Procurement', 'Approver', 'Admin'];
-const ROLE_HIDE = { Konseptor: ['Periode Input dan Perubahan PPL', 'Rancangan Kontrak'] }; // menu groups or items a role does not see
+const ROLES = ['Konseptor', 'Procurement', 'Approver', 'Vendor', 'Admin'];
+// Vendor (I-Vendor) only reviews contracts: Rancangan Kontrak is its one menu besides the Dashboard
+const ROLE_HIDE = { Konseptor: ['Periode Input dan Perubahan PPL', 'Rancangan Kontrak'], Vendor: ['Procurement Plan List', 'Master', 'Permintaan Pemilihan Penyedia Barang & Jasa'] }; // menu groups or items a role does not see
 try { if (localStorage.role === 'View') localStorage.role = 'Approver'; if (ROLES.includes(localStorage.role)) CURRENT_USER.role = localStorage.role; } catch (e) {} // View was renamed Approver
 document.documentElement.dataset.role = CURRENT_USER.role.toLowerCase();
 // WhatsApp help (floating button, bottom right). shortcut: no help-desk number yet, so wa.me opens WhatsApp to pick a contact;
@@ -74,7 +75,7 @@ const MENU = [
   <div id="sideNav" class="flex-1 min-h-0"></div>
   <div data-hide-rail class="shrink-0 px-2.5 py-2.5 border-t border-line">
     <p class="px-1 pb-1.5 text-[11.5px] text-mute">Role</p>
-    <div id="roleSwitch" role="radiogroup" aria-label="Ganti role" class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-field border border-line">${ROLES.map(r => `<button type="button" role="radio" data-role="${r}" class="h-7 rounded-md text-[12px] text-mute hover:text-fg aria-checked:bg-accent aria-checked:text-white">${r}</button>`).join('')}</div>
+    <div id="roleSwitch" role="radiogroup" aria-label="Ganti role" class="grid grid-cols-2 gap-1 p-1 rounded-lg bg-field border border-line">${ROLES.map(r => `<button type="button" role="radio" data-role="${r}" class="h-7 rounded-md last:odd:col-span-2 text-[12px] text-mute hover:text-fg aria-checked:bg-accent aria-checked:text-white">${r}</button>`).join('')}</div>
   </div>
 </aside>`);
 
@@ -89,7 +90,8 @@ const MENU = [
     <nav aria-label="Breadcrumb" class="flex items-center gap-1.5 text-[13px] text-mute min-w-0"><span class="truncate">${K.esc(group?.label || '')}</span>${chev}${crumb ? `<a href="${K.esc(here)}" class="truncate hover:text-fg">${K.esc(page?.label || '')}</a>${chev}<span class="truncate text-fg" aria-current="page">${K.esc(crumb)}</span>` : `<span class="truncate text-fg" aria-current="page">${K.esc(page?.label || '')}</span>`}</nav>
   </div>
   <div class="flex items-center gap-2">
-    <button id="guideBtn" type="button" aria-haspopup="dialog" class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-line bg-field text-[12.5px] text-fg hover:bg-hover">${icon('M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z')}<span class="hidden sm:inline">User Guide</span></button>
+    <button id="duBtn" type="button" aria-haspopup="dialog" class="shrink-0 whitespace-nowrap relative inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-line bg-field text-[12.5px] text-fg hover:bg-hover">${icon('M12 3l1.9 5.8 5.8 1.9-5.8 1.9L12 18.4l-1.9-5.8-5.8-1.9 5.8-1.9zM19 3v4M21 5h-4')}<span class="hidden sm:inline">Design Update</span><span data-du-dot hidden class="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-field"></span></button>
+    <button id="guideBtn" type="button" aria-haspopup="dialog" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-line bg-field text-[12.5px] text-fg hover:bg-hover">${icon('M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z')}<span class="hidden sm:inline">User Guide</span></button>
     <button id="themeBtn" type="button" class="${box}" aria-label="Ganti tema" title="Ganti tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 hidden dark:block" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 block dark:hidden" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
     <button id="notifBtn" type="button" class="relative ${box}" aria-label="Notifikasi">${icon('M10.27 21a2 2 0 0 0 3.46 0M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33')}<span data-dot hidden class="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-field"></span></button>
     <button id="profBtn" type="button" class="ml-0.5 grid place-items-center w-7 h-7 rounded-full bg-accent text-white text-[11px] font-semibold ring-2 ring-line hover:ring-line3" aria-label="Profil: ${K.esc(CURRENT_USER.name)}">${K.esc(CURRENT_USER.initials)}</button>
@@ -232,6 +234,74 @@ const MENU = [
     const g = GUIDES[+v.dataset.guide];
     kitPreview({ title: g.title, sub: g.desc, pages: [pageHtml(g)], download: () => download(g) });
   });
+  // Design Update (navbar): daily patch notes (design-updates.js) with before / after; the CTA opens the page, clicks its way to
+  // the changed spot (go.open), scrolls to it and highlights it. Across pages the step list waits in sessionStorage.duGo
+  const DU = typeof DESIGN_UPDATES !== 'undefined' ? DESIGN_UPDATES : [];
+  const DU_KAT = { Desain: 'info', 'Mekanisme Flow': 'warning', Lainnya: 'gray' };
+  const duDate = d => new Date(d + 'T00:00').toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+  let duKat = 'Semua', duDay = DU[0]?.date; // the picked day (left bar) and category
+  const duItem = (it, key) => `<li class="rounded-lg border border-line bg-card p-4">
+      <div class="flex flex-wrap items-center gap-1.5">${kitBadge(it.kategori, { color: DU_KAT[it.kategori] || 'gray', variant: 'outline' })}<span class="text-[12px] text-mute">${K.esc(it.menu)}</span></div>
+      <h4 class="mt-1.5 text-[14px] font-medium">${K.esc(it.judul)}</h4>
+      <p class="mt-0.5 text-[12.5px] text-soft">${K.esc(it.ket)}</p>
+      <div class="mt-3 grid gap-2 sm:grid-cols-2 text-[12px]">${[['Sebelum', it.before], ['Sesudah', it.after]].map(([l, h], j) => `<div class="min-w-0 rounded-lg border ${j ? 'border-accent/40 bg-accent/5' : 'border-line bg-raise/40'} p-3"><p class="mb-2 text-[11px] font-semibold uppercase tracking-wide ${j ? 'text-accent' : 'text-mute'}">${l}</p>${h}</div>`).join('')}</div>
+      ${it.go ? `<div class="mt-3 flex justify-end"><button type="button" data-du-go="${key}" class="${gb2}">Lihat perubahan${icon('M5 12h14M12 5l7 7-7 7')}</button></div>` : ''}
+    </li>`;
+  document.body.insertAdjacentHTML('beforeend', `<style>.du-hl{outline:2px solid rgb(var(--accent));outline-offset:3px;animation:duPulse 1.1s ease-out 3}@keyframes duPulse{0%{box-shadow:0 0 0 0 rgb(var(--accent)/.45)}100%{box-shadow:0 0 0 14px rgb(var(--accent)/0)}}@media (prefers-reduced-motion:reduce){.du-hl{animation:none}}</style>
+  <dialog id="duDlg" aria-labelledby="duH" class="${dlgCls} max-w-[1100px] h-[calc(100vh-48px)]">
+    <div class="flex flex-col h-full">
+      <div class="flex items-center gap-3 px-5 pt-4 pb-3.5 border-b border-line">
+        <div class="min-w-0 flex-1"><h3 id="duH" class="text-[15px] font-medium">Design Update</h3><p class="mt-0.5 text-[12.5px] text-mute">Catatan perubahan desain, alur, dan lainnya per hari</p></div>
+        <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${xIco}</button>
+      </div>
+      <div class="flex flex-col sm:flex-row flex-1 min-h-0">
+        <!-- left bar: one button per day (newest first); the picked day's changes show on the right -->
+        <nav id="duDays" aria-label="Tanggal update" class="flex sm:flex-col gap-1 shrink-0 sm:w-[176px] p-3 border-b sm:border-b-0 sm:border-r border-line bg-raise/40 overflow-x-auto sm:overflow-y-auto"></nav>
+        <div class="flex flex-col flex-1 min-w-0 min-h-0">
+          <div role="group" aria-label="Filter kategori" class="flex flex-wrap gap-1.5 px-5 pt-3">${['Semua', ...Object.keys(DU_KAT)].map(k => `<button type="button" data-du-kat="${k}" aria-pressed="${k === 'Semua'}" class="h-7 px-3 rounded-full border border-line text-[12.5px] text-soft hover:bg-hover aria-pressed:bg-accent aria-pressed:border-accent aria-pressed:text-white">${k}</button>`).join('')}</div>
+          <div id="duList" class="flex-1 min-h-0 overflow-y-auto px-5 pb-5"></div>
+        </div>
+      </div>
+    </div>
+  </dialog>`);
+  const duList = document.getElementById('duList'), duDays = document.getElementById('duDays'), duDot = document.querySelector('[data-du-dot]');
+  const duOf = d => d.items.map((it, ii) => [it, `${DU.indexOf(d)}-${ii}`]).filter(([it]) => duKat === 'Semua' || it.kategori === duKat);
+  const duRender = () => {
+    duDays.innerHTML = DU.map(d => `<button type="button" data-du-day="${d.date}" aria-current="${d.date === duDay}" class="shrink-0 w-full text-left px-3 py-2 rounded-lg text-[12.5px] text-soft hover:bg-hover aria-[current=true]:bg-accent/10 aria-[current=true]:text-accent">
+        <span class="block font-medium whitespace-nowrap">${duDate(d.date)}</span><span class="block text-[11.5px] text-mute whitespace-nowrap">${duOf(d).length} perubahan</span></button>`).join('');
+    const d = DU.find(x => x.date === duDay), list = d ? duOf(d) : [];
+    duList.innerHTML = `<h3 class="sticky top-0 z-10 py-2.5 bg-card text-[12.5px] font-semibold text-fg">${d ? duDate(d.date) : ''} <span class="font-normal text-mute">· ${list.length} perubahan</span></h3>`
+      + (list.length ? `<ul class="space-y-3">${list.map(([it, key]) => duItem(it, key)).join('')}</ul>` : '<p class="py-12 text-center text-mute">Belum ada perubahan untuk kategori ini di tanggal ini.</p>');
+  };
+  duDot.hidden = !(DU[0] && DU[0].date > (localStorage.duSeen || '')); // a red dot until the newest day was seen
+  const du = kitDialog(document.getElementById('duDlg'));
+  document.getElementById('duBtn').addEventListener('click', () => {
+    duRender(); du.open(); duList.scrollTop = 0;
+    if (DU[0]) { try { localStorage.duSeen = DU[0].date; } catch (e) {} duDot.hidden = true; }
+  });
+  // a step or target: a selector, or { sel, has } = the first match whose text contains has; waits until it is visible (max 3 s)
+  const duFind = s => typeof s === 'string' ? document.querySelector(s) : [...document.querySelectorAll(s.sel)].find(el => el.textContent.includes(s.has)) || null;
+  const duWait = s => new Promise(res => { const t0 = Date.now(); const tick = () => { const el = duFind(s); if (el && el.getClientRects().length) return res(el); if (Date.now() - t0 > 3000) return res(null); setTimeout(tick, 100); }; tick(); });
+  const duRun = async go => {
+    if (go.role && go.role !== CURRENT_USER.role) { setRole(go.role, true); await new Promise(r => setTimeout(r, 300)); }
+    for (const s of go.open || []) { const el = await duWait(s); if (!el) break; el.click(); await new Promise(r => setTimeout(r, 300)); }
+    const t = await duWait(go.target);
+    if (!t) return kitToast('Lokasi perubahan tidak ditemukan', 'error');
+    t.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    t.classList.remove('du-hl'); void t.offsetWidth; t.classList.add('du-hl');
+    setTimeout(() => t.classList.remove('du-hl'), 3400);
+  };
+  document.getElementById('duDlg').addEventListener('click', ev => {
+    const k = ev.target.closest('[data-du-kat]'), g = ev.target.closest('[data-du-go]'), day = ev.target.closest('[data-du-day]');
+    if (day) { duDay = day.dataset.duDay; duRender(); duList.scrollTop = 0; }
+    if (k) { duKat = k.dataset.duKat; document.querySelectorAll('[data-du-kat]').forEach(b => b.setAttribute('aria-pressed', b === k)); duRender(); duList.scrollTop = 0; }
+    if (!g) return;
+    const [di, ii] = g.dataset.duGo.split('-').map(Number), go = DU[di].items[ii].go;
+    du.close();
+    if (go.href && !location.pathname.endsWith('/' + go.href)) { try { sessionStorage.duGo = JSON.stringify(go); } catch (e) {} location.href = go.href; }
+    else duRun(go);
+  });
+  try { const go = sessionStorage.duGo && JSON.parse(sessionStorage.duGo); if (go) { delete sessionStorage.duGo; addEventListener('load', () => setTimeout(() => duRun(go), 200)); } } catch (e) {}
   document.getElementById('themeBtn').addEventListener('click', () => kitTheme(html.classList.contains('dark') ? 'light' : 'dark'));
   // Notifications: approval updates by others on the user's PPL, and PPL assigned to the user (approver, PIC). A click opens
   // the PPL's Lihat Detail on its page (?ppc=). Read state lasts for the session. shortcut: fixed list matching the sample

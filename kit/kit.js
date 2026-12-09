@@ -199,8 +199,9 @@ const KIT_MORE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 // toolbar = { search, date: key, start, end, maxDays } (search: all columns by default, [keys] to narrow, false to hide) puts the standard table toolbar into [data-toolbar] (created if missing):
 // a search bar over those keys and a "Mulai – Sampai" date range (default today) over the date key ('yyyy-mm-dd'). [data-period] shows the period.
 const KIT_COL_MIN = 40; // narrowest a resized column can get (px)
-function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100], render, numbered = false, empty = 'Belum ada data.', filterLabel, filterOptions = {}, stickyLeft = 0, actions, onAction = () => {}, toolbar = null, resizable = false } = {}) {
-  const st = { key: null, dir: 0, page: 1, per: perPage };
+function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100], render, numbered = false, empty = 'Belum ada data.', filterLabel, filterOptions = {}, stickyLeft = 0, actions, onAction = () => {}, toolbar = null, resizable = false, footer = true } = {}) {
+  // footer: false hides the info, the pages and Baris per halaman; every row shows on one page
+  const st = { key: null, dir: 0, page: 1, per: footer ? perPage : Number.MAX_SAFE_INTEGER }; // not Infinity: (page - 1) * Infinity is NaN, which empties the slice
   // resizable (as ONE FIS): a small line between header cells; drag or ←/→ moves the boundary of columns i and i+1, double-click restores the content widths
   const nCells = cols.length + (numbered ? 1 : 0) + (actions ? 1 : 0);
   let cw = null; // header cell widths (px) once the user resized, kept across re-renders (sort, page, filter)
@@ -327,6 +328,7 @@ function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100],
   let foot = box.querySelector('[data-footer]');
   if (!foot) { foot = document.createElement('div'); foot.dataset.footer = ''; (table.closest('.scroll-x, .overflow-x-auto') || table).after(foot); }
   if (!foot.className) foot.className = 'grid sm:grid-cols-[1fr_auto_1fr] items-center gap-x-4 gap-y-2.5 px-2.5 pt-3 pb-1.5 text-[13px]';
+  foot.classList.toggle('hidden', !footer);
   foot.innerHTML = `<span data-info class="text-mute tabular-nums" aria-live="polite"></span><nav data-pages aria-label="Halaman tabel" class="flex items-center gap-1"></nav><div class="flex items-center gap-2 sm:justify-end"><span class="text-mute">Baris per halaman:</span><button type="button" data-per class="ddb !min-w-0" aria-label="Baris per halaman"></button></div>`;
   const perOpts = [...new Set([perPage, ...perOptions])].sort((a, b) => a - b);
   kitDropdown(foot.querySelector('[data-per]'), perOpts.map(n => [n, String(n)]), { selected: [st.per], onChange: v => { st.per = v[0]; st.page = 1; ui(); } });
@@ -400,10 +402,40 @@ function kitViewDocBtn({ href = '', name = '', sub = '', attrs = '', size = 'sm'
   const doc = href ? ` data-viewdoc="${K.esc(href)}" data-name="${K.esc(name)}" data-sub="${K.esc(sub)}"` : '';
   return `<button type="button"${doc} ${attrs} aria-haspopup="dialog"${name ? ` aria-label="View document ${K.esc(name)}"` : ''} class="inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap ${size === 'md' ? 'h-9 px-4' : 'h-7 px-2.5 text-[12.5px]'} rounded-lg border border-line bg-field text-soft hover:bg-hover">${KIT_EYE}View Document</button>`;
 }
-// preview a document by its URL: PDF / HTML / text in a frame, an image as is, other types a note to use Download
-function kitPreviewDoc({ href, name = 'Dokumen', sub = '' }) {
+// PDF per halaman: pdf.js (dimuat saat dipakai) merender tiap halaman jadi gambar, lalu jadi halaman kit (thumbnail dan "x / n" ikut).
+// Gagal dimuat (mis. offline): null, pemanggil jatuh ke kitPdfFrame. Document reader baru wajib lewat kitPreview / kitPreviewDoc / kitPdfPages,
+// jangan membuat iframe PDF sendiri, supaya tampilannya sama di semua halaman.
+const KIT_PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174';
+let kitPdfJs = null;
+const kitPdfLib = () => kitPdfJs ||= new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = KIT_PDFJS + '/pdf.min.js';
+  s.onload = () => { window.pdfjsLib.GlobalWorkerOptions.workerSrc = KIT_PDFJS + '/pdf.worker.min.js'; ok(window.pdfjsLib); };
+  s.onerror = () => { kitPdfJs = null; s.remove(); no(new Error('pdf.js')); };
+  document.head.appendChild(s);
+});
+async function kitPdfPages(url) {
+  try {
+    const lib = await kitPdfLib(), pdf = await lib.getDocument(url).promise, pages = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const p = await pdf.getPage(i), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: 1200 / v0.width });
+      const c = document.createElement('canvas'); c.width = v.width; c.height = v.height;
+      await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
+      pages.push(`<img src="${c.toDataURL('image/jpeg', 0.92)}" alt="Halaman ${i}" style="display:block;width:600px;max-width:none;margin:-56px -60px">`);
+    }
+    return pages;
+  } catch { return null; }
+}
+// a PDF in a frame without the browser's toolbar and side panel (fallback when pdf.js is not available)
+const kitPdfFrame = (url, name) => `<iframe src="${K.esc(url)}#toolbar=0&navpanes=0&view=FitH" title="Pratinjau ${K.esc(name)}" class="w-full h-full min-h-[60vh] rounded bg-white shadow-md"></iframe>`;
+// preview a document by its URL: PDF per halaman, HTML / text as a kit page, an image as is, other types a note to use Download
+async function kitPreviewDoc({ href, name = 'Dokumen', sub = '' }) {
   const ext = (name.split('.').pop() || '').toLowerCase(), src = K.esc(href);
-  const body = ['pdf', 'html', 'htm', 'txt'].includes(ext) ? `<iframe src="${src}" title="Pratinjau ${K.esc(name)}" class="w-full h-full min-h-[60vh] rounded-lg bg-white"></iframe>`
+  if (['html', 'htm', 'txt'].includes(ext)) { // a text document becomes a kit page (same look as the Rancangan Kontrak pages)
+    const t = await fetch(href).then(r => r.text()).catch(() => null);
+    if (t != null) return kitPreview({ title: name, sub, download: { href, name }, pages: [ext === 'txt' ? `<pre style="margin:0;white-space:pre-wrap;font:inherit">${K.esc(t)}</pre>` : new DOMParser().parseFromString(t, 'text/html').body.innerHTML] });
+  }
+  if (ext === 'pdf') { const pages = await kitPdfPages(href); if (pages) return kitPreview({ title: name, sub, download: { href, name }, pages }); }
+  const body = ext === 'pdf' ? kitPdfFrame(href, name)
     : ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg'].includes(ext) ? `<img src="${src}" alt="${K.esc(name)}" class="max-w-full max-h-full mx-auto rounded-lg">`
     : `<div class="py-20 text-center"><p class="text-mute">Pratinjau tidak tersedia untuk file ${K.esc(ext.toUpperCase())}. Gunakan Download untuk membukanya.</p></div>`;
   kitPreview({ title: name, sub, body, download: { href, name } });
@@ -1009,9 +1041,10 @@ function kitFileField(el, { accept = '', maxMB = 5, label = 'File', placeholder 
   box.addEventListener('dragleave', () => box.classList.remove('!border-accent'));
   box.addEventListener('drop', e => { e.preventDefault(); box.classList.remove('!border-accent'); pick(e.dataTransfer.files[0]); });
   rm.addEventListener('click', () => { file = null; paint(); onChange(null); input.focus(); });
-  viewBtn.addEventListener('click', () => {
+  viewBtn.addEventListener('click', async () => {
     const blob = file instanceof Blob, url = blob && URL.createObjectURL(file), download = blob ? { href: url, name: file.name } : null;
-    if (blob && /\.pdf$/i.test(file.name)) return kitPreview({ title: file.name, sub: label, download, body: `<iframe src="${url}" title="${K.esc(file.name)}" class="w-full h-full rounded bg-white"></iframe>` });
+    if (file.page) return kitPreview({ title: file.name, sub: label, download, pages: [file.page] }); // sample file with its page
+    if (blob && /\.pdf$/i.test(file.name)) { const pages = await kitPdfPages(url); return kitPreview({ title: file.name, sub: label, download, ...(pages ? { pages } : { body: kitPdfFrame(url, file.name) }) }); }
     // shortcut: a file saved earlier is only a name here (no file server yet), so the preview is a placeholder page
     kitPreview({ title: file.name, sub: label, download, pages: [`<h1 style="margin:0 0 12px;font-size:18px;font-weight:600">${K.esc(file.name)}</h1><p>${K.esc(label)}</p><p style="color:#777">${blob ? 'Pratinjau hanya tersedia untuk PDF. Gunakan Download untuk membuka file ini.' : 'Pratinjau isi dokumen tersedia setelah file tersimpan di server.'}</p>`] });
   });

@@ -15,7 +15,9 @@ function samplePdf(name, title, lines) {
   const at = objs.map((o, i) => { const p = pdf.length; pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; return p; });
   const x = pdf.length;
   pdf += `xref\n0 ${objs.length + 1}\n0000000000 65535 f \n${at.map(p => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objs.length + 1} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`;
-  return new File([pdf], name, { type: 'application/pdf' });
+  const f = new File([pdf], name, { type: 'application/pdf' });
+  f.page = `<h1 style="margin:0 0 16px;font-size:16px;font-weight:700">${K.esc(title)}</h1>${lines.map(l => `<p style="margin:0 0 4px">${K.esc(l) || '&nbsp;'}</p>`).join('')}`; // View Document shows it as a kit page
+  return f;
 }
 // zip without compression (stored), enough for a small .xlsx
 const crcTable = Array.from({ length: 256 }, (_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
@@ -48,6 +50,8 @@ function sampleXlsx(name, rows) {
     ['xl/worksheets/sheet1.xml', sheet],
   ]), name, { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
   f.rows = rows;
+  const td = 'padding:4px 6px;border:1px solid rgba(0,0,0,.2)';
+  f.page = `<p style="margin:0 0 12px;font-size:13px;font-weight:700;text-align:center">${K.esc(name.replace(/\.xlsx$/i, ''))}</p><table style="width:100%;border-collapse:collapse;font-size:10.5px">${rows.map((r, i) => `<tr${i ? '' : ' style="background:rgba(0,0,0,.05);font-weight:600"'}>${r.map(v => `<td style="${td}${typeof v === 'number' ? ';text-align:right' : ''}">${typeof v === 'number' ? kitFmt(v) : K.esc(v)}</td>`).join('')}</tr>`).join('')}</table>`;
   return f;
 }
 

@@ -59,7 +59,7 @@ function teamProyek(el, members = [], { onChange = () => {}, roles = TEAM_ROLES,
   };
   // Action: order handle (only with 2+ rows; drag, or ↑/↓ on the keyboard) and delete; manual order, so no column sorting
   const tables = roles.map((role, i) => kitTable(el.querySelector(`[data-role-table="${i}"]`), [['nama', 'Nama', false], ['jabatan', 'Jabatan', false], ['fungsi', 'Fungsi', false], ['direktorat', 'Direktorat', false], ['act', 'Action', false]], [], {
-    numbered: true, perPage: 10, empty: `Belum ada ${role}.`,
+    numbered: true, perPage: 10, footer: false, empty: `Belum ada ${role}.`,
     render: (m, k) => k === 'act'
       ? `<div class="flex items-center gap-1">${rowsOf(role).length > 1 ? `<button type="button" data-grip="${e(m.no)}" draggable="true" aria-label="Reorder ${e(m.nama)}: seret, atau tekan panah atas/bawah" title="Seret untuk mengubah urutan" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg cursor-grab active:cursor-grabbing">${grip}</button>` : ''}${m.vendor ? '<span class="px-1 text-[12px] text-mute whitespace-nowrap">Dari Daftar Vendor</span>' : `<button type="button" data-del="${e(m.no)}" aria-label="Delete ${e(m.nama)}" title="Delete" class="grid place-items-center w-7 h-7 rounded-lg text-red-500 hover:bg-red-500/10">${trash}</button>`}</div>`
       : e(m[k]) + (i === 0 && k === 'nama' && m.coAuthor ? ` ${kitBadge('Co-Author', { color: 'info' })}` : ''),

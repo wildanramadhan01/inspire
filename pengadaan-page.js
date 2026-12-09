@@ -114,7 +114,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
 </div>`);
 
   const $ = id => document.getElementById(id);
-  const STATUS_COLOR = { Draft: 'warning', 'In Progress': 'info', Signed: 'success' };
+  const STATUS_COLOR = { Draft: 'gray', 'In Progress': 'info', Signed: 'success' };
   const openRk = r => kitToast(`Membuka Dokumen RK ${r.rks}`, 'info'); // shortcut: no document viewer yet
   const copyLink = r => {
     const url = `${location.origin}/dokumen-pekerjaan/${encodeURIComponent(r.rks)}`; // shortcut: placeholder link format until the real route exists
@@ -169,6 +169,8 @@ function pengadaanPage({ title, noun, rows, split = false }) {
     // role Approver (app.js role switch) only reads: steps 1, 2 and 4 show their data as text (dtView), RKS opens read-only,
     // no Buat / Simpan / Submit; Approve and Reject in the item header
     const viewOnly = () => CURRENT_USER.role === 'Approver';
+    // a submitted item (not Draft) is read-only for every role: same view as the Approver
+    const locked = () => viewOnly() || (!creating && !!cur && cur.status !== 'Draft');
     const roBox = (t, body) => `<section class="rounded-lg border border-line bg-card px-5 py-4"><h4 class="mb-3 text-[14px] font-semibold">${e(t)}</h4>${body}</section>`;
     const none = '<p class="text-mute">-</p>';
     const teamView = members => `<div class="space-y-3">${TEAM_ROLES.map(role => { const ms = members.filter(m => m.roles.includes(role)).sort((a, b) => (a.pos?.[role] ?? 1e9) - (b.pos?.[role] ?? 1e9));
@@ -205,7 +207,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
         li.firstElementChild.textContent = i + 1; // the number stays, also on a step already passed (kit shows a check)
         li.classList.add('cursor-pointer', 'hover:border-line3');
       });
-      const ro = viewOnly(), roStep = ro && [1, 2, 4].includes(step);
+      const ro = locked(), roStep = ro && [1, 2, 4].includes(step);
       $('dtForm').classList.toggle('hidden', step !== 1 || ro);
       $('dtTeam').classList.toggle('hidden', step !== 2 || ro);
       $('dtRks').classList.toggle('hidden', step !== 3);
@@ -219,7 +221,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       $('dtStepAdd').classList.toggle('hidden', step !== 2 || ro);
       $('dtTemplate').classList.toggle('hidden', step !== 1 || ro);
       save.classList.toggle('hidden', ro);
-      $('newBtn').classList.toggle('hidden', ro || creating);
+      $('newBtn').classList.toggle('hidden', viewOnly() || creating);
       const sub = $('dtSubmit'), sent = !creating && cur?.status !== 'Draft';
       sub.classList.toggle('hidden', step !== 5 || ro);
       sub.disabled = sent; sub.title = sent ? `Sudah disubmit (${cur.status})` : '';
@@ -260,7 +262,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
     };
     const go = n => {
       // shortcut: steps can be opened with mandatory fields still empty (prototype); restore the form.validate() check here when needed
-      if (n === 3 && step !== 3 && !viewOnly()) rksWarning(); // every time RKS is entered
+      if (n === 3 && step !== 3 && !locked()) rksWarning(); // every time RKS is entered
       step = n; renderSteps();
     };
     // Save as Draft of an item stays clickable (dirty only drives the "buang perubahan" prompt); on Buat it is enabled by the first change
@@ -304,9 +306,9 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       $('dtSub').textContent = `${r.rks} · KBO ${r.kbo} · ${r.konseptor}`;
       form = detailPekerjaan($('dtForm'), r.detail || { nomor: r.rks, createBy: r.konseptor, fungsi: r.kbo, jenis: r.jenis, lokasi: r.lokasi, judul: r.nama }, { onChange });
       team = teamProyek($('dtTeam'), r.team || sampleTeam(r.konseptor), { onChange }); // until saved, a sample team (team-proyek.js)
-      rks = rksStep($('dtRks'), r.rksDoc || {}, { readonly: viewOnly(), onChange, detail: () => form.get(), autosave: v => { r.rksDoc = v; } }); // RKS/RK edits save themselves
+      rks = rksStep($('dtRks'), r.rksDoc || {}, { readonly: locked(), onChange, detail: () => form.get(), autosave: v => { r.rksDoc = v; } }); // RKS/RK edits save themselves
       dok = dokumenPendukung($('dtDok'), r.dok || {}, { onChange });
-      pst = persetujuanStep($('dtPst'), { readonly: viewOnly(), item: r, detail: () => form.get(), team: () => team.get(), dok: () => dok.get() });
+      pst = persetujuanStep($('dtPst'), { readonly: locked(), item: r, detail: () => form.get(), team: () => team.get(), dok: () => dok.get() });
       renderSteps();
     };
     // switching item with unsaved changes asks first (kit popup "buang perubahan")
@@ -345,7 +347,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       if (!(await kitConfirm({ tone: 'info', title: 'Submit pengadaan?', desc: `${judul} akan dikirim ke Reviewer untuk direview dan statusnya menjadi In Progress.`, ok: 'Submit' }))) return;
       store();
       Object.assign(cur, { status: 'In Progress', done: 1 });
-      renderList(); step = 5; renderSteps();
+      open(cur); step = 5; renderSteps(); // reopened read-only (RKS and Persetujuan rebuilt locked)
       kitToast('Pengadaan berhasil disubmit');
     });
     $('dtBack').addEventListener('click', back);

@@ -21,7 +21,7 @@
     { nama: 'PT DUTA INDAH KONSTRUKSI', no: 'R2106250089', npwp: '666777888999000', email: 'marketing@dutaindah.co.id' },
     { nama: 'CV SUMBER REJEKI SERVIS', no: 'R2106250095', npwp: '777888999000111', email: 'sumberrejeki.servis@gmail.com' },
   ];
-  const STATUS_COLOR = { Draft: 'gray', 'In Progress': 'blue', Waiting: 'yellow', Signed: 'green' }; // Waiting: same yellow as PPL
+  const STATUS_COLOR = { Draft: 'gray', 'In Progress': 'blue', 'Waiting Approval': 'yellow', Signed: 'green' }; // Waiting Approval: same yellow as PPL
   // Anggota and the approval route follow Eksepsi Rancangan Kontrak (flow Eksepsi): the fixed tables always show, Diperbolehkan adds
   // Vendor (review dokumen) and Procurement (review ulang) after Procurement. A group picked in Tambah Anggota (User Reviewer – Fungsi Lain)
   // gets its table right before Finalisasi 1 while it has members. No eksepsi picked yet: the Tidak Diperbolehkan route
@@ -59,7 +59,7 @@
       if (st !== 'Draft' || rejected) log.push({ ...who(r.konseptor), status: ['Diajukan', 'blue'], at: at(r.tanggal, 1), ket: 'Rancangan kontrak diajukan untuk direview.' });
       if (rejected && !k) log.push({ ...who(pjNama), status: ['Ditolak', 'red'], at: at(r.tanggal, 2), ket: 'Pasal jangka waktu pelaksanaan perlu direvisi sebelum diajukan kembali.' });
       if (st === 'Signed') log.push({ ...who(pjNama), status: ['Disetujui', 'green'], at: at(r.tanggal, 3), ket: 'Rancangan kontrak disetujui pejabat berwenang.' });
-      return { ...VENDORS[(i * 3 + k) % VENDORS.length], team: rkTeam(), status: st, log, turn: st === 'In Progress' && nIP++ % 2 === 0, done: st === 'In Progress' ? 1 + ((i + k) % 3) : undefined };
+      return { ...VENDORS[(i * 3 + k) % VENDORS.length], team: rkTeam(), status: st, log, turn: st === 'In Progress' && nIP++ % 2 === 0, done: st === 'In Progress' ? 1 + ((i + k) % 5) : undefined }; // stages 1-5: Procurement, User Reviewer and Vendor stages all occur
     });
     const row = { ref: rkRef(i), judul: r.nama.replace(/^Pengadaan /, 'Kontrak '), nomor: r.status === 'Draft' && !rejected ? '' : `${String(4100 + i * 7).padStart(6, '0')}-PK/PNG320000/2025`, jenis: JENIS[i % JENIS.length],
       eksepsi: EKSEPSI[i % 2], pejabat: PJ_LABEL(pj), jabatanPj: pj.jabatan, ket: '', docs: [], tanggal: r.tanggal, konseptor: r.konseptor, vendor: vendors[0], vendors, docId: crypto.randomUUID() };
@@ -98,10 +98,10 @@
       <div id="rkHead" class="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5 rounded-lg border border-line bg-card">
         <div class="min-w-[12rem] flex-1"><h2 id="rkFormH" class="text-[15px] font-medium truncate"></h2><p id="rkSub" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
         <div id="rkActs" class="flex flex-wrap items-center gap-2">
-          <button id="rkDoApv" type="button" aria-haspopup="dialog" class="${btn1} shrink-0 hidden">${icon('M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11')}Lakukan Approval</button>
           <button id="rkDraft2" type="button" disabled class="inline-flex items-center gap-1.5 h-9 px-4 shrink-0 rounded-lg border border-line bg-field text-soft hover:bg-hover disabled:bg-raise disabled:text-mute disabled:cursor-not-allowed">${icon('M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7')}Save as Draft</button>
           <button id="rkUpdate" type="button" disabled class="${btn1} shrink-0 hidden disabled:bg-raise disabled:border-line disabled:text-mute disabled:cursor-not-allowed">${icon('M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7M7 3v4a1 1 0 0 0 1 1h7')}Update Kontrak</button>
           <button id="rkSubmit" type="button" class="${btn1} shrink-0">${icon('M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11zM21.854 2.147l-10.94 10.939')}Submit Kontrak</button>
+          <button id="rkDoApv" type="button" aria-haspopup="dialog" class="${btn1} shrink-0 hidden disabled:bg-raise disabled:border-line disabled:text-mute disabled:cursor-not-allowed">${icon('M9 11l3 3L22 4M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11')}Lakukan Approval</button>
         </div>
       </div>
       <div id="rkTabs" class="flex flex-col flex-1 min-h-0">
@@ -139,7 +139,7 @@
       <!-- role Approver: the same fields as read-only text -->
       <div id="rkView" class="hidden space-y-3"></div>
       </div>
-      <div role="tabpanel" id="rkP1" aria-labelledby="rkT1" tabindex="0" hidden><div class="flex flex-wrap items-center gap-3 mb-4"><button id="rkAdd" type="button" class="inline-flex items-center gap-1.5 h-10 px-5 shrink-0 rounded-lg border border-line bg-field text-[14px] text-soft hover:bg-hover hidden">${icon('M12 5v14M5 12h14')}Tambah Anggota</button></div><div id="rkTeam"></div><div id="rkTeamView" class="hidden"></div></div>
+      <div role="tabpanel" id="rkP1" aria-labelledby="rkT1" tabindex="0" hidden><div class="flex flex-wrap items-center gap-3 mb-4"><button id="rkAdd" type="button" class="inline-flex items-center gap-1.5 h-10 px-5 shrink-0 rounded-lg border border-line bg-field text-[14px] text-soft hover:bg-hover hidden">${icon('M12 5v14M5 12h14')}Tambah Anggota</button></div><div id="rkTeam"></div><div id="rkTeamView" class="hidden"></div><div id="rkVLegend" class="mt-3"></div></div>
       <div role="tabpanel" id="rkP2" aria-labelledby="rkT2" tabindex="0" hidden></div>
       <div role="tabpanel" id="rkP3" aria-labelledby="rkT3" tabindex="0" hidden></div>
       <div role="tabpanel" id="rkP4" aria-labelledby="rkT4" tabindex="0" hidden></div>
@@ -151,22 +151,38 @@
 
   let cur = null, creating = false, dirty = false, team = null, laTab = 0;
   const list = $('rkList'), q = $('rkQ'), form = $('rkForm'), pj = $('rkPj');
-  const viewOnly = () => CURRENT_USER.role === 'Approver';
+  // read only, no Draft in the list: role Approver and role Vendor (I-Vendor); both decide only at their own stage (stageRole)
+  // shortcut: role Vendor sees every vendor's contracts; with login it sees only its own company's (vendor.no)
+  const viewOnly = () => ['Approver', 'Vendor'].includes(CURRENT_USER.role);
   // read only: role Approver, or a contract already submitted (not Draft); Reject / Approve show for role Approver, same as Permintaan Pemilihan
   const locked = () => viewOnly() || (!creating && cur.status !== 'Draft');
   // the open vendor tab carries its own progress (Lakukan Approval, Lacak Approval, Pratinjau, Riwayat); a contract without vendors keeps its own
   const vs = () => !creating && vSel?.status ? vSel : cur;
-  const canDecide = () => viewOnly() && !creating && stOf(vs()) === 'Waiting';
+  const canDecide = () => !creating && stOf(vs()) === 'Waiting Approval';
   // In Progress (not role Approver): the form and Anggota stay editable, saved with Update Kontrak; vendors stay as submitted
   const inProg = () => !viewOnly() && !creating && cur?.status === 'In Progress';
   const teamLocked = () => locked() && !inProg();
-  // role Approver sees Waiting (its own turn), In Progress (another stage) and Signed; other roles see Draft, In Progress and Signed
-  const stOpts = () => (viewOnly() ? ['Waiting', 'In Progress', 'Signed'] : ['Draft', 'In Progress', 'Signed']).map(s => [s, s]);
+  // role Approver sees Waiting Approval (its own turn), In Progress (another stage) and Signed; role Procurement also Draft (it drafts
+  // contracts); other roles see Draft, In Progress and Signed
+  const stOpts = () => (viewOnly() ? ['Waiting Approval', 'In Progress', 'Signed'] : CURRENT_USER.role === 'Procurement' ? ['Draft', 'Waiting Approval', 'In Progress', 'Signed'] : ['Draft', 'In Progress', 'Signed']).map(s => [s, s]);
   const status = kitDropdown($('rkStatus'), stOpts(), { multi: true, onChange: () => { renderList(); } });
   const showErr = (id, on, el = $(id)) => { $(id + 'Err').classList.toggle('hidden', !on); el.classList.toggle('!border-red-500', on); el.setAttribute('aria-invalid', on); return on; };
   // Save / Save as Draft stay disabled until the form has a change
-  // one status, labelled per role: a submitted contract is In Progress for Procurement and Waiting for role Approver
-  const stOf = r => viewOnly() && r.status === 'In Progress' && r.turn ? 'Waiting' : r.status;
+  // Status per role (Flow Eksepsi Rancangan Kontrak): each stage of the route belongs to a role. PROCUREMENT groups (urutan pertama,
+  // review ulang, Finalisasi 1 and 2): role Procurement; User Reviewer – Fungsi Lain: role Approver; VENDOR groups: role Vendor (I-Vendor).
+  // The role whose stage it is sees Waiting Approval and decides (Lakukan Approval); others see In Progress
+  const laFor = (item, ms, ex) => lacakApproval(item, ms, rkRoles(ex), { paralel: RK_ANY, lanes: RK_GROUPS.filter(g => !rkTables(ex).includes(g)) });
+  const stageRole = g => g.startsWith('PROCUREMENT') ? 'Procurement' : g.startsWith('VENDOR') ? 'Vendor' : 'Approver';
+  // the route of a vendor (or of a contract without vendors): the open one uses the live Anggota and Eksepsi of the form
+  const routeOf = (v, r = cur) => {
+    const open = !creating && r === cur && v === vs() && team;
+    const ms = open ? team.get() : v === r ? r.team || [] : [...(v.team || []), ...vRows(v)];
+    return laFor({ ...r, status: v.status, done: v.done }, ms, open ? eks.get() : r.eksepsi);
+  };
+  const myTurn = (v, r = cur) => v.status === 'In Progress' && stageRole(routeOf(v, r).steps.find(s => s.state === 'now')?.role || '') === CURRENT_USER.role;
+  // r: a contract (judul) or one of the open contract's vendors; a contract waits for the role when any of its vendors does
+  const stOf = r => { const c = 'judul' in r, turn = c && r.vendors?.length ? r.status === 'In Progress' && r.vendors.some(v => myTurn(v, r)) : myTurn(r, c ? r : cur);
+    return turn ? 'Waiting Approval' : r.status; };
   const saveBtns = () => { ['rkDraft2', 'rkDraft', 'rkUpdate'].forEach(id => { $(id).disabled = !dirty; }); };
   const touch = () => { dirty = true; saveBtns(); };
   const jenis = kitDropdown($('rkJenis'), JENIS.map(j => [j, j]), { onChange: () => { touch(); showErr('rkJenis', false); } });
@@ -308,13 +324,12 @@
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4"><h4 class="text-[14px] font-semibold">Tahap approval</h4>
         <p class="text-[12.5px] text-mute">Eksepsi ${e(ex === 'Diperbolehkan' ? 'Diperbolehkan' : 'Tidak Diperbolehkan')} · ${flow.length} tahap</p></div>
       <ol>${li}</ol>
-      <div class="mt-4 pt-3 border-t border-line text-[12px] text-mute">
-        <p class="mb-2 text-[12.5px] font-semibold text-fg">Catatan</p>
-        <div class="flex flex-col gap-1.5">
-          <span>${kitBadge('Paralel antar fungsi', { variant: 'outline' })} review antar fungsi dilakukan bersamaan</span>
-          <span>${kitBadge('Serial', { variant: 'outline' })} dalam satu fungsi (lebih dari satu reviewer) bergantian sesuai urutan</span>
-          <span>${kitBadge('Paralel · salah satu cukup', { variant: 'outline' })}Procurement (finalisasi 1 dan 2) diterima semua anggota, selesai saat satu orang approve</span>
-        </div></div>
+    </section>
+    <section class="mt-3 rounded-lg border border-line bg-card px-5 py-4 text-[12px] text-mute" aria-label="Catatan alur approval">
+      <p class="mb-2 text-[12.5px] font-semibold text-fg">Catatan</p>
+      <ul class="flex flex-col gap-1.5">${[['Paralel antar fungsi', 'review antar fungsi dilakukan bersamaan'], ['Serial', 'dalam satu fungsi (lebih dari satu reviewer) bergantian sesuai urutan'],
+        ['Paralel · salah satu cukup', 'Procurement (finalisasi 1 dan 2) diterima semua anggota, selesai saat satu orang approve']]
+        .map(([b, t]) => `<li class="flex items-start gap-2">${kitBadge(b, { variant: 'outline' })}<span class="pt-px">${t}</span></li>`).join('')}</ul>
     </section>`;
   };
   const logOf = () => creating ? [] : vs().log || [];
@@ -354,10 +369,17 @@
   let vSel = null;
   // folder tab: a fixed-size SVG on each side for the rounded, slanted edge (same fill and line as the tab); -top-px as absolute
   // positions from inside the tab's top border. Right of the name: the vendor's progress (check = Signed, clock = running,
-  // alert = the Approver's turn, dashed circle = Draft); the status as text for screen readers and on hover
+  // alert = the role's turn, dashed circle = Draft); the status as text for screen readers and on hover
   const VST_ICON = { Signed: ['text-emerald-600', '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>'], 'In Progress': ['text-accent', '<circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/>'],
-    Waiting: ['text-amber-500', '<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/>'], Draft: ['text-mute', '<circle cx="12" cy="12" r="10" stroke-dasharray="4 3"/>'] };
-  const vstIcon = v => { const s = stOf(v), [c, d] = VST_ICON[s] || VST_ICON.Draft; return `<span class="inline-flex ${c}" title="${s}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0" aria-hidden="true">${d}</svg><span class="sr-only">${s}</span></span>`; };
+    'Waiting Approval': ['text-amber-500', '<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/>'], Draft: ['text-mute', '<circle cx="12" cy="12" r="10" stroke-dasharray="4 3"/>'] };
+  const vstSvg = s => { const [c, d] = VST_ICON[s] || VST_ICON.Draft; return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0 ${c}" aria-hidden="true">${d}</svg>`; };
+  const vstIcon = v => { const s = stOf(v); return `<span class="inline-flex" title="${s}">${vstSvg(s)}<span class="sr-only">${s}</span></span>`; };
+  // Anggota: what the icons on the vendor tabs mean (same Catatan box as Lacak Approval)
+  $('rkVLegend').innerHTML = `<section class="rounded-lg border border-line bg-card px-5 py-4 text-[12px] text-mute" aria-labelledby="rkVLegendH">
+    <p id="rkVLegendH" class="mb-2 text-[12.5px] font-semibold text-fg">Catatan</p>
+    <ul class="flex flex-col gap-1.5">${[['Draft', 'vendor belum diajukan, atau dikembalikan ke Konseptor setelah Reject'], ['In Progress', 'rancangan kontrak vendor sedang dalam proses approval'],
+      ['Waiting Approval', 'giliran Anda melakukan approval untuk vendor ini (Procurement di tahap Procurement, Approver di tahap User Reviewer – Fungsi Lain, Vendor di tahap Vendor)'], ['Signed', 'semua tahap approval vendor sudah selesai']]
+      .map(([s, t]) => `<li class="flex items-start gap-2">${vstSvg(s)}<span><span class="font-medium text-fg">${s}</span>: ${t}</span></li>`).join('')}</ul></section>`;
   const renderVTabs = () => {
     if (!vendors.includes(vSel)) { vSel = vendors[0] || null; mountTeam(vSel?.team || []); } // the picked vendor was deleted
     if (!creating && cur) cur.vendor = vSel || undefined;
@@ -424,7 +446,7 @@
     $('rkRef').textContent = r.ref || 'Terbit setelah disimpan';
     jenis.set(r.jenis ? [r.jenis] : []); $('rkJudul').value = r.judul || ''; $('rkNomor').value = r.nomor || ''; eks.set(r.eksepsi || '');
     pj.value = r.pejabat || ''; $('rkJabPj').value = r.jabatanPj || ''; $('rkKet').value = r.ket || ''; docs.clear(); docs.set(r.docs || []); vendors = [...(r.vendors || [])];
-    vSel = null; pickVendor(vendors.find(v => stOf(v) === 'Waiting') || vendors[0] || null); // role Approver: the vendor at its stage; else the first vendor
+    vSel = null; pickVendor(vendors.find(v => stOf(v) === 'Waiting Approval') || vendors[0] || null); // the vendor at the role's stage; else the first vendor
     ['rkJenis', 'rkJudul'].forEach(id => showErr(id, false)); showErr('rkEks', false, $('rkEks'));
     dirty = false; saveBtns();
   };
@@ -461,8 +483,9 @@
   const paint = () => {
     saveBtns();
     const ro = viewOnly(), lock = locked(), decide = canDecide(), prog = inProg();
+    const proc = !creating && CURRENT_USER.role === 'Procurement' && !['Draft', 'Signed'].includes(vs().status); // role Procurement: Lakukan Approval shown for In Progress and Waiting Approval, enabled only at Waiting Approval
     $('rkFormH').textContent = creating ? 'Rancangan Kontrak Baru' : cur.judul;
-    $('rkSub').textContent = creating ? 'Disimpan dengan status Draft' : `${cur.nomor || 'Nomor belum ada'} · ${cur.jenis} · ${stOf(cur)}`;
+    $('rkSub').textContent = creating ? 'Disimpan dengan status Draft' : `${cur.nomor || 'Nomor belum ada'} · ${cur.jenis} · ${cur.konseptor}`;
     renderVend(); $('rkVendAdd').classList.toggle('hidden', lock && !prog); $('rkVendAdd').disabled = prog;
     [form, $('rkTeam'), $('rkVend')].forEach(x => { x.classList.toggle('hidden', ro); });
     // In Progress: every field stays editable, saved with Update Kontrak (vendors stay as submitted)
@@ -474,11 +497,12 @@
     if (ro) vendorKit($('rkVendRO'), false).setRows([...(cur.vendors || [])]);
     $('rkTeamView').innerHTML = ro ? teamView(team.get()) : '';
     renderTabs();
-    $('rkActs').classList.toggle('hidden', lock && !decide && !prog);
+    $('rkActs').classList.toggle('hidden', lock && !decide && !prog && !proc);
     $('rkUpdate').classList.toggle('hidden', !prog);
     ['rkSubmit', 'rkDraft2'].forEach(id => $(id).classList.toggle('hidden', lock)); // after Submit: no Save as Draft, no Tambah Vendor
     $('rkAdd').classList.toggle('hidden', teamLocked() || $('rkT1').getAttribute('aria-selected') !== 'true');
-    $('rkDoApv').classList.toggle('hidden', !decide);
+    $('rkDoApv').classList.toggle('hidden', !decide && !proc);
+    $('rkDoApv').disabled = !decide; $('rkDoApv').title = decide ? '' : `Tersedia saat status Waiting Approval (sekarang ${stOf(vs())})`;
     $('rkNew').classList.toggle('hidden', ro || creating);
     $('rkBack').classList.toggle('hidden', !creating);
     $('rkDraft').classList.toggle('hidden', !creating);
@@ -517,8 +541,8 @@
     store();
     // every vendor still in Draft (new, or returned by a Reject) goes for review; vendors already further keep their progress
     const sent = { ...who(CURRENT_USER.name), status: ['Diajukan', 'blue'], at: new Date(), ket: 'Rancangan kontrak diajukan untuk direview.' };
-    if (cur.vendors?.length) { cur.vendors.filter(v => v.status === 'Draft').forEach(v => { v.status = 'In Progress'; v.done = undefined; v.log.push({ ...sent }); }); sync(cur); }
-    else { cur.status = 'In Progress'; cur.log.push(sent); }
+    if (cur.vendors?.length) { cur.vendors.filter(v => v.status === 'Draft').forEach(v => { v.status = 'In Progress'; v.done = 0; v.log.push({ ...sent }); }); sync(cur); } // starts at Procurement (urutan pertama)
+    else { cur.status = 'In Progress'; cur.done = 0; cur.log.push(sent); }
     renderList(); paint();
     kitToast('Rancangan kontrak berhasil disubmit');
   });
@@ -529,11 +553,17 @@
     (cur.vendors?.length ? cur.vendors.map(v => v.log) : [cur.log]).forEach(l => l.push({ ...upd })); // the form belongs to every vendor
     store(); kitToast('Kontrak berhasil diupdate');
   });
-  // Approve / Reject by role Approver: catatan and lampiran from kitDecision; Approve signs the contract, Reject returns it to Draft
+  // Approve / Reject by the role whose stage it is (Flow Eksepsi): catatan and lampiran from kitDecision.
+  // Approve moves to the next stage, Signed after the last one (Procurement Finalisasi 2). Reject goes back to the stage the flow
+  // names (RK_FLOW back: Finalisasi 1 / Vendor Finalisasi), anywhere else back to Draft (Konseptor)
   const decide = (status, msg, badge, ket, d) => {
-    const v = vs(); // the decision is for the open vendor; the contract status follows its vendors
+    const v = vs(), la = routeOf(v), now = la.steps.find(s => s.state === 'now'), i = now?.stage ?? 0; // the open vendor; the contract follows its vendors
     v.log.push({ ...who(CURRENT_USER.name), status: badge, at: new Date(), ket: d.catatan || ket, file: d.lampiran.map(f => f.name).join(', ') });
-    v.status = status; v.turn = false; v.done = undefined; sync(cur); kitToast(v === cur ? msg : `${msg} untuk ${v.nama}`);
+    const back = status === 'Draft' && RK_FLOW(eks.get()).find(f => f.groups.includes(now?.role))?.back, to = back ? la.steps.find(s => s.role === back.toUpperCase())?.stage : undefined;
+    if (status === 'Signed' && i + 1 < la.stages) { v.done = i + 1; msg = 'Disetujui, lanjut ke tahap berikutnya'; }
+    else if (to !== undefined) { v.done = to; msg = `Ditolak, kembali ke ${back}`; }
+    else { v.status = status; v.done = undefined; }
+    v.turn = false; sync(cur); kitToast(v === cur ? msg : `${msg} untuk ${v.nama}`);
     if (cur.status === 'Draft') open(shown()[0]); else { renderList(); paint(); } // a returned contract leaves the Approver's list
   };
   // Lakukan Approval: popup with the documents to approve (cards, room for more than one), then Approve / Reject the contract
@@ -582,7 +612,10 @@
     f.addEventListener('submit', async ev => {
       ev.preventDefault(); check(); if (btn.disabled) return;
       const ok = pick() === 'approve', d = { catatan: note.value.trim(), lampiran: up.get() };
-      if (!(await kitConfirm({ tone: ok ? 'info' : 'warning', title: ok ? 'Approve rancangan kontrak?' : 'Reject rancangan kontrak?', desc: `${cur.judul}${vSel ? ` untuk ${vSel.nama}` : ''} ${ok ? 'akan disetujui dan statusnya menjadi Signed.' : 'dikembalikan ke Konseptor dengan status Draft.'}`, ok: ok ? 'Approve' : 'Reject' }))) return;
+      const la = routeOf(vs()), now = la.steps.find(s => s.state === 'now'), nxt = la.steps.find(s => s.stage === (now?.stage ?? 0) + 1);
+      const back = RK_FLOW(eks.get()).find(f => f.groups.includes(now?.role))?.back; // what happens next, per the flow
+      const then = ok ? (nxt ? `akan disetujui dan lanjut ke tahap ${nxt.label}.` : 'akan disetujui dan statusnya menjadi Signed.') : back ? `akan ditolak dan kembali ke tahap ${back}.` : 'dikembalikan ke Konseptor dengan status Draft.';
+      if (!(await kitConfirm({ tone: ok ? 'info' : 'warning', title: ok ? 'Approve rancangan kontrak?' : 'Reject rancangan kontrak?', desc: `${cur.judul}${vSel ? ` untuk ${vSel.nama}` : ''} ${then}`, ok: ok ? 'Approve' : 'Reject' }))) return;
       $('kitPrev').close(); aD.close();
       if (ok) decide('Signed', 'Rancangan kontrak disetujui', ['Disetujui', 'green'], 'Rancangan kontrak disetujui.', d);
       else decide('Draft', 'Rancangan kontrak ditolak', ['Ditolak', 'red'], 'Rancangan kontrak ditolak.', d);

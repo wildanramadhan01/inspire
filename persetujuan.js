@@ -53,7 +53,7 @@ function lacakApproval(item, members, roles, { paralel = [], lanes = [] } = {}) 
     const done = item.done ?? (item.status === 'Signed' ? stages.length : item.status === 'In Progress' ? Math.min(2, stages.length - 1) : 0); // item.done: set on Submit
     return stages.flatMap((g, i) => g.map((s, k) => {
       const state = i < done ? (s.any && k ? 'skip' : 'done') : i === done ? (s.lane ? 'wait' : 'now') : 'wait';
-      return { ...s, state, at: state === 'done' || state === 'now' ? at(i) : null };
+      return { ...s, stage: i, state, at: state === 'done' || state === 'now' ? at(i) : null }; // stage: index of the stage (group)
     }));
   };
   const STATE = { done: ['Selesai', 'green'], now: [item.status === 'Draft' ? 'Disusun' : 'Sedang Diproses', 'yellow'], wait: ['Menunggu', 'gray'], skip: ['Tidak diperlukan', 'gray'] };
@@ -75,8 +75,8 @@ function lacakApproval(item, members, roles, { paralel = [], lanes = [] } = {}) 
       </li>`).join('')}</ol>
     </div>`;
   };
-  const steps = progress(route());
-  return { steps, html: lacakHTML(steps) };
+  const stages = route(), steps = progress(stages);
+  return { steps, stages: stages.length, html: lacakHTML(steps) };
 }
 
 function persetujuanStep(el, { item, detail, team, dok, readonly = false }) {
@@ -104,7 +104,8 @@ function persetujuanStep(el, { item, detail, team, dok, readonly = false }) {
   const urls = new WeakMap(), urlOf = f => { if (!urls.has(f)) urls.set(f, URL.createObjectURL(f)); return urls.get(f); };
   const size = b => b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1).replace('.', ',')} MB`;
   let files = [];
-  const preview = f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name) ? `<iframe src="${urlOf(f)}" title="Pratinjau ${e(f.name)}" class="w-full h-full min-h-[60vh] rounded-lg bg-white"></iframe>`
+  const isPdf = f => /pdf$/i.test(f.type) || /\.pdf$/i.test(f.name);
+  const preview = f => isPdf(f) ? kitPdfFrame(urlOf(f), f.name)
     : f.rows ? `<div class="scroll-x rounded-lg border border-line bg-card"><table class="w-full text-[13px]">${f.rows.map((r, i) => `<tr class="${i ? 'border-t border-line' : 'bg-raise/60 text-mute'}">${r.map(v => `<td class="py-2 px-3${typeof v === 'number' ? ' text-right tabular-nums' : ''}">${typeof v === 'number' ? kitFmt(v) : e(v)}</td>`).join('')}</tr>`).join('')}</table></div>` // a sheet whose rows are known (sample .xlsx)
     : /^image\//.test(f.type) ? `<img src="${urlOf(f)}" alt="${e(f.name)}" class="max-w-full max-h-full mx-auto rounded-lg">`
     : `<div class="py-20 text-center"><p class="text-mute">Pratinjau tidak tersedia untuk file ${e(f.name.split('.').pop().toUpperCase())}. Unduh untuk membukanya.</p></div>`;
@@ -115,10 +116,10 @@ function persetujuanStep(el, { item, detail, team, dok, readonly = false }) {
         ${kitViewDocBtn({ name: x.f.name, attrs: `data-show="${i}"` })}
         <a href="${urlOf(x.f)}" download="${e(x.f.name)}" class="${btn2} !px-2" aria-label="Download ${e(x.f.name)}" title="Download">${svg(ICO.down)}</a>
       </li>`).join('')}</ul>`;
-  const showDoc = ev => {
+  const showDoc = async ev => {
     const b = ev.target.closest('[data-show]'); if (!b) return;
-    const x = files[+b.dataset.show];
-    kitPreview({ title: x.f.name, sub: `${x.doc} · ${size(x.f.size)}`, body: preview(x.f), download: { href: urlOf(x.f), name: x.f.name } });
+    const x = files[+b.dataset.show], f = x.f, pages = f.page ? [f.page] : isPdf(f) ? await kitPdfPages(urlOf(f)) : null;
+    kitPreview({ title: f.name, sub: `${x.doc} · ${size(f.size)}`, ...(pages ? { pages } : { body: preview(f) }), download: { href: urlOf(f), name: f.name } });
   };
   el.addEventListener('click', showDoc);
 
