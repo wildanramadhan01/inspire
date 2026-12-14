@@ -341,7 +341,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
     };
     save.addEventListener('click', () => { store(); kitToast('Draft tersimpan'); });
     $('dtNewSave').addEventListener('click', async () => {
-      if (!(await kitConfirm({ tone: 'info', title: 'Save as Draft?', desc: `${noun} akan menjadi draft dan tersedia di halaman utama ${title} yaitu di Daftar ${noun}. Pilih ${lower} untuk melanjutkan mengisi Anggota, RKS, Dokumen Pendukung, dan Persetujuan.`, ok: 'Save as Draft' }))) return;
+      if (!(await kitConfirm({ tone: 'info', title: 'Save as Draft?', desc: `${noun} akan menjadi draft dan tersedia di halaman utama ${title}. Pilih ${lower} di Daftar ${noun} untuk melanjutkan mengisi Anggota, RKS, Dokumen Pendukung, dan Persetujuan.`, ok: 'Save as Draft' }))) return;
       store(); kitToast('Draft tersimpan');
     });
     // Submit (step Persetujuan): required Detail Pengadaan fields filled, confirm, then the Draft goes to the first Reviewer
