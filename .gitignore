@@ -12,3 +12,6 @@ build/
 
 # OS files
 .DS_Store
+
+# Client reference documents (SolDes), local only
+refrences/

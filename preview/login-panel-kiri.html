@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pratinjau panel kiri login · INSPIRE</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../kit/tokens.css">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="../kit/tailwind.config.js"></script>
+<style>
+  body{font-family:Inter,system-ui,sans-serif}
+  /* sama dengan panel kiri login.html */
+  .panel{position:relative;width:560px;height:720px;overflow:hidden;border-radius:28px;border-top-left-radius:0;color:#fff;
+    background:radial-gradient(55% 45% at 62% 38%, rgb(var(--accent) / .55) 0%, transparent 70%),
+      radial-gradient(70% 50% at 0% 100%, rgb(var(--accent) / .28) 0%, transparent 65%),
+      linear-gradient(165deg,#0d1b3d 0%,#0a1430 55%,#070e22 100%)}
+  .panel::before{content:"";position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgb(255 255 255 / .05) 1px,transparent 1px),linear-gradient(90deg,rgb(255 255 255 / .05) 1px,transparent 1px);
+    background-size:40px 40px;-webkit-mask-image:radial-gradient(70% 60% at 60% 40%,#000 0%,transparent 80%);mask-image:radial-gradient(70% 60% at 60% 40%,#000 0%,transparent 80%)}
+  .notch{position:absolute;left:0;top:0;z-index:20;display:flex;align-items:center;height:56px;width:196px;padding-left:24px;background:#fff;border-bottom-right-radius:24px}
+  .notch img{width:140px;height:auto}
+  .shot{display:block;width:100%;height:auto}
+  .browser{border-radius:12px;overflow:hidden;background:#fff;box-shadow:0 30px 60px rgb(0 0 0 / .45),0 0 0 1px rgb(255 255 255 / .08)}
+  .browser-bar{display:flex;align-items:center;gap:6px;height:26px;padding:0 10px;background:#eef0f4;border-bottom:1px solid #dfe2e8}
+  .browser-bar i{width:9px;height:9px;border-radius:50%;background:#d0d4dc}
+  .chip{position:absolute;z-index:10;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:#fff;color:#111C2B;box-shadow:0 18px 40px rgb(0 0 0 / .35)}
+  .title{font-size:28px;font-weight:600;line-height:1.15;letter-spacing:-.01em}
+  .desc{margin-top:12px;font-size:14px;line-height:1.6;color:rgb(255 255 255 / .78)}
+</style>
+</head>
+<body class="min-h-screen bg-zinc-100 p-8 text-[#111C2B]">
+<h1 class="text-[22px] font-semibold">5 desain panel kiri login</h1>
+<p class="mt-1 text-[14px] text-zinc-500">Semua memakai <code>assets/inspirepage.png</code> dan latar navy yang sekarang. Pilih nomornya.</p>
+
+<div class="mt-8 flex flex-wrap gap-10">
+
+  <!-- 1 -->
+  <figure>
+    <figcaption class="mb-3"><b>1 · Mockup terpotong di kanan bawah</b><br><span class="text-[13px] text-zinc-500">Seperti referensi ss_login. Teks di atas, layar app keluar dari tepi kanan dan bawah.</span></figcaption>
+    <div class="panel">
+      <div class="notch"><img src="../assets/LogoInspire.svg" alt="INSPIRE"></div>
+      <div class="absolute left-10 right-10 top-[150px] z-10">
+        <div class="title">Dokumen pengadaan, lebih rapi dan terlacak</div>
+        <div class="desc">Satu tempat untuk mengelola PPL, rancangan kontrak, dan persetujuan dari awal sampai selesai.</div>
+      </div>
+      <div class="browser absolute left-[150px] top-[360px] w-[820px] rounded-br-none"><img class="shot" src="../assets/inspirepage.png" alt=""></div>
+    </div>
+  </figure>
+
+  <!-- 2 -->
+  <figure>
+    <figcaption class="mb-3"><b>2 · Jendela browser di tengah</b><br><span class="text-[13px] text-zinc-500">Layar app utuh dalam bingkai browser, teks di bawah. Paling rapi dan netral.</span></figcaption>
+    <div class="panel">
+      <div class="notch"><img src="../assets/LogoInspire.svg" alt="INSPIRE"></div>
+      <div class="browser absolute left-10 right-10 top-[120px]">
+        <div class="browser-bar"><i></i><i></i><i></i><span class="ml-3 h-[14px] flex-1 rounded bg-white/80"></span></div>
+        <img class="shot" src="../assets/inspirepage.png" alt="">
+      </div>
+      <div class="absolute bottom-12 left-10 right-10 z-10">
+        <div class="title">Dokumen pengadaan, lebih rapi dan terlacak</div>
+        <div class="desc">Satu tempat untuk mengelola PPL, rancangan kontrak, dan persetujuan dari awal sampai selesai.</div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 3 -->
+  <figure>
+    <figcaption class="mb-3"><b>3 · Miring 3D melayang</b><br><span class="text-[13px] text-zinc-500">Layar app diberi perspektif dan dimiringkan, dengan cahaya biru di belakangnya.</span></figcaption>
+    <div class="panel">
+      <div class="notch"><img src="../assets/LogoInspire.svg" alt="INSPIRE"></div>
+      <div class="absolute left-[60px] top-[130px] w-[600px]" style="perspective:1400px">
+        <div class="browser" style="transform:rotateY(-22deg) rotateX(10deg) rotateZ(2deg);transform-origin:left center">
+          <img class="shot" src="../assets/inspirepage.png" alt="">
+        </div>
+      </div>
+      <div class="absolute bottom-12 left-10 right-10 z-10">
+        <div class="title">Dokumen pengadaan, lebih rapi dan terlacak</div>
+        <div class="desc">Satu tempat untuk mengelola PPL, rancangan kontrak, dan persetujuan dari awal sampai selesai.</div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 4 -->
+  <figure>
+    <figcaption class="mb-3"><b>4 · Layar + kartu info melayang</b><br><span class="text-[13px] text-zinc-500">Layar app dengan dua kartu kecil (jumlah PPL dan status) yang menonjolkan fitur.</span></figcaption>
+    <div class="panel">
+      <div class="notch"><img src="../assets/LogoInspire.svg" alt="INSPIRE"></div>
+      <div class="browser absolute left-[70px] top-[140px] w-[640px]"><img class="shot" src="../assets/inspirepage.png" alt=""></div>
+      <div class="chip left-[34px] top-[318px]">
+        <span class="grid h-9 w-9 place-items-center rounded-lg bg-accent/10 text-accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="h-5 w-5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/></svg></span>
+        <span><span class="block text-[11px] text-zinc-500">Total PPL</span><span class="block text-[18px] font-semibold leading-tight">30</span></span>
+      </div>
+      <div class="chip right-[30px] top-[100px]">
+        <span class="grid h-9 w-9 place-items-center rounded-lg bg-emerald-50 text-emerald-600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" class="h-5 w-5"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <span><span class="block text-[11px] text-zinc-500">Disetujui</span><span class="block text-[14px] font-semibold leading-tight">PPL 26000105</span></span>
+      </div>
+      <div class="absolute bottom-12 left-10 right-10 z-10">
+        <div class="title">Dokumen pengadaan, lebih rapi dan terlacak</div>
+        <div class="desc">Satu tempat untuk mengelola PPL, rancangan kontrak, dan persetujuan dari awal sampai selesai.</div>
+      </div>
+    </div>
+  </figure>
+
+  <!-- 5 -->
+  <figure>
+    <figcaption class="mb-3"><b>5 · Zoom ke tabel, memudar ke bawah</b><br><span class="text-[13px] text-zinc-500">Bagian tabel diperbesar dan memudar ke latar. Teks di atas, kesan detail dan modern.</span></figcaption>
+    <div class="panel">
+      <div class="notch"><img src="../assets/LogoInspire.svg" alt="INSPIRE"></div>
+      <div class="absolute left-10 right-10 top-[110px] z-10">
+        <div class="title">Dokumen pengadaan, lebih rapi dan terlacak</div>
+        <div class="desc">Satu tempat untuk mengelola PPL, rancangan kontrak, dan persetujuan dari awal sampai selesai.</div>
+      </div>
+      <div class="absolute left-10 top-[300px] h-[460px] w-[900px] overflow-hidden rounded-tl-2xl shadow-[0_30px_60px_rgb(0_0_0/.45)]"
+           style="-webkit-mask-image:linear-gradient(180deg,#000 55%,transparent 100%);mask-image:linear-gradient(180deg,#000 55%,transparent 100%)">
+        <img src="../assets/inspirepage.png" alt="" class="block w-[1400px] max-w-none -translate-x-[180px] -translate-y-[90px]">
+      </div>
+    </div>
+  </figure>
+
+</div>
+</body>
+</html>
