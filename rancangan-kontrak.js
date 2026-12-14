@@ -552,7 +552,7 @@
   $('rkNew').addEventListener('click', async () => { if (!(await discardOk())) return; setCreating(true); kitSaved(undefined, false); fill({ team: [] }); tabs.show(0); paint(); $('rkJenis').focus(); });
   $('rkBack').addEventListener('click', async () => { if (!(await discardOk())) return; setCreating(false); open(cur || rows[0]); });
   const saveDraft = async () => {
-    const desc = creating ? 'Kontrak akan menjadi draft dan tersedia di halaman utama Rancangan Kontrak yaitu di Daftar Rancangan Kontrak. Pilih kontrak untuk melanjutkan mengisi kontrak.' : `Perubahan pada ${cur.judul} disimpan dan statusnya tetap Draft.`;
+    const desc = creating ? 'Kontrak akan menjadi draft dan tersedia di halaman utama Rancangan Kontrak. Pilih kontrak di Daftar Rancangan Kontrak untuk melanjutkan mengisi kontrak.' : `Perubahan pada ${cur.judul} disimpan dan statusnya tetap Draft.`;
     if (!(await kitConfirm({ tone: 'info', title: 'Save as Draft?', desc, ok: 'Save as Draft' }))) return;
     store(); kitToast('Draft tersimpan');
   };
