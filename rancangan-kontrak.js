@@ -42,6 +42,8 @@
   // shortcut: sample contracts built from rkRows (data.js); replace with the kontrak API
   const rkRef = i => `CNT-${String(67 + i).padStart(6, '0')}/KONTRAK/${new Date().getFullYear()}`; // shortcut: sample numbering until the kontrak API
   const who = nama => ({ nama, jabatan: PEKERJA.find(p => p.nama === nama)?.jabatan || '-' });
+  // who does it now: role Vendor acts as its vendor company (VENDOR_USER), named like the Vendor rows of Anggota and Lacak Approval
+  const actor = () => CURRENT_USER.role === 'Vendor' ? { nama: VENDOR_USER.nama, jabatan: 'Vendor' } : who(CURRENT_USER.name);
   const at = (iso, days, h = 9) => { const d = new Date(`${iso}T${String(h).padStart(2, '0')}:00`); d.setDate(d.getDate() + days); return d; };
   // every vendor of a contract has its own approval progress (status, turn, done = stages finished) and Riwayat (log);
   // the contract shows the least finished vendor: one Draft vendor makes it Draft, Signed only when every vendor is Signed
@@ -66,6 +68,9 @@
     sync(row);
     return row;
   });
+  // shortcut: sample case, the I-Vendor company of role Vendor (VENDOR_USER) sits at its Vendor stage in one contract (stage 2 of the
+  // Eksepsi Diperbolehkan route), so role Vendor has one contract to approve
+  { const v = rows.filter(r => r.eksepsi === EKSEPSI[0]).flatMap(r => r.vendors).find(v => v.no === VENDOR_USER.no && v.status === 'In Progress'); if (v) v.done = 2; }
 
   const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="${d}"/></svg>`;
   const input = 'w-full h-9 px-3 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute read-only:bg-raise read-only:text-mute';
@@ -74,6 +79,35 @@
   const req = '<span class="text-red-500" aria-hidden="true"> *</span>';
   const lab = (t, id, r) => `<label for="${id}" class="block mb-1.5 text-[12.5px] text-fg">${t}${r ? req : ''}</label>`;
   const err = (id, t) => `<p id="${id}Err" class="hidden mt-1 text-[12px] text-red-500" role="alert">${t}</p>`;
+
+  // read only, no Draft in the list: role Approver and role Vendor (I-Vendor); both decide only at their own stage (stageRole)
+  // shortcut: role Vendor sees every vendor's contracts; with login it sees only its own company's (vendor.no)
+  const viewOnly = () => ['Approver', 'Vendor'].includes(CURRENT_USER.role);
+  // role Approver sees Waiting Approval (its own turn), In Progress (another stage) and Signed; role Procurement also Draft (it drafts
+  // contracts); other roles see Draft, In Progress and Signed
+  const stOpts = () => (viewOnly() ? ['Waiting Approval', 'In Progress', 'Signed'] : CURRENT_USER.role === 'Procurement' ? ['Draft', 'Waiting Approval', 'In Progress', 'Signed'] : ['Draft', 'In Progress', 'Signed']).map(s => [s, s]);
+  // Status per role (Flow Eksepsi Rancangan Kontrak): each stage of the route belongs to a role. PROCUREMENT groups (urutan pertama,
+  // review ulang, Finalisasi 1 and 2): role Procurement; User Reviewer – Fungsi Lain: role Approver; VENDOR groups: role Vendor (I-Vendor).
+  // The role whose stage it is sees Waiting Approval and decides (Lakukan Approval); others see In Progress
+  const laFor = (item, ms, ex) => lacakApproval(item, ms, rkRoles(ex), { paralel: RK_ANY, lanes: RK_GROUPS.filter(g => !rkTables(ex).includes(g)) });
+  const stageRole = g => g.startsWith('PROCUREMENT') ? 'Procurement' : g.startsWith('VENDOR') ? 'Vendor' : 'Approver';
+  // the Vendor tables list the vendor of the open tab (from Daftar Vendor), read only; members() leaves them out of the saved team
+  const vRows = v => v ? [{ no: 'V-' + v.no, nama: v.nama, jabatan: 'Vendor', fungsi: v.no, direktorat: '-', email: v.email, roles: ['VENDOR (REVIEW DOKUMEN)', 'VENDOR (FINALISASI)'], vendor: true }] : [];
+  // the route of a vendor (or of a contract without vendors) from its saved Anggota and Eksepsi; the page swaps in the live form for the open one
+  const routeBase = (v, r) => laFor({ ...r, status: v.status, done: v.done }, v === r ? r.team || [] : [...(v.team || []), ...vRows(v)], r.eksepsi);
+  let routeOf = routeBase;
+  const myTurn = (v, r = cur) => v.status === 'In Progress' && stageRole(routeOf(v, r).steps.find(s => s.state === 'now')?.role || '') === CURRENT_USER.role;
+  // role Vendor is one vendor company (VENDOR_USER, app.js): it sees only its own vendor of a contract, and the contract takes that
+  // vendor's status; the other roles see every vendor
+  const isVendor = () => CURRENT_USER.role === 'Vendor';
+  const vOf = r => isVendor() ? (r.vendors || []).filter(v => v.no === VENDOR_USER.no) : r.vendors || [];
+  // r: a contract (judul) or one of the open contract's vendors; a contract waits for the role when any of its vendors does
+  const stOf = r => { if (isVendor() && 'judul' in r) { const v = vOf(r)[0]; return v ? (myTurn(v, r) ? 'Waiting Approval' : v.status) : r.status; }
+    const c = 'judul' in r, turn = c && r.vendors?.length ? r.status === 'In Progress' && r.vendors.some(v => myTurn(v, r)) : myTurn(r, c ? r : cur);
+    return turn ? 'Waiting Approval' : r.status; };
+  const listed = r => isVendor() ? (vOf(r)[0]?.status || 'Draft') !== 'Draft' : !(viewOnly() && r.status === 'Draft');
+  // Dashboard (index.html) counts the same contracts with the same status per role, without the page
+  if (window.RK_DATA_ONLY) { window.RK_DATA = { rows, stOf, stOpts, listed }; return; }
 
   document.querySelector('main').insertAdjacentHTML('beforeend', `<div class="mx-auto max-w-[1500px] px-3 sm:px-4 lg:px-5 py-5">
   <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
@@ -91,6 +125,7 @@
         <label class="flex flex-1 min-w-0 items-center gap-2.5 h-9 px-3 rounded-lg border border-line bg-field text-mute focus-within:border-line3">${icon('M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM21 21l-4.3-4.3')}<input id="rkQ" type="search" placeholder="Cari" aria-label="Cari rancangan kontrak" class="w-full bg-transparent outline-none text-fg placeholder:text-mute"></label>
         <button id="rkStatus" type="button" data-placeholder="Semua status" class="ddb !min-w-0 w-[8.5rem]" aria-label="Filter status"></button>
       </div>
+      <div id="rkPer" class="hidden px-1 pb-2"></div>
       <div id="rkList" class="flex-1 min-h-0 max-h-[60vh] lg:max-h-none overflow-y-auto space-y-1.5 p-px" aria-label="Daftar rancangan kontrak"></div>
     </section>
     <section class="flex flex-col gap-3 min-h-0 min-w-0" aria-labelledby="rkFormH">
@@ -151,9 +186,6 @@
 
   let cur = null, creating = false, dirty = false, team = null, laTab = 0;
   const list = $('rkList'), q = $('rkQ'), form = $('rkForm'), pj = $('rkPj');
-  // read only, no Draft in the list: role Approver and role Vendor (I-Vendor); both decide only at their own stage (stageRole)
-  // shortcut: role Vendor sees every vendor's contracts; with login it sees only its own company's (vendor.no)
-  const viewOnly = () => ['Approver', 'Vendor'].includes(CURRENT_USER.role);
   // read only: role Approver, or a contract already submitted (not Draft); Reject / Approve show for role Approver, same as Permintaan Pemilihan
   const locked = () => viewOnly() || (!creating && cur.status !== 'Draft');
   // the open vendor tab carries its own progress (Lakukan Approval, Lacak Approval, Pratinjau, Riwayat); a contract without vendors keeps its own
@@ -162,27 +194,13 @@
   // In Progress (not role Approver): the form and Anggota stay editable, saved with Update Kontrak; vendors stay as submitted
   const inProg = () => !viewOnly() && !creating && cur?.status === 'In Progress';
   const teamLocked = () => locked() && !inProg();
-  // role Approver sees Waiting Approval (its own turn), In Progress (another stage) and Signed; role Procurement also Draft (it drafts
-  // contracts); other roles see Draft, In Progress and Signed
-  const stOpts = () => (viewOnly() ? ['Waiting Approval', 'In Progress', 'Signed'] : CURRENT_USER.role === 'Procurement' ? ['Draft', 'Waiting Approval', 'In Progress', 'Signed'] : ['Draft', 'In Progress', 'Signed']).map(s => [s, s]);
-  const status = kitDropdown($('rkStatus'), stOpts(), { multi: true, onChange: () => { renderList(); } });
+  // a Dashboard tile (index.html) opens the list filtered: ?status=… preselects the status, ?from=…&to=… limits the period (chip)
+  const linkSt = DASH_Q.get('status'), status = kitDropdown($('rkStatus'), stOpts(), { multi: true, selected: stOpts().some(o => o[0] === linkSt) ? [linkSt] : [], onChange: () => { renderList(); } });
+  const inPer = dashPeriod($('rkPer'), () => { renderList(); open(shown()[0] || rows[0]); });
   const showErr = (id, on, el = $(id)) => { $(id + 'Err').classList.toggle('hidden', !on); el.classList.toggle('!border-red-500', on); el.setAttribute('aria-invalid', on); return on; };
   // Save / Save as Draft stay disabled until the form has a change
-  // Status per role (Flow Eksepsi Rancangan Kontrak): each stage of the route belongs to a role. PROCUREMENT groups (urutan pertama,
-  // review ulang, Finalisasi 1 and 2): role Procurement; User Reviewer – Fungsi Lain: role Approver; VENDOR groups: role Vendor (I-Vendor).
-  // The role whose stage it is sees Waiting Approval and decides (Lakukan Approval); others see In Progress
-  const laFor = (item, ms, ex) => lacakApproval(item, ms, rkRoles(ex), { paralel: RK_ANY, lanes: RK_GROUPS.filter(g => !rkTables(ex).includes(g)) });
-  const stageRole = g => g.startsWith('PROCUREMENT') ? 'Procurement' : g.startsWith('VENDOR') ? 'Vendor' : 'Approver';
-  // the route of a vendor (or of a contract without vendors): the open one uses the live Anggota and Eksepsi of the form
-  const routeOf = (v, r = cur) => {
-    const open = !creating && r === cur && v === vs() && team;
-    const ms = open ? team.get() : v === r ? r.team || [] : [...(v.team || []), ...vRows(v)];
-    return laFor({ ...r, status: v.status, done: v.done }, ms, open ? eks.get() : r.eksepsi);
-  };
-  const myTurn = (v, r = cur) => v.status === 'In Progress' && stageRole(routeOf(v, r).steps.find(s => s.state === 'now')?.role || '') === CURRENT_USER.role;
-  // r: a contract (judul) or one of the open contract's vendors; a contract waits for the role when any of its vendors does
-  const stOf = r => { const c = 'judul' in r, turn = c && r.vendors?.length ? r.status === 'In Progress' && r.vendors.some(v => myTurn(v, r)) : myTurn(r, c ? r : cur);
-    return turn ? 'Waiting Approval' : r.status; };
+  // the open vendor's route uses the live Anggota and Eksepsi of the form
+  routeOf = (v, r = cur) => !creating && r === cur && v === vs() && team ? laFor({ ...r, status: v.status, done: v.done }, team.get(), eks.get()) : routeBase(v, r);
   const saveBtns = () => { ['rkDraft2', 'rkDraft', 'rkUpdate'].forEach(id => { $(id).disabled = !dirty; }); };
   const touch = () => { dirty = true; saveBtns(); };
   const jenis = kitDropdown($('rkJenis'), JENIS.map(j => [j, j]), { onChange: () => { touch(); showErr('rkJenis', false); } });
@@ -372,7 +390,7 @@
   // alert = the role's turn, dashed circle = Draft); the status as text for screen readers and on hover
   const VST_ICON = { Signed: ['text-emerald-600', '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>'], 'In Progress': ['text-accent', '<circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/>'],
     'Waiting Approval': ['text-amber-500', '<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/>'], Draft: ['text-mute', '<circle cx="12" cy="12" r="10" stroke-dasharray="4 3"/>'] };
-  const vstSvg = s => { const [c, d] = VST_ICON[s] || VST_ICON.Draft; return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0 ${c}" aria-hidden="true">${d}</svg>`; };
+  const vstSvg = (s, sz = 'w-4 h-4') => { const [c, d] = VST_ICON[s] || VST_ICON.Draft; return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${sz} shrink-0 ${c}" aria-hidden="true">${d}</svg>`; };
   const vstIcon = v => { const s = stOf(v); return `<span class="inline-flex" title="${s}">${vstSvg(s)}<span class="sr-only">${s}</span></span>`; };
   // Anggota: what the icons on the vendor tabs mean (same Catatan box as Lacak Approval)
   $('rkVLegend').innerHTML = `<section class="rounded-lg border border-line bg-card px-5 py-4 text-[12px] text-mute" aria-labelledby="rkVLegendH">
@@ -434,18 +452,16 @@
   });
   const get = () => ({ vendors: [...vendors], jenis: jenis.get()[0] || '', judul: $('rkJudul').value.trim(), nomor: $('rkNomor').value.trim(), eksepsi: eks.get(), pejabat: pj.value.trim(), jabatanPj: $('rkJabPj').value, ket: $('rkKet').value.trim(), docs: docs.get() });
   // Anggota tables for the Eksepsi in the form; built again (members kept) when Eksepsi changes
-  // the Vendor tables list the vendor of the open tab (from Daftar Vendor), read only; members() leaves them out of the saved team
-  const vRows = v => v ? [{ no: 'V-' + v.no, nama: v.nama, jabatan: 'Vendor', fungsi: v.no, direktorat: '-', email: v.email, roles: ['VENDOR (REVIEW DOKUMEN)', 'VENDOR (FINALISASI)'], vendor: true }] : [];
   const members = () => team.get().filter(m => !m.vendor);
   // Procurement (review ulang) always holds the people of Procurement (awal): when Procurement changes, the table is built again
   const mirrorReview = ms => ms.map(m => { const roles = m.roles.filter(r => r !== RK_REVIEW); if (!m.roles.includes('PROCUREMENT')) return { ...m, roles };
     return { ...m, roles: [...roles, RK_REVIEW], pos: { ...m.pos, [RK_REVIEW]: m.pos?.PROCUREMENT } }; });
-  const mountTeam = ms => { const ex = eks.get(), fixed = mirrorReview(ms.filter(m => !m.vendor)); team = teamProyek($('rkTeam'), [...fixed, ...vRows(vSel)], { roles: rkRoles(ex), groups: RK_GROUPS, hideEmpty: RK_GROUPS.filter(g => !rkTables(ex).includes(g)), onChange: () => {
+  const mountTeam = ms => { const ex = eks.get(), fixed = mirrorReview(ms.filter(m => !m.vendor)); team = teamProyek($('rkTeam'), [...fixed, ...vRows(vSel)], { roles: rkRoles(ex), locked: vs()?.status === 'Signed', groups: RK_GROUPS, hideEmpty: RK_GROUPS.filter(g => !rkTables(ex).includes(g)), onChange: () => {
     touch(); const ms2 = members(), fixed2 = mirrorReview(ms2); if (JSON.stringify(fixed2) !== JSON.stringify(ms2)) { mountTeam(fixed2); } if (vSel) vSel.team = members(); renderTabs(); } }); };
   const fill = r => {
     $('rkRef').textContent = r.ref || 'Terbit setelah disimpan';
     jenis.set(r.jenis ? [r.jenis] : []); $('rkJudul').value = r.judul || ''; $('rkNomor').value = r.nomor || ''; eks.set(r.eksepsi || '');
-    pj.value = r.pejabat || ''; $('rkJabPj').value = r.jabatanPj || ''; $('rkKet').value = r.ket || ''; docs.clear(); docs.set(r.docs || []); vendors = [...(r.vendors || [])];
+    pj.value = r.pejabat || ''; $('rkJabPj').value = r.jabatanPj || ''; $('rkKet').value = r.ket || ''; docs.clear(); docs.set(r.docs || []); vendors = [...vOf(r)];
     vSel = null; pickVendor(vendors.find(v => stOf(v) === 'Waiting Approval') || vendors[0] || null); // the vendor at the role's stage; else the first vendor
     ['rkJenis', 'rkJudul'].forEach(id => showErr(id, false)); showErr('rkEks', false, $('rkEks'));
     dirty = false; saveBtns();
@@ -454,13 +470,19 @@
 
   const shown = () => {
     const s = q.value.trim().toLowerCase(), st = status.get();
-    return rows.filter(r => !(viewOnly() && r.status === 'Draft') && (!st.length || st.includes(stOf(r))) && (!s || [r.judul, r.nomor, r.jenis, r.konseptor, stOf(r)].some(v => v.toLowerCase().includes(s))));
+    return rows.filter(r => listed(r) && inPer(r.tanggal) && (!st.length || st.includes(stOf(r))) && (!s || [r.judul, r.nomor, r.jenis, r.konseptor, stOf(r)].some(v => v.toLowerCase().includes(s))));
   };
   const card = r => `<button type="button" data-i="${rows.indexOf(r)}" aria-current="${r === cur}" class="w-full flex flex-col p-3 rounded-lg border border-line bg-card text-left hover:bg-hover aria-[current=true]:border-accent/40 aria-[current=true]:bg-accent/10">
       <span class="flex items-baseline justify-between gap-2"><span class="font-medium truncate">${e(r.judul)}</span><span class="shrink-0 text-[12px] text-mute tabular-nums">${kitDmy(r.tanggal)}</span></span>
       <span class="block mt-0.5 text-[12.5px] text-soft truncate">${e(r.nomor || 'Nomor belum ada')} · ${e(r.konseptor)}</span>
+      ${vOf(r).length ? `<span class="flex flex-wrap gap-1.5 mt-2">${vOf(r).map(v => vBadge(v, r)).join('')}</span>` : ''}
       <span class="flex flex-wrap gap-1.5 mt-2">${kitBadge(stOf(r), { color: STATUS_COLOR[stOf(r)] })}</span>
     </button>`;
+  // relative: keeps the sr-only status inside the scrolling list (else it stretches the page)
+  // a vendor of the card's contract: outline badge (kit outline look) with the same status icon as its vendor tab; status from the
+  // contract's saved route, so it also holds for contracts not open
+  const vBadge = (v, r) => { const st = myTurn(v, r) ? 'Waiting Approval' : v.status;
+    return `<span class="relative inline-flex items-center gap-1.5 max-w-full h-5 pl-2 pr-1 rounded-full border border-line2 text-[12px] font-medium text-soft whitespace-nowrap" title="${e(v.nama)} · ${st}"><span class="truncate">${e(v.nama)}</span>${vstSvg(st, 'w-3.5 h-3.5')}<span class="sr-only">${st}</span></span>`; };
   const renderList = () => {
     const s = shown();
     list.innerHTML = s.length ? s.map(card).join('') : `<p class="px-2.5 py-10 text-center text-mute">${q.value.trim() || status.get().length ? 'Tidak ada rancangan kontrak yang cocok dengan pencarian atau filter.' : 'Belum ada rancangan kontrak.'}</p>`;
@@ -494,7 +516,7 @@
     $('rkVendT').inert = prog; // vendors cannot be removed either
     ['rkView', 'rkTeamView'].forEach(id => $(id).classList.toggle('hidden', !ro));
     $('rkView').innerHTML = ro ? detailView(cur) : '';
-    if (ro) vendorKit($('rkVendRO'), false).setRows([...(cur.vendors || [])]);
+    if (ro) vendorKit($('rkVendRO'), false).setRows([...vOf(cur)]);
     $('rkTeamView').innerHTML = ro ? teamView(team.get()) : '';
     renderTabs();
     $('rkActs').classList.toggle('hidden', lock && !decide && !prog && !proc);
@@ -558,7 +580,7 @@
   // names (RK_FLOW back: Finalisasi 1 / Vendor Finalisasi), anywhere else back to Draft (Konseptor)
   const decide = (status, msg, badge, ket, d) => {
     const v = vs(), la = routeOf(v), now = la.steps.find(s => s.state === 'now'), i = now?.stage ?? 0; // the open vendor; the contract follows its vendors
-    v.log.push({ ...who(CURRENT_USER.name), status: badge, at: new Date(), ket: d.catatan || ket, file: d.lampiran.map(f => f.name).join(', ') });
+    v.log.push({ ...actor(), status: badge, at: new Date(), ket: d.catatan || ket, file: d.lampiran.map(f => f.name).join(', ') });
     const back = status === 'Draft' && RK_FLOW(eks.get()).find(f => f.groups.includes(now?.role))?.back, to = back ? la.steps.find(s => s.role === back.toUpperCase())?.stage : undefined;
     if (status === 'Signed' && i + 1 < la.stages) { v.done = i + 1; msg = 'Disetujui, lanjut ke tahap berikutnya'; }
     else if (to !== undefined) { v.done = to; msg = `Ditolak, kembali ke ${back}`; }
@@ -633,6 +655,6 @@
   aDlg.addEventListener('click', async ev => {
     const v = ev.target.closest('[data-apvdoc]'); if (v) APV_DOCS[v.dataset.apvdoc][2](cur);
   });
-  addEventListener('rolechange', () => { status.options(stOpts()); if (viewOnly() && (creating || cur?.status === 'Draft')) { setCreating(false); open(shown()[0]); } else { renderList(); paint(); } });
+  addEventListener('rolechange', () => { status.options(stOpts()); if (viewOnly() && (creating || !cur || !listed(cur))) { setCreating(false); open(shown()[0]); } else if (!creating && cur) open(cur); else { renderList(); paint(); } }); // open(cur): the vendor tabs follow the role (role Vendor: its own vendor only)
   open(shown()[0] || rows[0]);
 })();

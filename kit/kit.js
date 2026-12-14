@@ -75,6 +75,7 @@ function kitSidebar(el, groups, active, { collapsible = false } = {}) {
 function kitPopover(btn, panel, { align = 'right', onOpen = () => {} } = {}) {
   btn.setAttribute('aria-haspopup', 'dialog');
   btn.setAttribute('aria-expanded', 'false');
+  panel.classList.add('kit-pop'); panel.dataset.origin = align;
   const isOpen = () => !panel.classList.contains('hidden');
   const close = () => { if (!isOpen()) return; panel.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); };
   const open = () => {
@@ -103,11 +104,25 @@ function kitDropdown(btn, opts, { multi = false, selected = [], onChange = () =>
   const menu = document.createElement('div');
   menu.setAttribute('role', 'listbox');
   if (multi) menu.setAttribute('aria-multiselectable', 'true');
-  menu.className = 'hidden fixed z-50 min-w-[180px] max-h-64 overflow-y-auto p-1 rounded-lg border border-line bg-card text-fg shadow-lg text-[13px]';
+  menu.className = 'kit-menu hidden fixed z-50 min-w-[180px] max-h-64 overflow-y-auto p-1 rounded-lg border border-line bg-card text-fg shadow-lg text-[13px]';
   const items = () => { menu.innerHTML = opts.map(([v, l], i) => { const on = sel.includes(v); return `<button type="button" role="option" aria-selected="${on}" data-i="${i}" title="${K.esc(l)}" class="w-full flex items-center gap-2 h-7 px-2 rounded-lg text-left hover:bg-hover ${on && !multi ? 'text-accent font-medium' : 'text-soft hover:text-fg'}">${multi ? `<span class="grid place-items-center shrink-0 w-3.5 h-3.5 rounded-[4px] border ${on ? 'bg-accent border-accent text-white' : 'border-line2'}">${on ? KIT_CHECK.replace('w-3.5 h-3.5', 'w-2.5 h-2.5') : ''}</span>` : ''}<span class="truncate">${K.esc(l)}</span></button>`; }).join(''); };
   paint(); items();
   (btn.closest('dialog') || document.body).appendChild(menu); // inside a modal the menu must live in the dialog (top layer)
   const close = () => { menu.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); };
+  const isOpen = () => !menu.classList.contains('hidden');
+  const focusOpt = i => { const o = menu.querySelectorAll('[data-i]'); o[Math.max(0, Math.min(i, o.length - 1))]?.focus(); };
+  // keyboard (APG listbox): arrows open and move, Home/End, Escape closes without closing the popup around it, Tab leaves
+  btn.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && isOpen()) { e.preventDefault(); close(); }
+    else if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && !isOpen()) { e.preventDefault(); btn.click(); }
+  });
+  menu.addEventListener('keydown', e => {
+    const o = [...menu.querySelectorAll('[data-i]')], i = o.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); focusOpt(i + (e.key === 'ArrowDown' ? 1 : -1)); }
+    else if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); focusOpt(e.key === 'Home' ? 0 : o.length - 1); }
+    else if (e.key === 'Escape') { e.preventDefault(); close(); btn.focus(); }
+    else if (e.key === 'Tab') { close(); btn.focus(); }
+  });
   btn.addEventListener('click', e => {
     e.stopPropagation();
     if (!menu.classList.contains('hidden')) { close(); return; }
@@ -122,14 +137,16 @@ function kitDropdown(btn, opts, { multi = false, selected = [], onChange = () =>
     const m = menu.getBoundingClientRect();
     if (Math.abs(m.top - top) > 1 || Math.abs(m.left - left) > 1) Object.assign(menu.style, { top: top + (top - m.top) + 'px', left: left + (left - m.left) + 'px' });
     btn.setAttribute('aria-expanded', 'true');
+    focusOpt(Math.max(0, opts.findIndex(o => o[0] === sel[0])));
   });
   menu.addEventListener('click', e => {
     e.stopPropagation();
     const b = e.target.closest('[data-i]'); if (!b) return;
     const v = opts[+b.dataset.i][0];
     if (multi) sel = sel.includes(v) ? sel.filter(x => x !== v) : [...sel, v];
-    else { sel = [v]; close(); }
+    else { sel = [v]; close(); btn.focus(); }
     items(); paint(); onChange(sel);
+    if (multi) focusOpt(+b.dataset.i); // the list re-renders: keep focus on the same option
   });
   document.addEventListener('click', close);
   document.addEventListener('kit:popover', e => { if (e.detail !== menu) close(); });
@@ -142,10 +159,19 @@ function kitToast(msg, type = 'success') {
   const t = document.createElement('div');
   const icon = type === 'error' ? 'bg-red-500' : type === 'info' ? 'bg-accent' : 'bg-emerald-500';
   t.setAttribute('role', 'status');
-  t.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-strong text-onstrong text-[13px] shadow-lg transition-opacity duration-300';
-  t.innerHTML = `<span class="w-2 h-2 rounded-full ${icon}"></span>${K.esc(msg)}`;
+  t.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-2.5 px-4 py-2.5 rounded-lg bg-strong text-onstrong text-[13px] shadow-lg kit-toast';
+  const hide = () => { t.classList.add('is-out'); setTimeout(() => t.remove(), 250); };
   // next tick: a form method=dialog closes its popup right after submit; an open popup (top layer) would hide a toast placed in body
-  setTimeout(() => { (document.querySelector('dialog[open]') || document.body).appendChild(t); setTimeout(() => { t.style.opacity = '0'; setTimeout(() => t.remove(), 300); }, 2200); });
+  setTimeout(() => {
+    (document.querySelector('dialog[open]') || document.body).appendChild(t);
+    // the live region is in the page before its text, so screen readers announce it
+    requestAnimationFrame(() => {
+      t.innerHTML = `<span class="w-2 h-2 rounded-full ${icon}" aria-hidden="true"></span>${K.esc(msg)}`;
+      // an error stays until closed (WCAG 2.2.1), others hide after 2.2s
+      if (type === 'error') { t.classList.add('pr-2'); t.insertAdjacentHTML('beforeend', `<button type="button" aria-label="Tutup pesan" class="grid place-items-center w-7 h-7 rounded-lg text-onstrong/70 hover:bg-onstrong/10 hover:text-onstrong">${KIT_X}</button>`); t.lastChild.addEventListener('click', hide); }
+      else setTimeout(hide, 2200);
+    });
+  });
 }
 // Download: saves blob as name, then a toast-style card at the bottom centre (file type tile, name, type · size,
 // Unduh lagi, Close). Hides after 5s; hovering keeps it open. Returns nothing.
@@ -159,18 +185,20 @@ function kitDownload(blob, name) {
   const btn = 'grid place-items-center w-7 h-7 rounded-lg text-onstrong/70 hover:bg-onstrong/10 hover:text-onstrong';
   const t = document.createElement('div');
   t.setAttribute('role', 'status');
-  t.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 w-[min(380px,calc(100vw-24px))] pl-3 pr-2 py-2.5 rounded-lg bg-strong text-onstrong text-[13px] shadow-lg transition-opacity duration-300';
+  t.className = 'fixed bottom-5 left-1/2 -translate-x-1/2 z-[60] flex items-center gap-3 w-[min(380px,calc(100vw-24px))] pl-3 pr-2 py-2.5 rounded-lg bg-strong text-onstrong text-[13px] shadow-lg kit-toast';
   t.innerHTML = `<span class="relative grid place-items-center shrink-0 w-9 h-9 rounded-lg bg-onstrong/10" aria-hidden="true">${ico('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4"/>')}<span class="absolute -bottom-1 -right-1.5 px-1 rounded ${tile} text-white text-[9px] font-semibold leading-[14px]">${K.esc(ext)}</span></span>
     <span class="min-w-0 flex-1"><span class="block font-medium truncate" title="${K.esc(name)}">${K.esc(name)}</span><span class="block text-[12px] text-onstrong/60 truncate">${K.esc(ext)} · ${size} · Tersimpan di Unduhan</span></span>
     <button type="button" data-again aria-label="Unduh lagi" title="Unduh lagi" class="${btn}">${ico('<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>')}</button>
     <button type="button" data-x aria-label="Close" title="Close" class="${btn}">${ico('<path d="M18 6 6 18M6 6l12 12"/>')}</button>`;
   let timer;
-  const close = () => { clearTimeout(timer); t.style.opacity = '0'; setTimeout(() => { t.remove(); URL.revokeObjectURL(url); }, 300); };
+  const close = () => { clearTimeout(timer); t.classList.add('is-out'); setTimeout(() => { t.remove(); URL.revokeObjectURL(url); }, 250); };
   const wait = () => { clearTimeout(timer); timer = setTimeout(close, 5000); };
   t.querySelector('[data-again]').addEventListener('click', save);
   t.querySelector('[data-x]').addEventListener('click', close);
   t.addEventListener('mouseenter', () => clearTimeout(timer));
   t.addEventListener('mouseleave', wait);
+  t.addEventListener('focusin', () => clearTimeout(timer));
+  t.addEventListener('focusout', e => { if (!t.contains(e.relatedTarget)) wait(); });
   document.querySelectorAll('[data-kit-dl]').forEach(x => x.remove()); // one card at a time
   t.dataset.kitDl = '';
   (document.querySelector('dialog[open]') || document.body).appendChild(t);
@@ -450,13 +478,13 @@ function kitPreview({ title = '', sub = '', pages = null, body = '', download = 
     document.body.insertAdjacentHTML('beforeend', `<dialog id="kitPrev" aria-labelledby="kitPrevH" class="w-[calc(100vw-24px)] max-w-[1100px] h-[calc(100vh-48px)] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60">
       <div class="flex flex-col h-full">
         <div class="flex items-center gap-3 px-5 pt-4 pb-3.5 border-b border-line">
-          <div class="min-w-0 flex-1"><h3 id="kitPrevH" class="text-[15px] font-medium truncate"></h3><p id="kitPrevSub" class="mt-0.5 text-[12.5px] text-mute truncate"></p></div>
-          <button type="button" id="kitPrevDl" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover shrink-0">${ico('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3')}Download</button>
+          <div class="min-w-0 flex-1"><h3 id="kitPrevH" class="text-[15px] font-medium [overflow-wrap:anywhere] sm:truncate"></h3><p id="kitPrevSub" class="mt-0.5 text-[12.5px] text-mute [overflow-wrap:anywhere] sm:truncate"></p></div>
+          <button type="button" id="kitPrevDl" aria-label="Download" class="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover shrink-0">${ico('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3')}<span class="hidden sm:inline">Download</span></button>
           <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${ico('M18 6 6 18M6 6l12 12')}</button>
         </div>
         <div class="flex flex-1 min-h-0">
           <nav id="kitPrevThumbs" aria-label="Halaman dokumen" class="hidden flex-col gap-3 w-[156px] shrink-0 overflow-y-auto p-3 border-r border-line bg-raise/40"></nav>
-          <div id="kitPrevMain" class="flex-1 min-w-0 overflow-auto p-4 bg-zinc-300 dark:bg-black/60"></div>
+          <div id="kitPrevMain" tabindex="0" role="region" aria-label="Isi dokumen" class="flex-1 min-w-0 overflow-auto p-4 bg-zinc-300 dark:bg-black/60"></div>
           <aside id="kitPrevAside" class="hidden flex-col w-[340px] max-w-[45%] shrink-0 min-h-0 border-l border-line bg-card"></aside>
         </div>
       </div>
@@ -477,7 +505,7 @@ function kitPreview({ title = '', sub = '', pages = null, body = '', download = 
     $('kitPrevSub').textContent = [sub, n > 1 && `Halaman ${i + 1} dari ${n}`].filter(Boolean).join(' · ');
     $('kitPrevThumbs').querySelectorAll('[data-pg]').forEach((b, j) => { b.setAttribute('aria-current', j === i); if (j === i) b.scrollIntoView({ block: 'nearest' }); });
   } });
-  $('kitPrevH').textContent = title;
+  $('kitPrevH').textContent = title; $('kitPrevH').title = title; // wraps on phones; on wider screens it is cut to one line, full title on hover
   $('kitPrevSub').textContent = sub;
   $('kitPrevDl').classList.toggle('hidden', !download);
   const as = $('kitPrevAside'); as.innerHTML = ''; as.classList.toggle('hidden', !aside); as.classList.toggle('flex', !!aside);
@@ -536,7 +564,7 @@ function kitConfirm({ title, desc = '', ok = 'Yes', cancel = 'Cancel', tone = 'i
     ${reason ? `<label for="${id}r" class="block mt-4 mb-1.5 text-[12.5px] text-fg">${K.esc(reason.label || 'Alasan')}<span class="text-red-500" aria-hidden="true"> *</span></label><textarea id="${id}r" rows="3" required placeholder="${K.esc(reason.placeholder || 'Tulis alasan')}" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea>` : ''}
     ${extra ? `<div data-extra class="mt-4">${extra.html}</div>` : ''}
     <div class="mt-5 flex justify-end gap-2">
-      <button type="button" data-no class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">${K.esc(cancel)}</button>
+      ${cancel ? `<button type="button" data-no class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">${K.esc(cancel)}</button>` : ''}
       <button type="submit" data-yes ${reason || extra ? 'disabled' : ''} class="h-9 px-4 rounded-lg text-white font-medium disabled:opacity-40 disabled:pointer-events-none ${t[2]}">${K.esc(ok)}</button>
     </div></form>`;
   document.body.appendChild(d);
@@ -549,11 +577,11 @@ function kitConfirm({ title, desc = '', ok = 'Yes', cancel = 'Cancel', tone = 'i
     // resolve right on the click; the 'close' event (Esc) is only the fallback, browsers may deliver it late
     const done = v => { if (settled) return; settled = true; if (d.open) d.close(); d.remove(); res(v); };
     d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); if (yes.disabled) return; done(extra ? { reason: r ? r.value.trim() : '', ...(extra.value?.(d) || {}) } : reason ? r.value.trim() : true); });
-    d.querySelector('[data-no]').addEventListener('click', () => done(false));
+    d.querySelector('[data-no]')?.addEventListener('click', () => done(false)); // cancel: '' = one button (a message)
     d.addEventListener('click', e => { if (e.target === d) done(false); });
     d.addEventListener('close', () => done(false));
     d.showModal();
-    (r || d.querySelector('[data-no]')).focus();
+    (r || d.querySelector('[data-no]') || yes).focus();
   });
 }
 // Approve / Reject popup: a note field and optional Lampiran (uploaded files). note = its label; required = OK stays disabled until it is filled
@@ -651,13 +679,17 @@ function kitTabs(el, { onChange = () => {} } = {}) {
 // Dashboard section helpers (Analytics Overview, Shipment Summary, Order Preparation). They return HTML strings.
 const kitFmt = n => Number(n).toLocaleString('id-ID');
 const kitPct = (n, t) => t ? `${(n / t * 100).toFixed(1).replace('.', ',')}%` : '0%';
-// Stat tile: total = the darker "Total" card; dot = a Tailwind bg class for the status dot
-function kitTile({ label, value, unit = '', sub = '', dot = '', total = false }) {
-  return `<div class="rounded-lg border border-line ${total ? 'bg-active' : 'bg-card'} px-3.5 pt-3 pb-3">
-    <div class="flex items-center gap-1.5 text-[12.5px] ${total ? 'text-soft' : 'text-mute'}">${dot ? `<span class="w-1.5 h-1.5 rounded-full ${dot}"></span>` : ''}${K.esc(label)}</div>
+// Stat tile: total = the darker "Total" card; dot = a Tailwind bg class for the status dot; href = the tile is a link (hover, focus ring)
+function kitTile({ label, value, unit = '', sub = '', dot = '', total = false, href = '' }) {
+  const tag = href ? 'a' : 'div';
+  const chev = href ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute top-1/2 right-3 -translate-y-1/2 w-4 h-4 text-mute transition-transform group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>' : '';
+  // clickable tiles share one size (the Total tile's): a long label is cut off with the full text on hover, never wraps
+  const lab = href ? `<span class="min-w-0 truncate" title="${K.esc(label)}">${K.esc(label)}</span>` : K.esc(label);
+  return `<${tag}${href ? ` href="${K.esc(href)}"` : ''} class="${href ? 'group relative h-[77px] ' : ''}block rounded-lg border border-line ${total ? 'bg-active' : 'bg-card'} px-3.5 pt-3 pb-3${href ? ' pr-9 transition-colors hover:border-line3 hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent' : ''}">${chev}
+    <div class="flex items-center gap-1.5 min-w-0 text-[12.5px] ${total ? 'text-soft' : 'text-mute'}">${dot ? `<span class="w-1.5 h-1.5 rounded-full shrink-0 ${dot}"></span>` : ''}${lab}</div>
     <div class="mt-2.5 text-[22px] leading-none tracking-tight tabular-nums">${kitFmt(value)}${unit ? ` <span class="text-[12.5px] tracking-normal text-mute">${K.esc(unit)}</span>` : ''}</div>
     ${sub ? `<div class="mt-1.5 text-[12.5px] text-dim tabular-nums">${sub}</div>` : ''}
-  </div>`;
+  </${tag}>`;
 }
 // Progress bar with percentage: n of total
 function kitBar(n, total, cls = 'bg-accent') {
@@ -776,7 +808,8 @@ function kitCalOpen(f) {
   if (!c.el) {
     c.el = document.createElement('div');
     c.el.setAttribute('role', 'dialog'); c.el.setAttribute('aria-label', 'Pilih tanggal');
-    c.el.className = 'fixed z-[60] hidden w-[296px] rounded-lg border border-line bg-white dark:bg-raise text-fg p-3 shadow-lg dark:shadow-[0_16px_40px_rgba(0,0,0,0.7),0_4px_12px_rgba(0,0,0,0.5)] text-[13px]';
+    c.el.className = 'kit-pop fixed z-[60] hidden w-[296px] rounded-lg border border-line bg-white dark:bg-raise text-fg p-3 shadow-lg dark:shadow-[0_16px_40px_rgba(0,0,0,0.7),0_4px_12px_rgba(0,0,0,0.5)] text-[13px]';
+    c.el.dataset.origin = 'left'; // grows from the field's left corner
     c.el.addEventListener('click', e => {
       e.stopPropagation(); // a re-render detaches the target; keep the outside-click handler from closing
       const b = e.target.closest('button'); if (!b) return;
@@ -813,7 +846,7 @@ function kitDateField(el, { label = 'Tanggal', prefix = '', value = '', def = va
   let val = value;
   const p = value ? kitDmy(value).split('/') : ['', '', '']; // parts dd, mm, yyyy
   let seg = 0, fresh = true, extErr = false; // part being typed, whether the next digit starts it over, error set from outside (a range)
-  el.innerHTML = `<label class="ddb cursor-text ${form ? 'w-full !justify-start' : ''}">${prefix ? `<span class="text-mute">${K.esc(prefix)}</span>` : ''}<input type="text" inputmode="numeric" placeholder="${K.esc(placeholder)}" maxlength="10" autocomplete="off" aria-label="${K.esc(label)} (dd/mm/yyyy)" class="${form ? 'flex-1 min-w-0' : 'w-[88px]'} bg-transparent outline-none text-fg tabular-nums placeholder:text-mute"><button type="button" data-x class="invisible grid place-items-center w-5 h-5 shrink-0 rounded text-mute hover:text-fg" aria-label="${def ? `Kembalikan ${K.esc(label.toLowerCase())} ke default` : `Kosongkan ${K.esc(label.toLowerCase())}`}" title="${def ? 'Reset to default' : 'Kosongkan'}">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button><button type="button" data-cal class="grid place-items-center w-5 h-5 shrink-0 -mr-1 rounded text-mute hover:text-fg" aria-label="Open calendar ${K.esc(label.toLowerCase())}" aria-haspopup="dialog" aria-expanded="false">${KIT_CAL_ICON}</button></label>`;
+  el.innerHTML = `<label class="ddb cursor-text ${form ? 'w-full !justify-start' : ''}">${prefix ? `<span class="text-mute">${K.esc(prefix)}</span>` : ''}<input type="text" inputmode="numeric" placeholder="${K.esc(placeholder)}" maxlength="10" autocomplete="off" aria-label="${K.esc(label)} (dd/mm/yyyy)" class="${form ? 'flex-1 min-w-0' : 'w-[11ch]'} bg-transparent outline-none text-fg tabular-nums placeholder:text-mute"><button type="button" data-x class="invisible grid place-items-center w-5 h-5 shrink-0 rounded text-mute hover:text-fg" aria-label="${def ? `Kembalikan ${K.esc(label.toLowerCase())} ke default` : `Kosongkan ${K.esc(label.toLowerCase())}`}" title="${def ? 'Reset to default' : 'Kosongkan'}">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button><button type="button" data-cal class="grid place-items-center w-5 h-5 shrink-0 -mr-1 rounded text-mute hover:text-fg" aria-label="Open calendar ${K.esc(label.toLowerCase())}" aria-haspopup="dialog" aria-expanded="false">${KIT_CAL_ICON}</button></label>`;
   const box = el.querySelector('label'), input = el.querySelector('input'), x = el.querySelector('[data-x]'), calBtn = el.querySelector('[data-cal]');
   const text = () => p.every(v => !v) ? '' : p.map((v, i) => v ? v.padStart(KIT_LEN[i], '0') : KIT_PH[i]).join('/');
   const show = select => {
@@ -909,7 +942,7 @@ function kitTagSelect(el, opts, { selected = [], placeholder = 'Pilih', label = 
   const box = el.querySelector('[data-box]'), chipsEl = el.querySelector('[data-chips]'), q = el.querySelector('[data-q]');
   const menu = document.createElement('div');
   menu.id = id; menu.setAttribute('role', 'listbox'); menu.setAttribute('aria-multiselectable', 'true');
-  menu.className = 'hidden fixed z-50 max-h-64 overflow-y-auto p-1 rounded-lg border border-line bg-card text-fg shadow-lg text-[13px]';
+  menu.className = 'kit-menu hidden fixed z-50 max-h-64 overflow-y-auto p-1 rounded-lg border border-line bg-card text-fg shadow-lg text-[13px]';
   (el.closest('dialog') || document.body).appendChild(menu); // inside a modal the list must live in the dialog (top layer)
   const isOpen = () => !menu.classList.contains('hidden');
   const chips = () => {
@@ -964,7 +997,7 @@ function kitSuggestField(id, placeholder = 'Cari', { disabled = false } = {}) {
     + `<button type="button" data-sclear aria-label="Clear" title="Clear" class="absolute right-7 top-1/2 -translate-y-1/2 place-items-center w-5 h-5 rounded text-mute hover:text-fg hover:bg-hover">${KIT_X.replace('w-3 h-3', 'w-3.5 h-3.5')}</button>`
     + `<span class="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${ic('<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>')}</span>`
     + `<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${ic('<path d="m7 15 5 5 5-5M7 9l5-5 5 5"/>')}</span>`
-    + `<div id="${id}List" role="listbox" class="hidden absolute z-30 left-0 right-0 top-full mt-1 max-h-64 overflow-y-auto p-1 rounded-lg border border-line bg-card text-fg shadow-lg text-[13px]"></div></div>`;
+    + `<div id="${id}List" role="listbox" class="kit-menu hidden absolute z-30 left-0 right-0 top-full mt-1 max-h-64 overflow-y-auto p-1 rounded-lg border border-line bg-card text-fg shadow-lg text-[13px]"></div></div>`;
 }
 function kitSuggest(inp, list, opts, { html } = {}) {
   let act = -1;

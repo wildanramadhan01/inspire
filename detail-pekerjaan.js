@@ -5,6 +5,26 @@ const YA_TIDAK = ['Ya', 'Tidak'];
 const SYARAT = ['Dipersyaratkan', 'Tidak Dipersyaratkan'];
 // shortcut: sample Purchasing Groups for the Buat suggestions; replace with the master data
 const PURCHASING_GROUPS = ['PND850000 – Procurement Region Jatimbalinus', 'PND320000 – Procurement Pusat', 'PND110000 – Procurement Region Sumbagut', 'PND200000 – Procurement Region JBB', 'PIS630000 – Procurement Shipping'];
+// Levels of the Pejabat Berwenang (Pelimpahan Otorisasi PT PPN) and of the officials for Persetujuan DP3: its own section after the
+// form sections. Row: [left, right, rowspan]; right null = covered by the cell above (rows 3 and 4 share one rule)
+const DP_PEJABAT = {
+  title: 'Level Pejabat Berwenang dan Persetujuan DP3',
+  // intro above the table, notes under it (ref Lampiran 3 TKI No. C3.2.3-01/PNG200000/2024-S9 Rev-0)
+  intro: 'Penandatanganan dan pengesahan DP3 mengacu pada Lampiran 3 TKI No. C3.2.3-01/PNG200000/2024-S9 Rev-0. Pejabat Berwenang dari lini FPP juga berwenang menyetujui DP3 untuk kegiatan terkait transaksi keuangan, sesuai ketentuan Pelimpahan Otorisasi Perusahaan yang berlaku di lingkungan PT PPN, dengan ketentuan berikut:',
+  notes: [
+    'Justifikasi dalam DP3 disetujui atau ditandatangani oleh Pejabat Berwenang sesuai ketentuan Pelimpahan Otorisasi Perusahaan.',
+    'Jika DP3 memerlukan Ijin Prinsip, Ijin Prinsip disiapkan oleh Pejabat Berwenang sesuai otorisasi dan disetujui oleh pejabat setingkat di atas Pejabat Berwenang pengusul Ijin Prinsip tersebut.',
+    'Layanan Pemilihan Penyedia diberikan oleh Fungsi Procurement/Tim Tender setelah FPP menyampaikan DP3 dengan lengkap dan benar melalui platform SAPP-SmartGEP.',
+  ],
+  head: ['No', 'Level Pejabat Berwenang yang memiliki otoritas sebagaimana diatur dalam ketentuan Pelimpahan Otorisasi PT PPN', 'Level Pejabat yang memiliki kewenangan terkait Persetujuan DP3'],
+  rows: [
+    ['Setingkat Direktur & Direktur Utama', 'Setingkat VP/EGM'],
+    ['Setingkat VP/EGM', 'Satu tingkat di bawah VP/EGM'],
+    ['Setingkat Manager / Area Manager', 'Pejabat Terkait.\nTidak dapat dilimpahkan kepada Pekerja dibawahnya', 2],
+    ['Pimpinan Unit Lokasi setempat (antara lain OH/Integrated Terminal Manager/Fuel Terminal Manager/LPG Terminal Manager/jabatan setara Asisten Manager/jabatan setara Senior Supervisor)', null],
+    ['Antara Lain: persetujuan HPS/OE', 'Antara lain pengesahan Lingkup Kerja, persetujuan syarat kualifikasi khusus, ketentuan jenis & besaran denda, kriteria & syarat evaluasi'],
+  ],
+};
 // Kategori Prioritas tooltip: criteria table [Keterangan / Parameter, Klasifikasi Pengadaan Prioritas, Klasifikasi Pekerjaan Strategis]
 const PRIORITAS_TIP = {
   head: ['No', 'Keterangan / Parameter', 'Klasifikasi Pengadaan Prioritas', 'Klasifikasi Pekerjaan Strategis'],
@@ -196,7 +216,7 @@ const DP_SECTIONS = [
     { k: 'alamat', l: 'Alamat Korespondensi', t: 'address', req: 1, full: 1 },
     { k: 'persyaratan', l: 'Persyaratan Penyedia Barang/Jasa', t: 'checks', req: 1, full: 1, o: ['Nomor Induk Berusaha (NIB)', 'NPWP', 'Akta Pendirian dan Perubahan', 'Laporan Keuangan', 'Sertifikat CSMS', 'Pakta Integritas', 'Pengalaman Pekerjaan Sejenis'], tip: 'Dokumen yang wajib dilampirkan penyedia saat pendaftaran.' },
     { k: 'direksi', l: 'Direksi Pekerjaan (Jabatan)', t: 'text', full: 1 },
-    { k: 'gambaran', l: 'Redaksional Gambaran Umum Terkait Rencana Pengadaan yang akan disampaikan dalam undangan/ pengumuman kepada Peserta Pemilihan', t: 'area', req: 1, full: 1, rows: 4, tip: 'Untuk disampaikan dalam pengumuman tender terbuka atau tender terbatas dengan tahapan penilaian kualifikasi khusus' },
+    { k: 'gambaran', l: 'Redaksional Gambaran Umum Terkait Rencana Pengadaan yang akan disampaikan dalam undangan/ pengumuman kepada Peserta Pemilihan', t: 'area', req: 1, full: 1, rows: 4, help: 'Untuk disampaikan dalam pengumuman tender terbuka atau tender terbatas dengan tahapan penilaian kualifikasi khusus' },
   ] },
 ];
 
@@ -233,7 +253,7 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
       case 'money': return `<div class="relative"><span id="${i}Cur" class="absolute left-3 top-1/2 -translate-y-1/2 text-mute pointer-events-none"></span><input id="${i}" inputmode="numeric" placeholder="0" class="${input} !pl-10 tabular-nums"></div>`;
       // address: free text, or picked from the address list (popup table)
       case 'address': return `<div class="flex gap-2 items-start"><button id="${i}Pick" type="button" data-control class="${btn2}">${pin}Pilih Alamat</button><textarea id="${i}" rows="3" placeholder="Ketik alamat atau pilih dari daftar" class="flex-1 min-w-0 w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea></div>`;
-      case 'area': return `<textarea id="${i}" rows="${f.rows || 2}" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea>`;
+      case 'area': return `<textarea id="${i}" rows="${f.rows || 2}"${f.help ? ` aria-describedby="${i}Help"` : ''} class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea>`;
       case 'dd': return dd(f);
       case 'sum': return `<div class="flex flex-wrap gap-2"><button id="${i}Round" type="button" data-placeholder="Pembulatan" class="ddb !h-9 !min-w-[8rem]" aria-label="Pembulatan"></button><input id="${i}" disabled class="${input} !w-auto flex-1 min-w-[7rem] tabular-nums" aria-label="Hasil pembulatan"></div>`;
       // tree: chosen items as chips; the button opens the tree popup (treePicker) built from f.tree(value of f.dep)
@@ -246,11 +266,21 @@ function detailPekerjaan(el, values = {}, { onChange = () => {} } = {}) {
       case 'checks': return `<div id="${i}" role="group" aria-label="${e(f.l)}" class="grid gap-2 sm:grid-cols-2">${f.o.map(o => `<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" class="cb" value="${e(o)}">${e(o)}</label>`).join('')}</div>`;
     }
   };
-  const forId = f => ['text', 'num', 'area', 'address', 'lookup'].includes(f.t) ? id(f.k) : null;
+  const forId = f => ['text', 'num', 'area', 'money', 'address', 'lookup'].includes(f.t) ? id(f.k) : null;
+  // help: helper text under the control
+  const help = f => f.help ? `<p id="${id(f.k)}Help" class="mt-1.5 text-[12px] text-mute">${e(f.help)}</p>` : '';
+  // reference table (DP_PEJABAT) as its own section, same table look as the kit tables
+  const T = DP_PEJABAT, pejabat = `<section class="rounded-lg border border-line bg-card px-5 py-4" aria-labelledby="dpSP">
+      <h3 id="dpSP" class="mb-2 text-[14px] font-semibold">${e(T.title)}</h3>
+      <p class="mb-3 text-[12.5px] text-soft">${e(T.intro)}</p>
+      <div class="rounded-lg border border-line scroll-x"><table class="w-full min-w-[560px] text-[12.5px]"><thead class="bg-raise text-mute"><tr>${T.head.map((h, i) => `<th scope="col" class="py-2 px-3 text-left align-bottom font-medium${i ? '' : ' w-12'}">${e(h)}</th>`).join('')}</tr></thead>
+      <tbody class="divide-y divide-line">${T.rows.map(([a, b, span], i) => `<tr class="align-top"><td class="py-2 px-3 tabular-nums text-mute">${i + 1}.</td><td class="py-2 px-3">${e(a)}</td>${b === null ? '' : `<td class="py-2 px-3 border-l border-line"${span ? ` rowspan="${span}"` : ''}>${e(b).replace(/\n/g, '<br>')}</td>`}</tr>`).join('')}</tbody></table></div>
+      <ul class="mt-3 space-y-1.5 pl-4 list-disc text-[12.5px] text-soft marker:text-mute">${T.notes.map(n => `<li>${e(n)}</li>`).join('')}</ul>
+    </section>`;
   el.innerHTML = DP_SECTIONS.map((s, si) => `<section class="rounded-lg border border-line bg-card px-5 py-4" aria-labelledby="dpS${si}">
       <h3 id="dpS${si}" class="mb-3 text-[14px] font-semibold">${e(s.title)}</h3>
-      <div class="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">${order(s).map(f => `<div data-f="${f.k}" data-field class="min-w-0${f.full ? ' sm:col-span-2' : ''}">${label(f, forId(f))}${control(f)}<p data-err class="hidden mt-1 text-[12px] text-red-500" role="alert">${f.t === 'dd' || f.t === 'radio' || f.t === 'lookup' || f.t === 'ddcheck' ? 'Pilih' : 'Isi'} ${e(f.l.toLowerCase())}.</p></div>`).join('')}</div>
-    </section>`).join('');
+      <div class="grid gap-x-4 gap-y-3.5 sm:grid-cols-2">${order(s).map(f => `<div data-f="${f.k}" data-field class="min-w-0${f.full ? ' sm:col-span-2' : ''}">${label(f, forId(f))}${control(f)}<p data-err class="hidden mt-1 text-[12px] text-red-500" role="alert">${f.t === 'dd' || f.t === 'radio' || f.t === 'lookup' || f.t === 'ddcheck' ? 'Pilih' : 'Isi'} ${e(f.l.toLowerCase())}.</p>${help(f)}</div>`).join('')}</div>
+    </section>`).join('') + pejabat;
 
   const $ = k => document.getElementById(id(k));
   const fields = DP_SECTIONS.flatMap(order);

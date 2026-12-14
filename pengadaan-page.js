@@ -40,6 +40,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
         <label class="flex flex-1 min-w-0 items-center gap-2.5 h-9 px-3 rounded-lg border border-line bg-field text-mute focus-within:border-line3">${icon('M11 3a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM21 21l-4.3-4.3')}<input id="pgQ" type="search" placeholder="Cari" aria-label="Cari ${e(lower)}" class="w-full bg-transparent outline-none text-fg placeholder:text-mute"></label>
         <button id="pgStatus" type="button" data-placeholder="Semua status" class="ddb !min-w-0 w-[8.5rem]" aria-label="Filter status"></button>
       </div>
+      <div id="pgPer" class="hidden px-1 pb-2"></div>
       <div id="pgList" class="flex-1 min-h-0 max-h-[60vh] lg:max-h-none overflow-y-auto space-y-1.5 p-px" aria-label="Daftar ${e(lower)}"></div>
     </section>
     <section class="flex flex-col gap-3 min-h-0 min-w-0" aria-labelledby="dtH">
@@ -176,11 +177,13 @@ function pengadaanPage({ title, noun, rows, split = false }) {
     const teamView = members => `<div class="space-y-3">${TEAM_ROLES.map(role => { const ms = members.filter(m => m.roles.includes(role)).sort((a, b) => (a.pos?.[role] ?? 1e9) - (b.pos?.[role] ?? 1e9));
       return roBox(role, ms.length ? `<div class="rounded-lg border border-line scroll-x"><table class="w-full text-[13px]"><thead class="bg-raise/60 text-mute"><tr>${['No', ...TEAM_FIELDS.map(f => f[1])].map(h => `<th scope="col" class="py-2 px-3 text-left font-medium whitespace-nowrap">${h}</th>`).join('')}</tr></thead>
         <tbody>${ms.map((m, i) => `<tr class="border-t border-line align-top"><td class="py-2 px-3 tabular-nums">${i + 1}</td>${TEAM_FIELDS.map(([k]) => `<td class="py-2 px-3${k === 'nama' ? ' font-medium whitespace-nowrap' : ''}">${e(m[k] || '-')}</td>`).join('')}</tr>`).join('')}</tbody></table></div>` : none); }).join('')}</div>`;
-    const status = kitDropdown($('pgStatus'), Object.keys(STATUS_COLOR).map(s => [s, s]), { multi: true, onChange: () => renderList() });
+    // a Dashboard tile (index.html) opens the list filtered: ?status=… preselects the status, ?from=…&to=… limits the period (chip)
+    const linkSt = DASH_Q.get('status'), status = kitDropdown($('pgStatus'), Object.keys(STATUS_COLOR).map(s => [s, s]), { multi: true, selected: linkSt in STATUS_COLOR ? [linkSt] : [], onChange: () => renderList() });
+    const inPer = dashPeriod($('pgPer'), () => { renderList(); open(shown()[0] || rows[0]); });
     const initials = n => n.split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
     const shown = () => {
       const s = q.value.trim().toLowerCase(), st = status.get();
-      return rows.filter(r => (!st.length || st.includes(r.status)) && (!s || [r.rks, r.nama, r.konseptor, r.lokasi, r.jenis, r.status].some(v => v.toLowerCase().includes(s))));
+      return rows.filter(r => inPer(r.tanggal) && (!st.length || st.includes(r.status)) && (!s || [r.rks, r.nama, r.konseptor, r.lokasi, r.jenis, r.status].some(v => v.toLowerCase().includes(s))));
     };
     const card = r => `<button type="button" data-i="${rows.indexOf(r)}" aria-current="${r === cur}" class="w-full flex gap-3 p-3 rounded-lg border border-line bg-card text-left hover:bg-hover aria-[current=true]:border-accent/40 aria-[current=true]:bg-accent/10">
         <span class="grid place-items-center shrink-0 w-8 h-8 rounded-full bg-raise text-soft text-[11px] font-semibold" aria-hidden="true">${e(initials(r.konseptor))}</span>
@@ -286,7 +289,9 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       $('dtH').textContent = `Buat ${noun}`;
       $('dtSub').textContent = `${noun} baru disimpan dengan status Draft`;
       form = detailPekerjaan($('dtForm'), { createBy: CURRENT_USER.name }, { onChange });
-      team = teamProyek($('dtTeam'), [], { onChange });
+      // the maker (Dibuat Oleh) starts as the first Konseptor; drag & drop order only in Reviewer
+      const me = PEKERJA.find(p => p.nama === CURRENT_USER.name);
+      team = teamProyek($('dtTeam'), me ? [{ ...me, roles: ['Konseptor'] }] : [], { onChange, creator: CURRENT_USER.name, sortable: ['Reviewer'] });
       rks = rksStep($('dtRks'), {}, { onChange, detail: () => form.get() }); // new item: no item to autosave into yet, edits mark it unsaved
       dok = dokumenPendukung($('dtDok'), {}, { onChange });
       pst = persetujuanStep($('dtPst'), { item: { status: 'Draft', tanggal: kitIso() }, detail: () => form.get(), team: () => team.get(), dok: () => dok.get() });
@@ -305,7 +310,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       $('dtH').textContent = r.nama;
       $('dtSub').textContent = `${r.rks} · KBO ${r.kbo} · ${r.konseptor}`;
       form = detailPekerjaan($('dtForm'), r.detail || { nomor: r.rks, createBy: r.konseptor, fungsi: r.kbo, jenis: r.jenis, lokasi: r.lokasi, judul: r.nama }, { onChange });
-      team = teamProyek($('dtTeam'), r.team || sampleTeam(r.konseptor), { onChange }); // until saved, a sample team (team-proyek.js)
+      team = teamProyek($('dtTeam'), r.team || sampleTeam(r.konseptor), { onChange, creator: r.konseptor, sortable: ['Reviewer'], locked: r.status === 'Signed' }); // until saved, a sample team (team-proyek.js)
       rks = rksStep($('dtRks'), r.rksDoc || {}, { readonly: locked(), onChange, detail: () => form.get(), autosave: v => { r.rksDoc = v; } }); // RKS/RK edits save themselves
       dok = dokumenPendukung($('dtDok'), r.dok || {}, { onChange });
       pst = persetujuanStep($('dtPst'), { readonly: locked(), item: r, detail: () => form.get(), team: () => team.get(), dok: () => dok.get() });
@@ -370,7 +375,7 @@ function pengadaanPage({ title, noun, rows, split = false }) {
       if (d) decide('Draft', 'Pengadaan ditolak', ['Ditolak', 'red'], 'Pengadaan ditolak.', d);
     });
     $('dtLink').addEventListener('click', () => copyLink(cur)); // same link as Salin Link Dokumen Pekerjaan in the table view
-    open(rows[0]);
+    open(shown()[0] || rows[0]);
     return { create };
   };
 

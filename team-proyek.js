@@ -1,9 +1,11 @@
 /* Step 2 "Anggota" of a pengadaan: one kit table per role (Konseptor, Reviewer, Persetujuan DP3, Pejabat Berwenang)
    and a "Tambah Anggota" popup. In the popup, No. Pekerja is a search field (kitSuggest() from kit.js); picking
    a worker fills Nama … Company Code, then "Assign User Sebagai" picks the roles. A worker added again only gains roles.
-   teamProyek(el, members, { onChange, roles, groups, hideEmpty }) renders into el and returns { get → [{ no, nama, …, roles: [] }], add (opens the popup) }.
+   teamProyek(el, members, { onChange, roles, groups, hideEmpty, creator, sortable, locked }) renders into el and returns { get → [{ no, nama, …, roles: [] }], add (opens the popup) }.
    roles: the tables (default TEAM_ROLES). groups: with it, the popup picks one Group from this list instead of the role
-   checkboxes, and there is no Co-Author. hideEmpty: tables shown only while they have members. */
+   checkboxes. hideEmpty: tables shown only while they have members. creator: nama of the pengadaan's maker, always first in
+   Konseptor and never removed from it. sortable: the tables with drag & drop order (default every table), shown from 2 rows.
+   locked: Signed; the order handle and delete show disabled. */
 // shortcut: sample workers (the first from the existing app); replace with the employee master data / HR lookup
 const PEKERJA = [
   { no: '19053596', nama: 'Abdul Havidz Rasiono', jabatan: 'Jr Officer W&D Ramba/Bentayan', fungsi: 'Supply Chain Management', direktorat: 'Regional 1 - Sumatra', email: 'abdul.rasiono@pertamina.com', kbo: 'PHR17600', company: '2021' },
@@ -30,7 +32,7 @@ const TEAM_ABBR = ['FPP', 'HSSE', 'DP3', 'PGS'];
 const TEAM_TITLE = r => { const s = r.toLowerCase().replace(/[a-z0-9]+/g, w => TEAM_ABBR.includes(w.toUpperCase()) ? w.toUpperCase() : w); return s.charAt(0).toUpperCase() + s.slice(1); };
 const TEAM_FIELDS = [['nama', 'Nama'], ['jabatan', 'Jabatan'], ['fungsi', 'Fungsi'], ['direktorat', 'Direktorat'], ['email', 'Email'], ['kbo', 'KBO'], ['company', 'Company Code']];
 
-function teamProyek(el, members = [], { onChange = () => {}, roles = TEAM_ROLES, groups = null, hideEmpty = [] } = {}) {
+function teamProyek(el, members = [], { onChange = () => {}, roles = TEAM_ROLES, groups = null, hideEmpty = [], creator = '', sortable = roles, locked = false } = {}) {
   const e = K.esc;
   let team = members.map(m => ({ ...m, roles: [...(m.roles || [])] }));
   const input = 'w-full h-9 px-3 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute';
@@ -42,13 +44,17 @@ function teamProyek(el, members = [], { onChange = () => {}, roles = TEAM_ROLES,
   // one table per role (kit table, same columns); the step header with Tambah Anggota is pengadaan-page.js's (add())
   el.innerHTML = `<div class="space-y-3">
     ${roles.map((r, i) => `<section data-table class="rounded-lg border border-line bg-card/60 p-1.5 sm:p-2" aria-labelledby="tpH${i}">
-      <div class="flex items-center justify-between gap-3 px-2.5 pt-1.5 pb-2"><h3 id="tpH${i}" class="text-[14px] font-medium">${e(TEAM_TITLE(r))}</h3>${i || groups ? '' : `<button type="button" data-co class="${btn2} inline-flex items-center gap-1.5 shrink-0">${svg('<path d="M12 5v14M5 12h14"/>')}Tambah Co-Author</button>`}</div>
-      <div class="rounded-lg bg-card border border-line scroll-x"><table data-role-table="${i}" class="w-max min-w-full text-[13px]"></table></div>
+      <div class="flex items-center justify-between gap-3 px-2.5 pt-1.5 pb-2"><h3 id="tpH${i}" class="text-[14px] font-medium">${e(TEAM_TITLE(r))}</h3></div>
+      <div class="rounded-lg bg-card border border-line scroll-x"><table data-role-table="${i}" class="w-max min-w-full text-[13px] [&_th:last-child]:w-[96px] [&_th:last-child>div]:justify-center"></table></div>
     </section>`).join('')}
   </div>`;
+  // locked (Signed): order handle and delete stay visible but disabled
+  const LOCK_TIP = 'Tidak dapat diubah: sudah Signed', OFF = 'disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-transparent';
   const grip = svg('<circle cx="9" cy="5" r="1"/><circle cx="9" cy="12" r="1"/><circle cx="9" cy="19" r="1"/><circle cx="15" cy="5" r="1"/><circle cx="15" cy="12" r="1"/><circle cx="15" cy="19" r="1"/>', 'w-4 h-4');
+  // the maker of the pengadaan: first in Konseptor, no delete there, and Konseptor stays among their roles
+  const made = (m, role) => role === 'Konseptor' && !!creator && m.nama === creator;
   // order per role: m.pos[role]; a new member/role goes last (stable sort), then positions are renumbered
-  const rowsOf = role => team.filter(m => m.roles.includes(role)).sort((a, b) => (a.pos?.[role] ?? 1e9) - (b.pos?.[role] ?? 1e9));
+  const rowsOf = role => team.filter(m => m.roles.includes(role)).sort((a, b) => (made(b, role) - made(a, role)) || (a.pos?.[role] ?? 1e9) - (b.pos?.[role] ?? 1e9));
   const renumber = () => roles.forEach(role => rowsOf(role).forEach((m, k) => { m.pos = { ...m.pos, [role]: k }; }));
   const moveTo = (role, no, to) => {
     const rs = rowsOf(role), from = rs.findIndex(m => m.no === no);
@@ -57,12 +63,12 @@ function teamProyek(el, members = [], { onChange = () => {}, roles = TEAM_ROLES,
     rs.forEach((m, k) => { m.pos = { ...m.pos, [role]: k }; });
     paint(); onChange(); return true;
   };
-  // Action: order handle (only with 2+ rows; drag, or ↑/↓ on the keyboard) and delete; manual order, so no column sorting
+  // Action (same 96px width in every table, buttons centred): order handle (sortable tables with 2+ rows; drag, or ↑/↓ on the keyboard) and delete (not for the maker in Konseptor); manual order, so no column sorting
   const tables = roles.map((role, i) => kitTable(el.querySelector(`[data-role-table="${i}"]`), [['nama', 'Nama', false], ['jabatan', 'Jabatan', false], ['fungsi', 'Fungsi', false], ['direktorat', 'Direktorat', false], ['act', 'Action', false]], [], {
     numbered: true, perPage: 10, footer: false, empty: `Belum ada ${role}.`,
     render: (m, k) => k === 'act'
-      ? `<div class="flex items-center gap-1">${rowsOf(role).length > 1 ? `<button type="button" data-grip="${e(m.no)}" draggable="true" aria-label="Reorder ${e(m.nama)}: seret, atau tekan panah atas/bawah" title="Seret untuk mengubah urutan" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg cursor-grab active:cursor-grabbing">${grip}</button>` : ''}${m.vendor ? '<span class="px-1 text-[12px] text-mute whitespace-nowrap">Dari Daftar Vendor</span>' : `<button type="button" data-del="${e(m.no)}" aria-label="Delete ${e(m.nama)}" title="Delete" class="grid place-items-center w-7 h-7 rounded-lg text-red-500 hover:bg-red-500/10">${trash}</button>`}</div>`
-      : e(m[k]) + (i === 0 && k === 'nama' && m.coAuthor ? ` ${kitBadge('Co-Author', { color: 'info' })}` : ''),
+      ? `<div class="flex items-center justify-center gap-1">${sortable.includes(role) && rowsOf(role).length > 1 ? `<button type="button" data-grip="${e(m.no)}" ${locked ? `disabled title="${LOCK_TIP}"` : 'draggable="true" title="Seret untuk mengubah urutan"'} aria-label="Reorder ${e(m.nama)}: seret, atau tekan panah atas/bawah" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg cursor-grab active:cursor-grabbing ${OFF}">${grip}</button>` : ''}${m.vendor ? '<span class="px-1 text-[12px] text-mute whitespace-nowrap">Dari Daftar Vendor</span>' : made(m, role) ? '<span class="px-1 text-[12px] text-mute whitespace-nowrap">Pembuat</span>' : `<button type="button" data-del="${e(m.no)}" aria-label="Delete ${e(m.nama)}" ${locked ? `disabled title="${LOCK_TIP}"` : 'title="Delete"'} class="grid place-items-center w-7 h-7 rounded-lg text-red-500 hover:bg-red-500/10 ${OFF}">${trash}</button>`}</div>`
+      : e(m[k]),
   }));
   roles.forEach((role, i) => {
     const tbl = el.querySelector(`[data-role-table="${i}"]`);
@@ -71,7 +77,6 @@ function teamProyek(el, members = [], { onChange = () => {}, roles = TEAM_ROLES,
       const m = team.find(x => x.no === b.dataset.del);
       if (!(await kitConfirm({ tone: 'danger', title: `Hapus ${role}?`, desc: `${m.nama} dihapus dari ${role}. Peran lain miliknya tetap.`, ok: 'Delete' }))) return;
       m.roles = m.roles.filter(r => r !== role);
-      if (role === 'Konseptor') delete m.coAuthor;
       team = team.filter(x => x.roles.length);
       paint(); onChange();
       kitToast(`${m.nama} dihapus dari ${role}`);
@@ -124,41 +129,26 @@ function teamProyek(el, members = [], { onChange = () => {}, roles = TEAM_ROLES,
   no.addEventListener('input', () => {
     const p = pekerja(), have = p && team.find(m => m.no === p.no);
     dlg.querySelectorAll('[data-k]').forEach(x => { x.value = p ? p[x.dataset.k] : ''; });
-    dlg.querySelectorAll('[data-role]').forEach(c => { c.checked = !!have?.roles.includes(c.value); });
+    dlg.querySelectorAll('[data-role]').forEach(c => { c.checked = !!have?.roles.includes(c.value) || (!!p && made(p, c.value)); c.disabled = !!p && made(p, c.value); }); // the maker stays Konseptor
     if (p) dlg.querySelector('#tpNoErr').classList.add('hidden');
   });
   dlg.addEventListener('change', ev => { if (ev.target.matches('[data-role]') && picked().length) dlg.querySelector('#tpRoleErr').classList.add('hidden'); });
   kitSuggest(no, dlg.querySelector('#tpNoList'), PEKERJA.map(PEKERJA_LABEL), { html: o => { const p = PEKERJA.find(x => PEKERJA_LABEL(x) === o); return `<span data-t class="min-w-0"><b class="font-semibold text-fg">${e(p.no)}</b> – ${e(p.nama)}<span class="block text-[12px] text-mute">${e(p.jabatan)}</span></span>`; } });
-  let co = false; // popup opened from Tambah Co-Author: no role checkboxes, the worker joins Konseptor as co-author
-  const noErr = dlg.querySelector('#tpNoErr');
   dlg.querySelector('[data-save]').addEventListener('click', () => {
     const p = pekerja(), have = p && team.find(m => m.no === p.no);
-    if (co) {
-      noErr.textContent = !p ? 'Pilih pekerja dari daftar.' : 'Pekerja ini sudah ada di Konseptor.';
-      if (!p || have?.roles.includes('Konseptor')) { noErr.classList.remove('hidden'); no.focus(); return; }
-      if (have) { have.roles.push('Konseptor'); have.coAuthor = true; } else team.push({ ...p, roles: ['Konseptor'], coAuthor: true });
-      paint(); onChange(); d.close();
-      kitToast(`${p.nama} ditambahkan sebagai Co-Author`);
-      return;
-    }
-    noErr.textContent = 'Pilih pekerja dari daftar.';
     const rs = group ? [...new Set([...(have?.roles || []), ...picked()])] : picked(); // a Group adds to the groups a worker already has
     dlg.querySelector('#tpNoErr').classList.toggle('hidden', !!p);
     dlg.querySelector('#tpRoleErr').classList.toggle('hidden', !!rs.length);
     if (!p) { no.focus(); return; }
     if (!picked().length) return;
-    if (have) { have.roles = rs; if (!rs.includes('Konseptor')) delete have.coAuthor; } else team.push({ ...p, roles: rs });
+    if (have) have.roles = rs; else team.push({ ...p, roles: rs });
     paint(); onChange(); d.close();
     kitToast(`${p.nama} ditambahkan ${group ? 'ke group' : 'sebagai'} ${picked().join(', ')}`);
   });
-  const add = (asCo = false) => {
-    co = asCo;
-    dlg.querySelector('#tpDlgH').textContent = co ? 'Tambah Co-Author' : 'Tambah Anggota';
-    dlg.querySelector('fieldset').classList.toggle('hidden', co || !!groups);
+  const add = () => {
     dlg.querySelector('form').reset(); group?.set([]); no.dispatchEvent(new Event('input'));
     dlg.querySelectorAll('[role=alert]').forEach(x => x.classList.add('hidden'));
     d.open(); no.blur(); // showModal focuses the first field, which would open the No. Pekerja list at once
   };
-  el.querySelector('[data-co]')?.addEventListener('click', () => add(true));
   return { get: () => team.map(m => ({ ...m, roles: [...m.roles] })), add: () => add() };
 }

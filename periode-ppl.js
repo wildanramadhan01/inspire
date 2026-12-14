@@ -4,7 +4,7 @@
    Buat Periode PPL / Ubah use one popup form (kit popup-form style). Load after kit.js and app.js. */
 (() => {
   const e = K.esc, $ = id => document.getElementById(id);
-  // shortcut: STK list and sample rows are fixed here; replace with the master unit / satuan kerja (STK) and periode API
+  // shortcut: STK list is fixed here; replace with the master unit / satuan kerja (STK) and periode API
   const STK = ['ALL', 'PPN', 'KPI', 'PIS', 'RU II', 'RU III', 'RU IV', 'RU V', 'RU VI', 'RU VII'];
   const AKT = ['Periodic', 'Conditional'];
   const YEARS = ['2025', '2026', '2027', '2028', '2029', '2030'];
@@ -13,29 +13,9 @@
   const DESC = { Periodic: 'Input rencana pengadaan untuk periode baru', Conditional: 'Penambahan atau perubahan rencana pengadaan di tahun berjalan' };
   // dates are 'MM-DD' (no year); tahun '' = Over Years
   const dm = v => { if (!v) return '-'; const [m, d] = v.split('-'); return `${+d} ${BULAN[+m - 1]}`; };
-  let rows = [
-    ['ALL', 'Periodic', '10-01', '12-31', ''],
-    ['ALL', 'Conditional', '01-01', '09-30', ''],
-    ['RU IV', 'Periodic', '10-01', '12-31', '2027'],
-    ['RU IV', 'Conditional', '01-01', '09-30', '2027'],
-    ['PPN', 'Periodic', '10-01', '12-31', ''],
-    ['PPN', 'Conditional', '01-01', '09-30', ''],
-    ['KPI', 'Periodic', '10-01', '12-31', '2027'],
-    ['KPI', 'Conditional', '01-01', '09-30', '2027'],
-    ['PIS', 'Periodic', '10-15', '12-15', '2027'],
-    ['PIS', 'Conditional', '02-01', '09-30', '2027', false],
-    ['RU II', 'Periodic', '10-01', '12-31', '2027'],
-    ['RU II', 'Conditional', '01-01', '09-30', '2027'],
-    ['RU III', 'Periodic', '10-01', '12-31', '2026', false],
-    ['RU III', 'Conditional', '01-01', '09-30', '2026', false],
-    ['RU V', 'Periodic', '10-01', '12-31', '2027'],
-    ['RU V', 'Conditional', '01-01', '09-30', '2027'],
-    ['RU VI', 'Periodic', '11-01', '12-31', '2027'],
-    ['RU VI', 'Conditional', '01-01', '09-30', ''],
-    ['RU VII', 'Periodic', '10-01', '12-31', '2027'],
-    ['RU VII', 'Conditional', '03-01', '09-30', '2027', false],
-  ].map(([kode, aktivitas, mulai, selesai, tahun, aktif = true], i) => ({ id: i + 1, kode, aktivitas, deskripsi: DESC[aktivitas], aktif, mulai, selesai, tahun }));
-  let nextId = rows.length + 1;
+  // rows live in ppl-shared.js (pplPeriode, sessionStorage 'pplPeriode') so Buat PPL follows the masa set here (SolDes Tabel 10)
+  let rows = pplPeriode().map(r => ({ ...r, deskripsi: r.deskripsi ?? DESC[r.aktivitas] }));
+  let nextId = Math.max(0, ...rows.map(r => r.id)) + 1;
 
   const svg = (d, c = 'w-3.5 h-3.5') => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${c} shrink-0" aria-hidden="true">${d}</svg>`;
   const X = svg('<path d="M18 6 6 18M6 6l12 12"/>', 'w-4 h-4'), PLUS = svg('<path d="M12 5v14M5 12h14"/>');
@@ -45,7 +25,7 @@
   const btn1 = 'inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-accent bg-accent text-white font-medium hover:bg-accenthover';
   const btn2 = 'h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover';
   const input = 'w-full h-9 px-3 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute';
-  const lab = (t, f) => `<label${f ? ` for="${f}"` : ''} class="block mb-1.5 text-[12.5px] text-fg">${t}<span class="text-red-500" aria-hidden="true"> *</span></label>`;
+  const lab = (t, f, req = true) => `<label${f ? ` for="${f}"` : ''} class="block mb-1.5 text-[12.5px] text-fg">${t}${req ? '<span class="text-red-500" aria-hidden="true"> *</span>' : ''}</label>`;
   const err = (id, t) => `<p id="${id}Err" class="hidden mt-1 text-[12px] text-red-500" role="alert">${t}</p>`;
 
   document.querySelector('main').insertAdjacentHTML('beforeend', `<div class="mx-auto max-w-[1500px] px-3 sm:px-4 lg:px-5 py-5">
@@ -74,7 +54,7 @@
       <div class="px-5 py-4 overflow-y-auto grid gap-x-4 gap-y-3.5 sm:grid-cols-2">
         <div>${lab('Kode STK')}<button id="fKode" type="button" data-placeholder="Pilih kode STK" aria-label="Kode STK" class="ddb w-full !h-9"></button>${err('fKode', 'Pilih kode STK.')}</div>
         <div>${lab('Aktivitas')}<div id="fAkt" role="radiogroup" aria-label="Aktivitas" aria-describedby="fAktErr" class="flex flex-wrap gap-2">${AKT.map(a => `<label class="rbc"><input type="radio" class="rb" name="fAkt" value="${a}"><span>${a}</span></label>`).join('')}</div>${err('fAkt', 'Pilih aktivitas.')}</div>
-        <div class="sm:col-span-2">${lab('Deskripsi', 'fDesc')}<textarea id="fDesc" rows="2" placeholder="Contoh: Input rencana pengadaan untuk periode baru" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea>${err('fDesc', 'Isi deskripsi.')}</div>
+        <div class="sm:col-span-2">${lab('Deskripsi', 'fDesc', false)}<textarea id="fDesc" rows="2" placeholder="Contoh: Input rencana pengadaan untuk periode baru" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea></div>
         ${['Mulai', 'Selesai'].map(x => `<div><span class="block mb-1.5 text-[12.5px] text-fg">Tanggal ${x}<span class="text-red-500" aria-hidden="true"> *</span></span>
           <div id="f${x}" class="grid grid-cols-[5.5rem_1fr] gap-2"><button id="f${x}D" type="button" data-placeholder="Tgl" aria-label="Tanggal ${x.toLowerCase()}" class="ddb w-full !h-9 !min-w-0"></button><button id="f${x}M" type="button" data-placeholder="Pilih bulan" aria-label="Bulan ${x.toLowerCase()}" class="ddb w-full !h-9 !min-w-0"></button></div>${err('f' + x, `Pilih tanggal dan bulan ${x.toLowerCase()}.`)}</div>`).join('')}
         <div><span class="block mb-1.5 text-[12.5px] text-fg">Status</span>
@@ -113,7 +93,7 @@
       : k === 'act' ? `<div class="flex items-center gap-1.5"><button type="button" data-tog="${r.id}" class="tog${r.aktif ? '' : ' off'}" role="switch" aria-checked="${r.aktif}" aria-label="${r.aktif ? 'Nonaktifkan' : 'Aktifkan'} periode ${e(r.aktivitas)} ${e(r.kode)}" title="${r.aktif ? 'Nonaktifkan' : 'Aktifkan'}"></button><button type="button" data-more="${r.id}" aria-haspopup="menu" aria-label="More actions" title="More actions" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">${MORE}</button></div>`
       : e(r[k]),
   });
-  const refresh = () => table.setRows(rows.map(view));
+  const refresh = () => { sessionStorage.pplPeriode = JSON.stringify(rows); table.setRows(rows.map(view)); };
   const byId = id => rows.find(r => r.id === +id);
 
   // toggle in the row: the kit flips it and fires "change"; the status follows
@@ -172,8 +152,7 @@
   // Over Years on: no year; off: pick the year
   const isOver = () => over.getAttribute('aria-checked') === 'true';
   over.addEventListener('change', () => { $('fTahunBox').hidden = isOver(); show('fTahun', false); });
-  $('fDesc').addEventListener('input', () => show('fDesc', false));
-  const BORDER = { fKode: 'fKode', fDesc: 'fDesc', fTahun: 'fTahun' };
+  const BORDER = { fKode: 'fKode', fTahun: 'fTahun' };
   const show = (id, on) => {
     $(id + 'Err').classList.toggle('hidden', !on);
     if (BORDER[id]) $(id).classList.toggle('!border-red-500', on);
@@ -189,7 +168,7 @@
     setTog(aktif, 'fAktifL', r ? r.aktif : true, 'Aktif', 'Non-Aktif');
     setTog(over, 'fOverL', !r?.tahun, 'Over Years', 'Over Years');
     $('fTahunBox').hidden = !!isOver(); thn.set(r?.tahun ? [r.tahun] : []);
-    ['fKode', 'fAkt', 'fDesc', 'fMulai', 'fSelesai', 'fTahun'].forEach(id => show(id, false));
+    ['fKode', 'fAkt', 'fMulai', 'fSelesai', 'fTahun'].forEach(id => show(id, false));
     dlg.open(); $('fKode').focus();
   };
   $('ppAdd').addEventListener('click', () => openForm());
@@ -197,7 +176,7 @@
     ev.preventDefault();
     const v = { kode: kode.get()[0], aktivitas: akt.get()[0], deskripsi: $('fDesc').value.trim(), mulai: getDm(mulai), selesai: getDm(selesai), tahun: isOver() ? '' : thn.get()[0] || '', aktif: aktif.getAttribute('aria-checked') === 'true' };
     const R = KIT_ENFORCE_REQUIRED; // empty mandatory fields pass unless enforced; a filled date must still be a real date
-    const bad = { fKode: R && !v.kode, fAkt: R && !v.aktivitas, fDesc: R && !v.deskripsi, fMulai: v.mulai ? !okDm(v.mulai) : R, fSelesai: v.selesai ? !okDm(v.selesai) : R, fTahun: R && !isOver() && !v.tahun };
+    const bad = { fKode: R && !v.kode, fAkt: R && !v.aktivitas, fMulai: v.mulai ? !okDm(v.mulai) : R, fSelesai: v.selesai ? !okDm(v.selesai) : R, fTahun: R && !isOver() && !v.tahun };
     Object.entries(bad).forEach(([id, on]) => show(id, on));
     const first = Object.keys(bad).find(id => bad[id]);
     if (first) { ($(first).matches('.ddb, textarea') ? $(first) : $(first).querySelector('.ddb, input')).focus(); return; }

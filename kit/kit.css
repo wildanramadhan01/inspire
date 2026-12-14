@@ -47,9 +47,9 @@ label.rbc:has(:disabled:checked){border-color:rgb(var(--line2))}
 [role=radiogroup]:has(~[role=alert]:not(.hidden)) label.rbc{border-color:rgb(239 68 68)}
 /* toggle: 26x15, on = brand, off = line2 */
 .tog{width:26px;height:15px;border-radius:99px;background:rgb(var(--accent));position:relative;flex:none;cursor:pointer;border:0}
-.tog::after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:#fff;top:2.5px;right:2.5px}
+.tog::after{content:"";position:absolute;width:10px;height:10px;border-radius:50%;background:#fff;top:2.5px;left:2.5px;translate:11px 0;transition:translate var(--duration-quick) ease-out}
 .tog.off{background:rgb(var(--line2))}
-.tog.off::after{right:auto;left:2.5px}
+.tog.off::after{translate:0 0}
 .tog:disabled{opacity:.4;cursor:default}
 /* dropdown trigger (.ddb): 36px like every field, border line, label + chevron */
 .ddb{display:inline-flex;align-items:center;justify-content:space-between;gap:.5rem;height:2.25rem;padding:0 .75rem;font-size:13px;border-radius:.5rem;border:1px solid rgb(var(--line));color:rgb(var(--fg));background:rgb(var(--field));white-space:nowrap;min-width:9rem}
@@ -70,6 +70,36 @@ label.rbc:has(:disabled:checked){border-color:rgb(var(--line2))}
 .kit-lock :is(input:not([type=checkbox]):not([type=radio]),textarea,select,.ddb,[data-zone],[data-box],[contenteditable]){background:rgb(var(--raise))!important;color:rgb(var(--mute))!important}
 /* step bar and cards use Tailwind classes; the page background dot grid is optional */
 .bg-dots{background-image:radial-gradient(rgb(var(--line3) / .45) 1px,transparent 1.3px);background-size:18px 18px}
+/* motion tokens (transitions.dev): open = fast, close = quick, toast = medium */
+:root{--duration-quick:150ms;--duration-fast:250ms;--duration-medium:350ms;--ease-smooth-out:cubic-bezier(.22,1,.36,1)}
+/* every <dialog> (transitions.dev modal): scales up from .98 in 250ms, closes in 150ms; open state is transform:none so fixed menus inside still place against the screen */
+dialog{opacity:0;transform:scale(.98);transition:opacity var(--duration-quick) var(--ease-smooth-out),transform var(--duration-quick) var(--ease-smooth-out),overlay var(--duration-quick) allow-discrete,display var(--duration-quick) allow-discrete}
+dialog[open]{opacity:1;transform:none;transition-duration:var(--duration-fast)}
+dialog::backdrop{opacity:0;transition:opacity var(--duration-quick) var(--ease-smooth-out),overlay var(--duration-quick) allow-discrete,display var(--duration-quick) allow-discrete}
+dialog[open]::backdrop{opacity:1;transition-duration:var(--duration-fast)}
+@starting-style{dialog[open]{opacity:0;transform:scale(.98)}dialog[open]::backdrop{opacity:0}}
+/* popover panel (kitPopover, transitions.dev dropdown): grows from its trigger corner in 250ms, closes in 150ms */
+.kit-pop{transform-origin:top right;transition:opacity var(--duration-fast) var(--ease-smooth-out),transform var(--duration-fast) var(--ease-smooth-out),display var(--duration-quick) allow-discrete}
+.kit-pop[data-origin=left]{transform-origin:top left}
+.kit-pop.hidden{opacity:0;transform:scale(.99);pointer-events:none;transition-duration:var(--duration-quick)}
+@starting-style{.kit-pop{opacity:0;transform:scale(.97)}}
+/* select menu (kitDropdown): opened many times a day, so it appears instantly and only fades out */
+.kit-menu{transition:opacity var(--duration-quick) ease-out,display var(--duration-quick) allow-discrete}
+.kit-menu.hidden{opacity:0;pointer-events:none}
+/* toast (kitToast, kitDownload; transitions.dev toast): rises 16px with a blur in 350ms, sinks out in 250ms (.is-out) */
+.kit-toast{transition:opacity var(--duration-medium) var(--ease-smooth-out),translate var(--duration-medium) var(--ease-smooth-out),filter var(--duration-medium) var(--ease-smooth-out)}
+.kit-toast.is-out{opacity:0;translate:0 16px;filter:blur(2px);transition-duration:var(--duration-fast)}
+@starting-style{.kit-toast{opacity:0;translate:0 16px;filter:blur(2px)}}
+/* scrolling inside a popup, menu or panel never scrolls the page behind it */
+dialog,dialog [class*=overflow-],.kit-menu,.kit-pop{overscroll-behavior:contain}
+/* text fields: pages give them outline-none + a grey focus border (1.95:1, too faint), so the brand ring comes back here;
+   a field inside a wrapper box (bg-transparent input) rings the box instead */
+:is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select):not(.bg-transparent):focus-visible,label:has(>input.bg-transparent:focus-visible){outline:2px solid rgb(var(--accent));outline-offset:-1px}
+/* phones: text fields at 16px, or iOS Safari zooms the page when one is tapped; desktop keeps the 13px look */
+@media (max-width:639.98px){:is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select){font-size:16px}}
+/* press: filled and bordered buttons dip to .96 (better-motion); never while disabled, never on fields, tabs, options or switches */
+button:is(.bg-accent,.bg-red-600,.border):not(.ddb,[role=tab],[role=option],[role=switch],[role=radio]){transition:scale var(--duration-quick) ease-out}
+button:is(.bg-accent,.bg-red-600,.border):not(:disabled,.ddb,[role=tab],[role=option],[role=switch],[role=radio]):active{scale:.96}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* sidebar icon-only mode: add class "kit-rail" to the <aside> (kitSidebar marks labels with data-label / data-glabel) */
 .kit-rail [data-label],.kit-rail [data-glabel],.kit-rail [data-sub],.kit-rail [data-hide-rail]{display:none!important}

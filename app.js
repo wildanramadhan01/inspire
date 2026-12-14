@@ -3,11 +3,27 @@
 const icon = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="${d}"/></svg>`;
 const item = (label, d, href = '#') => ({ label, href, icon: icon(d) });
 // signed-in account (shortcut: fixed until login exists); used by the profile menu and as "Dibuat Oleh" on new items
+// Dashboard tile links (index.html → Permintaan Pemilihan / Rancangan Kontrak): ?status=… preselects the list's status filter,
+// ?from=…&to=… limits the list to the Dashboard period, shown as a chip in el that clears it. Returns inPer(iso date) for the list filter
+const DASH_Q = new URLSearchParams(location.search);
+function dashPeriod(el, onClear) {
+  const f = DASH_Q.get('from'), t = DASH_Q.get('to');
+  let on = /^\d{4}-\d{2}-\d{2}$/.test(f) && /^\d{4}-\d{2}-\d{2}$/.test(t);
+  const paint = () => {
+    el.classList.toggle('hidden', !on);
+    el.innerHTML = on ? `<span class="inline-flex items-center gap-1.5 h-7 pl-2.5 pr-1 rounded-full border border-line bg-raise text-[12.5px] text-soft">Periode ${kitDmy(f)} – ${kitDmy(t)}<button type="button" aria-label="Hapus filter periode" title="Hapus filter periode" class="grid place-items-center w-5 h-5 rounded-full text-mute hover:bg-hover hover:text-fg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-3 h-3" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></span>` : '';
+  };
+  el.addEventListener('click', ev => { if (!ev.target.closest('button')) return; on = false; paint(); DASH_Q.delete('from'); DASH_Q.delete('to'); history.replaceState(null, '', `${location.pathname}${DASH_Q.size ? `?${DASH_Q}` : ''}`); onClear(); });
+  paint();
+  return iso => !on || (iso >= f && iso <= t);
+}
 const CURRENT_USER = { name: 'Wildan Ramadhan', email: 'mk.wildan.ramadhan@mitrakerja.pertamina.com', role: 'Admin', initials: 'WR' };
 // role switch (sidebar bottom). shortcut: demo switch, nothing is gated yet; pages read <html data-role> or listen for 'rolechange'
-const ROLES = ['Konseptor', 'Procurement', 'Approver', 'Vendor', 'Admin'];
+// shortcut: demo I-Vendor identity (one vendor company) for role Vendor, until the I-Vendor login carries it
+const VENDOR_USER = { nama: 'PT BINA KARYA ENERGI', no: 'R2106250034', email: 'info@binakaryaenergi.co.id', initials: 'BK' };
+const ROLES = ['Konseptor', 'Pooler', 'Procurement', 'Approver', 'Vendor', 'Admin']; // Pooler: inputs PPL for an eligible PIC/KBO (SolDes fitur 10)
 // Vendor (I-Vendor) only reviews contracts: Rancangan Kontrak is its one menu besides the Dashboard
-const ROLE_HIDE = { Konseptor: ['Periode Input dan Perubahan PPL', 'Rancangan Kontrak'], Vendor: ['Procurement Plan List', 'Master', 'Permintaan Pemilihan Penyedia Barang & Jasa'] }; // menu groups or items a role does not see
+const ROLE_HIDE = { Konseptor: ['Periode Input dan Perubahan PPL', 'Master Pendukung PPL', 'Rancangan Kontrak'], Pooler: ['Periode Input dan Perubahan PPL', 'Master Pendukung PPL', 'Rancangan Kontrak'], Vendor: ['Procurement Plan List', 'Master', 'Permintaan Pemilihan Penyedia Barang & Jasa'] }; // menu groups or items a role does not see
 try { if (localStorage.role === 'View') localStorage.role = 'Approver'; if (ROLES.includes(localStorage.role)) CURRENT_USER.role = localStorage.role; } catch (e) {} // View was renamed Approver
 document.documentElement.dataset.role = CURRENT_USER.role.toLowerCase();
 // WhatsApp help (floating button, bottom right). shortcut: no help-desk number yet, so wa.me opens WhatsApp to pick a contact;
@@ -29,6 +45,7 @@ const MENU = [
   ] },
   { label: 'Master', items: [
     item('Periode Input dan Perubahan PPL', 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2zM8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01', 'periode-ppl.html'),
+    item('Master Pendukung PPL', 'M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6', 'master-ppl.html'),
     item('Dokumen Pendukung', 'M8 2h11a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM4 6v15a1 1 0 0 0 1 1h11M11 7h5M11 11h5M11 15h3'),
     item('User', 'M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2M12 3a4 4 0 1 0 0 8 4 4 0 0 0 0-8z'),
     item('Role Access', 'M2 18v3h4l7.6-7.6A5 5 0 1 0 10.6 10.4zM16.5 7.5h.01'),
@@ -82,7 +99,7 @@ const MENU = [
   const waText = encodeURIComponent(`Halo, saya butuh bantuan di INSPIRE (${document.title.split(' · ')[0]}).`);
   document.body.insertAdjacentHTML('beforeend', `<a href="https://wa.me/${HELP_WA}?text=${waText}" target="_blank" rel="noopener" aria-label="Hubungi bantuan lewat WhatsApp" class="group fixed bottom-5 right-5 z-40 flex items-center h-12 px-3 rounded-full bg-[#25D366] text-white shadow-lg hover:bg-[#1ebe5b] focus-visible:outline-offset-4">
     <svg viewBox="0 0 24 24" fill="currentColor" class="w-6 h-6 shrink-0" aria-hidden="true"><path d="M17.47 14.38c-.3-.15-1.76-.87-2.03-.97-.27-.1-.47-.15-.67.15-.2.3-.77.97-.94 1.17-.17.2-.35.22-.64.07-.3-.15-1.26-.46-2.4-1.48-.89-.79-1.49-1.77-1.66-2.07-.17-.3-.02-.46.13-.61.13-.13.3-.35.45-.52.15-.17.2-.3.3-.5.1-.2.05-.37-.02-.52-.08-.15-.67-1.62-.92-2.22-.24-.58-.49-.5-.67-.51h-.57c-.2 0-.52.07-.79.37-.27.3-1.04 1.02-1.04 2.48s1.07 2.88 1.21 3.08c.15.2 2.1 3.2 5.08 4.49.71.31 1.26.49 1.69.62.71.23 1.36.2 1.87.12.57-.09 1.76-.72 2.01-1.41.25-.7.25-1.29.17-1.41-.07-.13-.27-.2-.57-.35M12.05 21.79h-.01a9.87 9.87 0 0 1-5.03-1.38l-.36-.21-3.74.98 1-3.65-.24-.37a9.86 9.86 0 0 1-1.51-5.26c0-5.45 4.44-9.88 9.89-9.88 2.64 0 5.12 1.03 6.99 2.9a9.82 9.82 0 0 1 2.89 6.99c0 5.45-4.44 9.88-9.88 9.88m8.41-18.29A11.82 11.82 0 0 0 12.05 0C5.5 0 .16 5.33.16 11.89c0 2.1.55 4.14 1.59 5.94L.06 24l6.31-1.65a11.88 11.88 0 0 0 5.68 1.45h.01c6.55 0 11.89-5.33 11.89-11.89 0-3.18-1.24-6.16-3.49-8.41"/></svg>
-    <span class="max-w-0 overflow-hidden whitespace-nowrap text-[13px] font-medium transition-all duration-200 group-hover:max-w-[120px] group-hover:ml-2 group-focus-visible:max-w-[120px] group-focus-visible:ml-2">Butuh bantuan?</span>
+    <span class="max-w-0 overflow-hidden whitespace-nowrap text-[13px] font-medium transition-[max-width,margin] duration-200 ease-out group-hover:max-w-[120px] group-hover:ml-2 group-focus-visible:max-w-[120px] group-focus-visible:ml-2">Butuh bantuan?</span>
   </a>`);
   document.querySelector('main').insertAdjacentHTML('afterbegin', `<header class="sticky top-0 z-30 flex items-center justify-between gap-3 h-12 px-3 sm:px-4 lg:px-5 bg-side">
   <div class="flex items-center gap-2 min-w-0">
@@ -94,14 +111,14 @@ const MENU = [
     <button id="guideBtn" type="button" aria-haspopup="dialog" class="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-line bg-field text-[12.5px] text-fg hover:bg-hover">${icon('M12 7v14M3 18a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h5a4 4 0 0 1 4 4 4 4 0 0 1 4-4h5a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1h-6a3 3 0 0 0-3 3 3 3 0 0 0-3-3z')}<span class="hidden sm:inline">User Guide</span></button>
     <button id="themeBtn" type="button" class="${box}" aria-label="Ganti tema" title="Ganti tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 hidden dark:block" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2m-7.07-14.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 block dark:hidden" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
     <button id="notifBtn" type="button" class="relative ${box}" aria-label="Notifikasi">${icon('M10.27 21a2 2 0 0 0 3.46 0M3.26 15.33A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.67C19.41 13.96 18 12.5 18 8A6 6 0 0 0 6 8c0 4.5-1.41 5.96-2.74 7.33')}<span data-dot hidden class="absolute top-1 right-1 w-2 h-2 rounded-full bg-red-500 ring-2 ring-field"></span></button>
-    <button id="profBtn" type="button" class="ml-0.5 grid place-items-center w-7 h-7 rounded-full bg-accent text-white text-[11px] font-semibold ring-2 ring-line hover:ring-line3" aria-label="Profil: ${K.esc(CURRENT_USER.name)}">${K.esc(CURRENT_USER.initials)}</button>
+    <button id="profBtn" type="button" class="ml-0.5 grid place-items-center w-7 h-7 rounded-full bg-accent text-white text-[11px] font-semibold ring-2 ring-line hover:ring-line3" aria-label="Profil: ${K.esc(CURRENT_USER.name)}"></button>
   </div>
 </header>
 <div id="notifPanel" role="dialog" aria-label="Notifikasi" class="${pop} w-[340px]"></div>
 <div id="profPanel" role="dialog" aria-label="Profil" class="${pop} w-[360px]">
   <div class="flex items-center gap-3 px-2.5 py-2">
-    <span class="grid place-items-center w-9 h-9 rounded-full bg-accent text-white text-[12.5px] font-semibold shrink-0">${K.esc(CURRENT_USER.initials)}</span>
-    <span class="min-w-0"><span class="block text-[13.5px] font-medium truncate">${K.esc(CURRENT_USER.name)}</span><span class="block text-[12px] text-mute truncate" title="${K.esc(CURRENT_USER.email)}">${K.esc(CURRENT_USER.email)}</span><span id="profRole" class="mt-1 inline-flex">${kitBadge(CURRENT_USER.role, { color: 'info' })}</span></span>
+    <span id="profAv" class="grid place-items-center w-9 h-9 rounded-full bg-accent text-white text-[12.5px] font-semibold shrink-0"></span>
+    <span class="min-w-0"><span id="profName" class="block text-[13.5px] font-medium truncate"></span><span id="profMail" class="block text-[12px] text-mute truncate"></span><span id="profRole" class="mt-1 inline-flex">${kitBadge(CURRENT_USER.role, { color: 'info' })}</span></span>
   </div>
   <div class="my-1 h-px bg-line"></div>
   <button type="button" data-logout class="w-full flex items-center gap-2.5 h-8 px-2.5 rounded-lg text-left text-red-500 hover:bg-hover">${icon('M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9')}Log Out</button>
@@ -122,6 +139,10 @@ const MENU = [
     CURRENT_USER.role = r; html.dataset.role = r.toLowerCase();
     roleSw.querySelectorAll('[data-role]').forEach(b => b.setAttribute('aria-checked', b.dataset.role === r));
     document.getElementById('profRole').innerHTML = kitBadge(r, { color: 'info' });
+    // role Vendor is one vendor company (VENDOR_USER); the other roles are the signed-in person
+    const me = r === 'Vendor' ? { name: VENDOR_USER.nama, email: VENDOR_USER.email, initials: VENDOR_USER.initials } : CURRENT_USER, pb = document.getElementById('profBtn');
+    pb.textContent = document.getElementById('profAv').textContent = me.initials; pb.setAttribute('aria-label', 'Profil: ' + me.name);
+    document.getElementById('profName').textContent = me.name; const pm = document.getElementById('profMail'); pm.textContent = pm.title = me.email;
     if (!save) return;
     renderNav();
     try { localStorage.role = r; } catch (e) {}
@@ -245,7 +266,7 @@ const MENU = [
       <h4 class="mt-1.5 text-[14px] font-medium">${K.esc(it.judul)}</h4>
       <p class="mt-0.5 text-[12.5px] text-soft">${K.esc(it.ket)}</p>
       <div class="mt-3 grid gap-2 sm:grid-cols-2 text-[12px]">${[['Sebelum', it.before], ['Sesudah', it.after]].map(([l, h], j) => `<div class="min-w-0 rounded-lg border ${j ? 'border-accent/40 bg-accent/5' : 'border-line bg-raise/40'} p-3"><p class="mb-2 text-[11px] font-semibold uppercase tracking-wide ${j ? 'text-accent' : 'text-mute'}">${l}</p>${h}</div>`).join('')}</div>
-      ${it.go ? `<div class="mt-3 flex justify-end"><button type="button" data-du-go="${key}" class="${gb2}">Lihat perubahan${icon('M5 12h14M12 5l7 7-7 7')}</button></div>` : ''}
+      ${it.go ? `<div class="mt-3 flex justify-end"><button type="button" data-du-go="${key}" class="inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap h-7 px-2.5 rounded-lg border border-accent bg-accent text-white text-[12.5px] font-medium hover:bg-accenthover">Lihat perubahan${icon('M5 12h14M12 5l7 7-7 7')}</button></div>` : ''}
     </li>`;
   document.body.insertAdjacentHTML('beforeend', `<style>.du-hl{outline:2px solid rgb(var(--accent));outline-offset:3px;animation:duPulse 1.1s ease-out 3}@keyframes duPulse{0%{box-shadow:0 0 0 0 rgb(var(--accent)/.45)}100%{box-shadow:0 0 0 14px rgb(var(--accent)/0)}}@media (prefers-reduced-motion:reduce){.du-hl{animation:none}}</style>
   <dialog id="duDlg" aria-labelledby="duH" class="${dlgCls} max-w-[1100px] h-[calc(100vh-48px)]">

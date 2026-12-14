@@ -48,27 +48,39 @@
 <script src="design-updates.js"></script>
 <script src="app.js"></script>
 <script src="data.js"></script>
+<script src="detail-pekerjaan.js"></script>
+<script src="team-proyek.js"></script>
+<script src="persetujuan.js"></script>
+<script>window.RK_DATA_ONLY = true;</script>
+<script src="rancangan-kontrak.js"></script>
 <script>
-// Status tiles (section style: Face Recognition in ONE FIS)
-const tiles = c => kitTile({ label: 'Total', value: c.total, total: true })
-  + kitTile({ label: 'Draft', value: c.draft, dot: 'bg-amber-500' })
-  + kitTile({ label: 'In Progress', value: c.progress, dot: 'bg-accent' })
-  + kitTile({ label: 'Signed', value: c.signed, dot: 'bg-emerald-500' });
-const count = rows => ({
-  total: rows.length,
-  draft: rows.filter(r => r.status === 'Draft').length,
-  progress: rows.filter(r => r.status === 'In Progress').length,
-  signed: rows.filter(r => r.status === 'Signed').length,
-});
-// Tiles count the rows of each list in the section's period
-const paintTiles = ({ start, end, error }) => {
-  const inRange = rows => error ? [] : rows.filter(r => r.tanggal >= start && r.tanggal <= end);
-  document.getElementById('ppTiles').innerHTML = tiles(count(inRange(pgRows)));
-  document.getElementById('rkTiles').innerHTML = tiles(count(inRange(rkRows)));
+// Status tiles (section style: Face Recognition in ONE FIS), counted like the lists of Permintaan Pemilihan (pgRows) and Rancangan
+// Kontrak (RK_DATA: status per role, Waiting Approval included). A tile opens that list filtered on its status and the period
+const DOT = { Draft: 'bg-slate-400', 'Waiting Approval': 'bg-amber-500', 'In Progress': 'bg-accent', Signed: 'bg-emerald-500' };
+const tiles = (page, rows, stOf, opts, per) => {
+  const link = st => `${page}?${new URLSearchParams({ ...(st ? { status: st } : {}), from: per.start, to: per.end })}`;
+  return kitTile({ label: 'Total', value: rows.length, total: true, href: link() })
+    + opts.map(st => kitTile({ label: st, value: rows.filter(r => stOf(r) === st).length, dot: DOT[st], href: link(st) })).join('');
 };
-const period = { start: kitIso(-30), end: kitIso() };
+let period = { start: kitIso(-30), end: kitIso() };
+const paintTiles = p => {
+  if (p) period = p;
+  const { start, end, error } = period, inRange = rows => error ? [] : rows.filter(r => r.tanggal >= start && r.tanggal <= end);
+  const pp = document.getElementById('ppTiles'), rk = document.getElementById('rkTiles'), rkOpts = RK_DATA.stOpts().map(o => o[0]);
+  pp.innerHTML = tiles('permintaan-pemilihan.html', inRange(pgRows), r => r.status, ['Draft', 'In Progress', 'Signed'], period);
+  rk.innerHTML = tiles('rancangan-kontrak.html', inRange(RK_DATA.rows.filter(RK_DATA.listed)), RK_DATA.stOf, rkOpts, period);
+  // a role sees only the sections of the menus it has (ROLE_HIDE, app.js): Konseptor no Rancangan Kontrak, Vendor no Permintaan Pemilihan
+  const hide = ROLE_HIDE[CURRENT_USER.role] || [];
+  pp.parentElement.hidden = hide.includes('Permintaan Pemilihan Penyedia Barang & Jasa');
+  rk.parentElement.hidden = hide.includes('Rancangan Kontrak');
+  // Total is a quarter of the row in every section; the status cards share the rest (Procurement: 4 in Kontrak with Waiting Approval)
+  const cols = n => `grid grid-cols-2 sm:grid-cols-[25%_repeat(${n},minmax(0,1fr))] gap-1.5 sm:gap-2`;
+  pp.className = cols(3);
+  rk.className = cols(rkOpts.length);
+};
 kitDateRange(document.getElementById('period'), { label: 'Periode', maxDays: 31, ...period, onChange: paintTiles });
-paintTiles(period);
+paintTiles();
+addEventListener('rolechange', () => paintTiles());
 </script>
 </body>
 </html>
