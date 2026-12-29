@@ -4,6 +4,15 @@
    Riwayat = activity log, newest on top. Buat hides the list and the form takes the full width. Role View reads only.
    Load after kit.js, app.js, data.js, detail-pekerjaan.js (suggest) and team-proyek.js (PEKERJA). */
 (() => {
+  // vendor status icons + legend (Anggota and Lacak Approval): check = Signed, clock = In Progress, alert = Waiting Approval, dashed = Draft
+  const VST_ICON = { Signed: ['text-emerald-600', '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>'], 'In Progress': ['text-accent', '<circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/>'],
+    'Waiting Approval': ['text-amber-500', '<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/>'], Draft: ['text-mute', '<circle cx="12" cy="12" r="10" stroke-dasharray="4 3"/>'] };
+  const vstSvg = (s, sz = 'w-4 h-4') => { const [c, d] = VST_ICON[s] || VST_ICON.Draft; return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${sz} shrink-0 ${c}" aria-hidden="true">${d}</svg>`; };
+  const vstLegend = id => `<section class="rounded-lg border border-line bg-card px-5 py-4 text-[12px] text-mute" aria-labelledby="${id}">
+    <p id="${id}" class="mb-2 text-[12.5px] font-semibold text-fg">Status Approval Vendor</p>
+    <ul class="flex flex-col gap-1.5">${[['Draft', 'vendor belum diajukan, atau dikembalikan ke Konseptor setelah Reject'], ['In Progress', 'rancangan kontrak vendor sedang dalam proses approval'],
+      ['Waiting Approval', 'giliran Anda melakukan approval untuk vendor ini (Procurement di tahap Procurement, Approver di tahap User Reviewer – Fungsi Lain, Vendor di tahap Vendor)'], ['Signed', 'semua tahap approval vendor sudah selesai']]
+      .map(([s, t]) => `<li class="flex items-start gap-2">${vstSvg(s)}<span><span class="font-medium text-fg">${s}</span>: ${t}</span></li>`).join('')}</ul></section>`;
   const e = K.esc, $ = id => document.getElementById(id);
   const JENIS = ['GTC_Konstruksi_Non-EPC', 'System Design', 'Konsultan', 'Blank Template', 'EPC', 'Jasa_Pemeliharaan', 'Sewa Fasilitas dan Alat', 'PO', 'Jasa_Umum', 'Tenaga Alih Daya'].map(j => `RK (${j}) New`);
   const EKSEPSI = ['Diperbolehkan', 'Tidak Diperbolehkan'];
@@ -246,7 +255,7 @@
   // Pratinjau: every contract document in order; each shows View / Download once it exists
   const DOCS = [
     ['Dokumen Pendukung', '', 'Dokumen pendukung dari kontrak ini', (r, fs) => fs.length ? `<ul class="divide-y divide-line">${fs.map(f => fileRow(f.name, size(f.size), urlOf(f))).join('')}</ul>` : none('Belum ada dokumen. Unggah di Detail Kontrak › Dokumen Pendukung.'),
-      'Dokumen ini tidak akan dimasukkan dalam proses stamping dokumen'],
+    ],
     ['Rancangan Kontrak Awal', '', 'Dokumen hasil rancangan awal dari kontrak', r => !r.docId ? none('Tersedia setelah rancangan kontrak disimpan.')
       : `<p class="flex flex-wrap items-center gap-2 mb-3 text-[12.5px] text-mute">ID Dokumen Kontrak <code class="px-1.5 py-0.5 rounded bg-raise text-fg font-mono text-[12px] break-all">${r.docId}</code></p>
         <div class="flex flex-wrap gap-2">${kitViewDocBtn({ attrs: 'data-rkdoc' })}${btnD(genUrl(r, 'Template ' + r.jenis), `Template ${r.jenis}.html`, 'Download Template')}</div>`],
@@ -257,10 +266,11 @@
     ['Kontrak Final', 'Peruri Sign', 'Dokumen final hasil e-signing oleh Peruri dan vendor'],
     ['Kontrak Final', 'E-Meterai', 'Dokumen final yang ingin dilakukan stamp E-Meterai'],
   ];
-  const pratinjauHTML = (r, fs) => `<ul class="rounded-lg border border-line bg-card divide-y divide-line">${DOCS.map(([t, sub, desc, body, note]) => `<li class="grid md:grid-cols-2 md:divide-x divide-line">
+  const pratinjauHTML = (r, fs) => `<ul class="rounded-lg border border-line bg-card divide-y divide-line">${DOCS.map(([t, sub, desc, body]) => `<li class="grid md:grid-cols-2 md:divide-x divide-line">
       <div class="min-w-0 px-5 py-4"><h4 class="flex items-baseline gap-2 text-[14px] font-semibold">${e(t)}${sub ? `<span class="font-normal text-[12.5px] text-mute">(${e(sub)})</span>` : ''}</h4>
-        <p class="mt-1.5 text-[12.5px] text-soft">${e(desc)}</p>${note ? `<p class="mt-1 text-[12.5px] text-red-500">${e(note)}</p>` : ''}</div>
-      <div class="min-w-0 px-5 py-4 max-md:pt-0">${(body && body(r, fs)) || none('Belum tersedia.')}</div></li>`).join('')}</ul>`;
+        <p class="mt-1.5 text-[12.5px] text-soft">${e(desc)}</p></div>
+      <div class="min-w-0 px-5 py-4 max-md:pt-0">${(body && body(r, fs)) || none('Belum tersedia.')}</div></li>`).join('')}</ul>
+    <div class="mt-3">${vstLegend('rkPrVLegendH')}</div>`;
   // Riwayat: newest on top
   const riwayatHTML = log => `<div class="rounded-lg bg-card border border-line scroll-x"><table class="w-full text-[13px]">
     <thead class="bg-raise/60 text-mute"><tr>${['Nama', 'Jabatan', 'Status', 'Tanggal', 'Keterangan', 'Lampiran'].map(h => `<th scope="col" class="py-2 px-3 text-left font-medium whitespace-nowrap">${h}</th>`).join('')}</tr></thead>
@@ -268,7 +278,8 @@
       <td class="py-2 px-3 font-medium whitespace-nowrap">${e(x.nama)}</td><td class="py-2 px-3 min-w-[180px]">${e(x.jabatan)}</td>
       <td class="py-2 px-3">${kitBadge(x.status[0], { color: x.status[1] })}</td><td class="py-2 px-3 whitespace-nowrap tabular-nums">${when(x.at)}</td>
       <td class="py-2 px-3 min-w-[220px]">${e(x.ket)}</td><td class="py-2 px-3">${x.file ? e(x.file) : '<span class="text-mute">-</span>'}</td></tr>`).join('') : '<tr><td colspan="6" class="py-8 text-center text-mute">Belum ada aktivitas.</td></tr>'}</tbody>
-  </table></div>`;
+  </table></div>
+    <div class="mt-3">${vstLegend('rkRwVLegendH')}</div>`;
   // Lacak Approval chart (reference flow per Eksepsi): numbered stages; Fungsi Lain = parallel between functions, serial inside one;
   // back = a Hasil Review after the stage, Reject returns to that stage (as the arrows in the reference flow)
   const RK_FLOW = ex => {
@@ -310,8 +321,8 @@
         ${compact ? '' : `<span class="shrink-0 text-right text-[11.5px] leading-snug flex flex-col items-end">${state}</span>`}
       </li>`;
     };
-    const people = (ss, compact) => `<ol class="mt-2.5${compact ? '' : ' pl-9'}">${ss.map((s, k) => person(s, k, ss.length > 1 && !s.any, k === ss.length - 1, compact)).join('')}</ol>`;
-    const names = ss => !ss.length ? '<p class="mt-1.5 pl-9 text-[12.5px] text-mute">Belum ada anggota</p>' : people(ss);
+    const people = (ss, compact) => `<ol class="mt-2.5">${ss.map((s, k) => person(s, k, ss.length > 1 && !s.any, k === ss.length - 1, compact)).join('')}</ol>`;
+    const names = ss => !ss.length ? '<p class="mt-1.5 text-[12.5px] text-mute">Belum ada anggota</p>' : people(ss);
     const fungsi = groups => {
       const cols = groups.map(g => [g, steps.filter(s => s.role === g)]).filter(([, ss]) => ss.length);
       if (!cols.length) return '<p class="mt-3 rounded-lg border border-dashed border-line px-3 py-3 text-center text-[12.5px] text-mute">Belum ada fungsi lain, tahap dilewati.</p>';
@@ -323,7 +334,6 @@
     const li = flow.map((f, i) => {
       const ss = steps.filter(s => f.groups.includes(s.role)), st = flowSt(ss);
       const head = `<div class="flex flex-wrap items-start justify-between gap-2"><div class="min-w-0 flex items-center gap-2">
-          <span class="grid place-items-center shrink-0 w-7 h-7 rounded-lg bg-raise text-soft">${icon(ICO_USERS)}</span>
           <p class="min-w-0"><span class="font-semibold">${e(f.title)}</span>${f.note ? ` <span class="text-[12.5px] text-mute">(${e(f.note)})</span>` : ''}</p></div>
           <div class="flex items-center gap-1.5">${f.parallel ? kitBadge('Paralel antar fungsi', { variant: 'outline' }) : ss.some(s => s.any) ? kitBadge('Paralel · salah satu cukup', { variant: 'outline' }) : ss.length > 1 ? kitBadge('Serial', { variant: 'outline' }) : ''}${badge(st)}</div></div>`;
       const body = f.parallel ? fungsi(f.groups) : names(ss);
@@ -340,7 +350,7 @@
     }).join('');
     return `<section class="rounded-lg border border-line bg-card px-5 py-4" aria-label="Alur approval">
       <div class="flex flex-wrap items-baseline justify-between gap-2 mb-4"><h4 class="text-[14px] font-semibold">Tahap approval</h4>
-        <p class="text-[12.5px] text-mute">Eksepsi ${e(ex === 'Diperbolehkan' ? 'Diperbolehkan' : 'Tidak Diperbolehkan')} · ${flow.length} tahap</p></div>
+        <p class="text-[12.5px] text-mute">${flow.length} tahap</p></div>
       <ol>${li}</ol>
     </section>
     <section class="mt-3 rounded-lg border border-line bg-card px-5 py-4 text-[12px] text-mute" aria-label="Catatan alur approval">
@@ -348,7 +358,8 @@
       <ul class="flex flex-col gap-1.5">${[['Paralel antar fungsi', 'review antar fungsi dilakukan bersamaan'], ['Serial', 'dalam satu fungsi (lebih dari satu reviewer) bergantian sesuai urutan'],
         ['Paralel · salah satu cukup', 'Procurement (finalisasi 1 dan 2) diterima semua anggota, selesai saat satu orang approve']]
         .map(([b, t]) => `<li class="flex items-start gap-2">${kitBadge(b, { variant: 'outline' })}<span class="pt-px">${t}</span></li>`).join('')}</ul>
-    </section>`;
+    </section>
+    <div class="mt-3">${vstLegend('rkLaVLegendH')}</div>`;
   };
   const logOf = () => creating ? [] : vs().log || [];
   const renderTabs = () => {
@@ -388,16 +399,9 @@
   // folder tab: a fixed-size SVG on each side for the rounded, slanted edge (same fill and line as the tab); -top-px as absolute
   // positions from inside the tab's top border. Right of the name: the vendor's progress (check = Signed, clock = running,
   // alert = the role's turn, dashed circle = Draft); the status as text for screen readers and on hover
-  const VST_ICON = { Signed: ['text-emerald-600', '<circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/>'], 'In Progress': ['text-accent', '<circle cx="12" cy="12" r="10"/><path d="M12 7v5l3 2"/>'],
-    'Waiting Approval': ['text-amber-500', '<circle cx="12" cy="12" r="10"/><path d="M12 7v6M12 16.5v.5"/>'], Draft: ['text-mute', '<circle cx="12" cy="12" r="10" stroke-dasharray="4 3"/>'] };
-  const vstSvg = (s, sz = 'w-4 h-4') => { const [c, d] = VST_ICON[s] || VST_ICON.Draft; return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${sz} shrink-0 ${c}" aria-hidden="true">${d}</svg>`; };
   const vstIcon = v => { const s = stOf(v); return `<span class="inline-flex" title="${s}">${vstSvg(s)}<span class="sr-only">${s}</span></span>`; };
-  // Anggota: what the icons on the vendor tabs mean (same Catatan box as Lacak Approval)
-  $('rkVLegend').innerHTML = `<section class="rounded-lg border border-line bg-card px-5 py-4 text-[12px] text-mute" aria-labelledby="rkVLegendH">
-    <p id="rkVLegendH" class="mb-2 text-[12.5px] font-semibold text-fg">Catatan</p>
-    <ul class="flex flex-col gap-1.5">${[['Draft', 'vendor belum diajukan, atau dikembalikan ke Konseptor setelah Reject'], ['In Progress', 'rancangan kontrak vendor sedang dalam proses approval'],
-      ['Waiting Approval', 'giliran Anda melakukan approval untuk vendor ini (Procurement di tahap Procurement, Approver di tahap User Reviewer – Fungsi Lain, Vendor di tahap Vendor)'], ['Signed', 'semua tahap approval vendor sudah selesai']]
-      .map(([s, t]) => `<li class="flex items-start gap-2">${vstSvg(s)}<span><span class="font-medium text-fg">${s}</span>: ${t}</span></li>`).join('')}</ul></section>`;
+  // Anggota: what the icons on the vendor tabs mean
+  $('rkVLegend').innerHTML = vstLegend('rkVLegendH');
   const renderVTabs = () => {
     if (!vendors.includes(vSel)) { vSel = vendors[0] || null; mountTeam(vSel?.team || []); } // the picked vendor was deleted
     if (!creating && cur) cur.vendor = vSel || undefined;
@@ -575,7 +579,7 @@
     (cur.vendors?.length ? cur.vendors.map(v => v.log) : [cur.log]).forEach(l => l.push({ ...upd })); // the form belongs to every vendor
     store(); kitToast('Kontrak berhasil diupdate');
   });
-  // Approve / Reject by the role whose stage it is (Flow Eksepsi): catatan and lampiran from kitDecision.
+  // Approve / Reject by the role whose stage it is (Flow Eksepsi): catatan and optional lampiran from Review.
   // Approve moves to the next stage, Signed after the last one (Procurement Finalisasi 2). Reject goes back to the stage the flow
   // names (RK_FLOW back: Finalisasi 1 / Vendor Finalisasi), anywhere else back to Draft (Konseptor)
   const decide = (status, msg, badge, ket, d) => {
@@ -604,7 +608,7 @@
     </div>
   </dialog>`);
   const aDlg = $('rkADlg'), aD = kitDialog(aDlg);
-  // View Document from Lakukan Approval: panel on the right of the preview with Review (decision, note, lampiran) and History (cur.log)
+  // View Document from Lakukan Approval: panel on the right of the preview with Review (decision, note, lampiran on Reject) and History (cur.log)
   const RV = [['approve', 'Approve', 'Setujui rancangan kontrak', 'text-emerald-600', 'has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-500/10', 'M20 6 9 17l-5-5'],
     ['reject', 'Reject', 'Kembalikan ke Konseptor', 'text-red-500', 'has-[:checked]:border-red-500 has-[:checked]:bg-red-500/10', 'M18 6 6 18M6 6l12 12']];
   const historyHTML = log => log.length ? `<ol class="space-y-2.5">${[...log].sort((a, b) => b.at - a.at).map(x => `<li class="p-3 rounded-lg border border-line">
@@ -620,7 +624,7 @@
               <input type="radio" name="rkRv" value="${v}" class="sr-only"><span class="flex items-center gap-1.5 font-medium ${c}">${icon(ic)}${l}</span><span class="text-[12px] text-mute">${d}</span></label>`).join('')}</div></fieldset>
           <div><label for="rkRvNote" class="block mb-1.5 text-[12.5px]">Catatan<span class="text-red-500" aria-hidden="true"> *</span></label>
             <textarea id="rkRvNote" rows="4" required placeholder="Tulis catatan" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea></div>
-          <div><p class="mb-1.5 text-[12.5px]">Lampiran</p><div id="rkRvUp"></div></div>
+          <div id="rkRvUpload"><p class="mb-1.5 text-[12.5px]">Lampiran</p><div id="rkRvUp"></div></div>
         </div>
         <div class="px-4 py-3 border-t border-line"><button type="submit" disabled class="${btn1} w-full justify-center disabled:opacity-40 disabled:pointer-events-none">Submit</button></div>
       </form>
@@ -629,11 +633,12 @@
     const f = $('rkRvP0'), note = $('rkRvNote'), btn = f.querySelector('[type=submit]');
     const up = kitUpload($('rkRvUp'), { accept: '.pdf,.docx,.xlsx,.jpg,.jpeg,.png', maxMB: 10, multiple: true });
     const pick = () => f.querySelector('[name=rkRv]:checked')?.value;
-    const check = () => { btn.disabled = !pick() || !note.value.trim(); };
+    const check = () => { $('rkRvUpload').hidden = pick() !== 'reject'; btn.disabled = !pick() || !note.value.trim(); };
+    check();
     f.addEventListener('input', check); f.addEventListener('change', check);
     f.addEventListener('submit', async ev => {
       ev.preventDefault(); check(); if (btn.disabled) return;
-      const ok = pick() === 'approve', d = { catatan: note.value.trim(), lampiran: up.get() };
+      const ok = pick() === 'approve', d = { catatan: note.value.trim(), lampiran: ok ? [] : up.get() };
       const la = routeOf(vs()), now = la.steps.find(s => s.state === 'now'), nxt = la.steps.find(s => s.stage === (now?.stage ?? 0) + 1);
       const back = RK_FLOW(eks.get()).find(f => f.groups.includes(now?.role))?.back; // what happens next, per the flow
       const then = ok ? (nxt ? `akan disetujui dan lanjut ke tahap ${nxt.label}.` : 'akan disetujui dan statusnya menjadi Signed.') : back ? `akan ditolak dan kembali ke tahap ${back}.` : 'dikembalikan ke Konseptor dengan status Draft.';

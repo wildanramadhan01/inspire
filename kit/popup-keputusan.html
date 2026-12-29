@@ -14,7 +14,7 @@
 <script src="https://cdn.tailwindcss.com/3.4.17"></script>
 <script src="tailwind.config.js"></script>
 </head>
-<body class="bg-bg text-fg antialiased min-h-screen" data-title="Popup Keputusan" data-desc="Popup Approve / Reject dengan catatan dan lampiran (kitDecision). Approve: Catatan tidak wajib. Reject: Alasan wajib, tombol Reject aktif setelah diisi. Hasilnya { catatan, lampiran } atau null bila dibatalkan.">
+<body class="bg-bg text-fg antialiased min-h-screen" data-title="Popup Keputusan" data-desc="Popup Approve / Reject dengan catatan (kitDecision). Upload lampiran hanya pada Reject. Approve: Catatan tidak wajib. Reject: Alasan wajib, tombol Reject aktif setelah diisi. Hasilnya { catatan, lampiran } atau null bila dibatalkan.">
 <!-- sidebar, header and "Lihat kode" are added by shell.js -->
 <div id="page">
 <section class="mb-8" aria-label="Jenis">
@@ -31,7 +31,7 @@
 <script type="text/kit" id="js1">
 document.getElementById('pkA').onclick = async () => {
   const r = await kitDecision({ title: 'Approve Rancangan Kontrak?', desc: 'Kontrak Barang Fire Truck di FT Waingapu akan disetujui.', ok: 'Approve', tone: 'success' });
-  if (r) kitToast(`Disetujui · ${r.lampiran.length} lampiran`);
+  if (r) kitToast('Disetujui');
 };
 </script>
   <div class="min-w-0 rounded-lg border border-line bg-card p-4">

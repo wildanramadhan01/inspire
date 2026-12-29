@@ -2,7 +2,7 @@
    top right. Draft saves without checks (New - Draft); Submit checks required fields, asks to confirm, then the PPL is
    New - Waiting. Saved PPL are passed to the PPL pages through sessionStorage ('pplNew').
    buat-ppl.html?edit=1 is Ubah PPL (action Ubah on a Draft PPL, row in sessionStorage 'pplEdit'): tabs Form PPL
-   (filled from the PPL), Riwayat Perubahan Data (field, before, after; added on every save) and Riwayat Penolakan. A PPL sent
+   (filled from the PPL), Riwayat Perubahan Data (field, before, after; added on every save) and Riwayat Persetujuan. A PPL sent
    back by Revise (Approval PPL) stays Revise - Draft (shown in Daftar PPL) until submitted again (Revise - Waiting); changes are stored by PPC ('pplPatch').
    buat-ppl.html?edit=1&withdraw=1 is Form Withdraw (SolDes UCD-PPL-06, action on a Waiting PPL): every field can change
    (Kondisi Revise keeps PPC, Jenis Rencana Pengadaan, Tahun Periode and KBO locked); Re-Submit needs changed data and an Alasan
@@ -22,6 +22,7 @@
   // Ubah PPL: the row from the list, with what was saved here since (so a reload shows the latest data)
   let EDIT = new URLSearchParams(location.search).has('edit') ? JSON.parse(sessionStorage.pplEdit || 'null') : null;
   if (EDIT) EDIT = { ...EDIT, ...JSON.parse(sessionStorage.pplPatch || '{}')[EDIT.ppc] };
+  if (!pplMaker() || (EDIT && (pplReadOnly(EDIT) || EDIT.status === 'Expired'))) return pplDenied();
   const Q = new URLSearchParams(location.search);
   const WD = !!EDIT && Q.has('withdraw'); // Form Withdraw
   const RV = !!EDIT && Q.has('revise'); // Revise on an Approved PPL
@@ -79,7 +80,7 @@
       </div>
     </div>
     ${EDIT ? `<div id="ppTabs"><div role="tablist" aria-label="Ubah PPL" class="flex gap-1 mb-3 overflow-x-auto shadow-[inset_0_-1px_0_rgb(var(--line))]">
-      ${['Form PPL', 'Riwayat Perubahan Data', 'Riwayat Penolakan', 'Riwayat Status'].map((l, i) => `<button type="button" role="tab" id="ppT${i}" aria-controls="ppP${i}" aria-selected="${!i}" class="flex items-center gap-2 h-9 px-3 sm:px-4 border-b-2 border-transparent whitespace-nowrap text-mute hover:text-fg aria-selected:border-accent aria-selected:text-fg aria-selected:font-medium">${l}${i ? `<span data-n="${i}" class="px-2 py-0.5 rounded-lg bg-hover text-[12.5px] font-normal tabular-nums text-mute"></span>` : ''}</button>`).join('')}
+      ${['Form PPL', 'Riwayat Perubahan Data', 'Riwayat Persetujuan', 'Riwayat Status'].map((l, i) => `<button type="button" role="tab" id="ppT${i}" aria-controls="ppP${i}" aria-selected="${!i}" class="flex items-center gap-2 h-9 px-3 sm:px-4 border-b-2 border-transparent whitespace-nowrap text-mute hover:text-fg aria-selected:border-accent aria-selected:text-fg aria-selected:font-medium">${l}${i ? `<span data-n="${i}" class="px-2 py-0.5 rounded-lg bg-hover text-[12.5px] font-normal tabular-nums text-mute"></span>` : ''}</button>`).join('')}
     </div>` : ''}
     <div ${EDIT ? 'role="tabpanel" id="ppP0" aria-labelledby="ppT0" ' : ''}class="${EDIT ? 'lg:h-[calc(100vh-188px)]' : 'lg:h-[calc(100vh-140px)]'} overflow-y-auto">
     ${WD ? `<div role="note" class="flex items-start gap-2.5 mb-3 px-3.5 py-2.5 rounded-lg border border-accent/30 bg-accent/5 text-soft">${svg('<circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/>', 'w-4 h-4 mt-px text-accent')}<p>PPL ini sedang menunggu persetujuan. Ubah data lalu klik Re-Submit untuk mengajukan ulang perubahan ke approver, atau klik Withdraw untuk menghentikan pengajuan PPL ini.</p></div>` : ''}
@@ -115,7 +116,7 @@
   const ddOpts = k => k === 'refPpc' ? PERIODIC.map(([p, j]) => [p, `${p} · ${j}`]) : k === 'metode' ? pplSetting().metode.map(m => [m[0], m[0]])
     : k === 'lokasi' ? (PPL_LOKASI[dd.pelaksana?.get()[0]] || []).map(o => [o, o]) : k === 'kbup' ? [] : F[k][3].map(o => [o, o]);
   Object.entries(F).forEach(([k, [l, t, , x]]) => {
-    if (t === 'dd' || t === 'multi') dd[k] = kitDropdown($(id(k)), ddOpts(k), { multi: t === 'multi', onChange: () => { clearErr(k); sync(k); } });
+    if (t === 'dd' || t === 'multi') dd[k] = kitDropdown($(id(k)), ddOpts(k), { multi: t === 'multi', search: k === 'picExtra', onChange: () => { clearErr(k); sync(k); } });
     if (t === 'month') months[k] = [kitDropdown($(id(k) + 'M'), PPL_BULAN.map((b, i) => [String(i + 1).padStart(2, '0'), b]), { onChange: () => { clearErr(k); sync(); } }),
       kitDropdown($(id(k) + 'Y'), MONTH_Y.map(y => [y, y]), { onChange: () => { clearErr(k); sync(); } })];
     if (t === 'file') files[k] = kitFileField($(id(k)), { accept: x, maxMB: 10, label: l, onChange: () => clearErr(k) });
@@ -129,12 +130,23 @@
   const APPR = { mgr: [], vp: [] };
   const AUTO = { kbo: ['fungsi', v => PPL_KBO.find(k => PPL_KBO_LABEL(k) === v)?.[2]], pic: ['picEmail', v => worker(v)?.email],
     mgr: ['mgrInfo', v => pplApprInfo(v)], vp: ['vpInfo', v => pplApprInfo(v)] };
-  kitSuggest($(id('kbo')), $(id('kbo') + 'List'), PPL_KBO.map(PPL_KBO_LABEL));
-  kitSuggest($(id('pic')), $(id('pic') + 'List'), PEKERJA.map(WORKER), { html: workerHtml });
-  ['mgr', 'vp'].forEach(k => kitSuggest($(id(k)), $(id(k) + 'List'), APPR[k]));
+  kitSuggest($(id('kbo')), $(id('kbo') + 'List'), PPL_KBO.map(PPL_KBO_LABEL).filter(v => !pplPooler() || pplEligible(v)));
+  kitSuggest($(id('pic')), $(id('pic') + 'List'), PEKERJA.map(WORKER), { html: workerHtml, searchText: v => v + ' ' + worker(v).email });
+  ['mgr', 'vp'].forEach(k => kitSuggest($(id(k)), $(id(k) + 'List'), APPR[k], { searchText: n => pplApprover(n).slice(0,3).join(' '), html: n => `<span data-t>${e(pplApprover(n).slice(0,3).join(' · '))}</span>` }));
   const fillApprovers = () => {
     const dir = $(id('direktorat')).value;
-    ['mgr', 'vp'].forEach(k => { APPR[k].length = 0; APPR[k].push(...PPL_APPROVERS.filter(a => a[3] === (k === 'mgr' ? 'Manager' : 'VP/SVP') && (!dir || a[4] === dir)).map(a => a[0])); });
+    const pic = worker($(id('pic')).value);
+    const extra = dd.picExtra, count = extra.get().length;
+    $(id('picExtra')).disabled = !pic;
+    if (pic) {
+      extra.options(PEKERJA.filter(w => w.direktorat === dir && w !== pic).map(w => [w.nama, w.nama + ' · ' + w.email]));
+      if (extra.get().length < count) kitToast('PIC Tambahan yang tidak sesuai telah dihapus.', 'info');
+    }
+    for (const k of ['mgr','vp']) {
+      APPR[k].length = 0;
+      APPR[k].push(...pplOptions(pic?.nama, k).map(a => a[0]));
+      $(id(k+'Email')).value = pplApprover($(id(k)).value)?.[2] || '';
+    }
   };
   const fillOrg = () => { const o = pplOrg(worker($(id('pic')).value)); Object.entries(o).forEach(([k, v]) => { $(id(k)).value = v; }); fillApprovers(); };
   const fillAuto = (only = false) => { Object.entries(AUTO).forEach(([k, [to, of]]) => { if (!only || !$(id(to)).value) $(id(to)).value = of($(id(k)).value) || ''; }); fillOrg(); };
@@ -192,7 +204,7 @@
   const POOL = ['kbo', 'pic']; // from login; only role Pooler picks them (BR-06)
   function sync(changed) {
     const r0 = raw('rencana');
-    if (!REVLOCK) setAuto('tahun', r0 === 'Periodic' ? String(PPL_Y + 1) : r0 === 'Conditional' ? String(PPL_Y) : '');
+    if (!REVLOCK && !(EDIT?.lateDraft && r0 === EDIT.rencana)) setAuto('tahun', r0 === 'Periodic' ? String(PPL_Y + 1) : r0 === 'Conditional' ? String(PPL_Y) : '');
     if (changed === 'pelaksana' || !changed) { const o = ddOpts('lokasi'); dd.lokasi.options(o); if (o.length === 1) dd.lokasi.set([o[0][0]]); }
     dd.kbup.options(pplSetting().kbup.filter(([, j]) => j.includes(raw('pembiayaan'))).map(([v]) => [v, v]));
     const [m1, m2] = [raw('mulai'), raw('berakhir')], y1 = m1.slice(0, 4), y2 = m2.slice(0, 4);
@@ -233,7 +245,7 @@
   };
   const rawAll = () => Object.fromEntries(Object.keys(F).map(k => [k, raw(k)]));
   // a field that does not apply (PPL_WHEN) is hidden and counts as empty
-  const val = k => pplShown(k, rawAll()) ? raw(k) : '';
+  const val = k => pplShown(k, rawAll()) && (k !== 'picExtra' || worker(raw('pic'))) ? raw(k) : '';
   const box = k => document.querySelector(`[data-f="${k}"]`);
   const showErr = (k, msg) => {
     const p = box(k).querySelector('[data-err]'); p.textContent = msg; p.classList.remove('hidden');
@@ -258,6 +270,9 @@
       if (KIT_ENFORCE_REQUIRED && req && !v) return bad.push([k, `${t === 'dd' || t === 'radio' ? 'Pilih' : t === 'file' ? 'Unggah' : 'Isi'} ${l.replace(/^Upload /, '').toLowerCase()}.`]);
       if (t === 'email' && v && !/^\S+@\S+\.\S+$/.test(v)) bad.push([k, 'Format email tidak valid.']);
     });
+    if (f.rencana === 'Conditional' && !val('justKet')) bad.push(['justKet', 'Isi keterangan justifikasi.']);
+    if (!worker(val('pic'))) bad.push(['pic','Pilih PIC dari daftar.']);
+    for (const k of ['mgr','vp']) if (val(k) && !APPR[k].includes(val(k)) && val(k) !== EDIT?.form?.[k]) bad.push([k,'Pilih approver sesuai organisasi PIC.']);
     const th = val('tahun');
     ['mulai', 'berakhir'].forEach(k => { const v = val(k); if (v && v !== '?' && th && v.slice(0, 4) < th) bad.push([k, `Tahun kontrak tidak boleh sebelum Tahun Periode ${th}.`]); });
     if (val('mulai') && val('berakhir') && val('berakhir') < val('mulai')) bad.push(['berakhir', 'Waktu berakhir tidak boleh sebelum waktu mulai.']);
@@ -279,19 +294,22 @@
   let lastStatus = EDIT?.status; // a status change of a revision is logged once (Draft saved again is not)
   const stamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
   const form = () => Object.fromEntries([...Object.keys(F).map(k => [k, k === 'pic' ? nameOf(val(k)) : val(k)]), ['cur', cur.get()[0] || '']]);
+  let lateDraft = false;
   const save = status => {
+    if (!EDIT && !draftNo) lateDraft = !pplMasa('Conditional', val('kbo')).on;
     const fields = {
       judul: val('judul') || '-', pic: nameOf(val('pic')) || '-', pelaksana: val('pelaksana') || '-', fungsi: val('fungsi') || '-', jenis: val('jenis') || '-',
       rencana: val('rencana') || '-', tahun: val('tahun') || '-', kbo: val('kbo').split(' - ').reverse().join(' - ') || '-', // the list shows "Nama - KODE"
       // approval order Manager, then VP/SVP (BR-08); progress starts over on every submit
       approver: ['mgr', 'vp'].map(val).filter(Boolean).map(n => pplApprover(n) ? `${n} - ${pplApprover(n)[2]}` : n), apprDone: 0,
       form: form(),
+      lateDraft: status === 'Draft' && val('rencana') === 'Conditional' && (EDIT?.lateDraft ?? lateDraft) && !pplMasa('Conditional', val('kbo')).on,
     };
     const why = $('ppWhy')?.value.trim() || '', doc = whyDoc?.get()?.name || '';
     if (EDIT) {
-      const now = form(), at = stamp(), sid = Date.now(); // sid groups the fields of one save
-      const diff = Object.keys(now).filter(k => now[k] !== before[k]);
-      changes = [...changes, ...diff.map(k => ({ sid, at, oleh: CURRENT_USER.name, email: CURRENT_USER.email, field: k, dari: before[k], ke: now[k] }))];
+      const now = form(), previous = before, at = stamp(), sid = Date.now(); // sid groups the fields of one save
+      const diff = Object.keys(now).filter(k => now[k] !== previous[k]);
+      changes = [...changes, ...diff.map(k => ({ sid, at, oleh: CURRENT_USER.name, email: CURRENT_USER.email, field: k, dari: previous[k], ke: now[k] }))];
       const log = (aksi, file = '') => { events = [...events, { status, kondisi: kondisiOf(), aksi, oleh: CURRENT_USER.name, at, catatan: why, ...(file ? { file } : {}) }]; };
       // Re-Submit: stays Waiting, approval starts over. A revision request or a PPL whose history is kept on the row
       // (EDIT.history) logs its own status changes
@@ -302,7 +320,7 @@
       const patch = JSON.parse(sessionStorage.pplPatch || '{}');
       patch[EDIT.ppc] = { ...patch[EDIT.ppc], ...fields, status, kondisi: kondisiOf(), changes, ...(events.length ? { events } : {}),
         ...(RV ? { approved: SNAP, history: EDIT.history, revise: null } : {}), ...(JUST ? { reviseWhy: why, reviseDoc: doc } : {}),
-        ...(WD ? { resubmitWhy: why } : {}), ...(STMT_ON ? { pernyataan: true } : {}) };
+        ...(WD ? { resubmitWhy: why, resubmitBase: previous } : {}), ...(STMT_ON ? { pernyataan: true } : {}) };
       sessionStorage.pplPatch = JSON.stringify(patch);
       return { ppc: EDIT.ppc };
     }
@@ -327,7 +345,7 @@
       if (!x || x === '-' || !F[k]) return;
       const t = F[k][1];
       if (t === 'dd') dd[k].set([x]);
-      else if (t === 'multi') dd[k].set(x.split('; '));
+      else if (t === 'multi') dd[k].set(k === 'picExtra' ? pplExtra({picExtra:x}) : x.split('; '));
       else if (t === 'month') { const [y, m] = x.split('-'); months[k][0].set(m ? [m] : []); months[k][1].set(y ? [y] : []); }
       else if (t === 'date') dates[k].set(x);
       else if (t === 'radio') { const r = [...$(id(k)).querySelectorAll('input')].find(i => i.value === x); if (r) r.checked = true; }
@@ -360,11 +378,11 @@
   let before = form(), changes = EDIT?.changes || [], events = EDIT?.events || [];
   function history() {
     if (!EDIT) return;
-    const rej = EDIT.rejections || [];
+    const decisions = pplDecisions(EDIT.statusLog || []);
     $('ppP1').innerHTML = pplChangesHTML(changes);
-    $('ppP2').innerHTML = pplRejectionsHTML(rej);
+    $('ppP2').innerHTML = pplDecisionsHTML(decisions);
     document.querySelector('[data-n="1"]').textContent = pplSaves(changes).length;
-    document.querySelector('[data-n="2"]').textContent = rej.length;
+    document.querySelector('[data-n="2"]').textContent = decisions.length;
     const H = [...(EDIT.statusLog || [])].reverse();
     $('ppP3').innerHTML = pplStatusHTML(H);
     document.querySelector('[data-n="3"]').textContent = H.length;
@@ -393,6 +411,9 @@
   const whyErr = msg => { $('ppWhyErr').textContent = msg; $('ppWhyErr').classList.remove('hidden'); $('ppWhy').classList.add('!border-red-500'); $('ppWhy').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('ppWhy').focus({ preventScroll: true }); kitToast(msg.replace(/\.$/, ''), 'error'); };
   $('ppDraft').addEventListener('click', () => { if (!stmtOk()) return; const r = save('Draft'); kitSaved(); clean = JSON.stringify(form()); kitToast(`Draft PPL ${r.ppc} tersimpan di menu Draft PPL`); });
   $('ppSend').addEventListener('click', async () => {
+    const request = { rencana: val('rencana'), tahun: val('tahun'), kbo: val('kbo'), approved: SNAP };
+    const error = pplPeriodError(request);
+    if (request.rencana && error) return pplInfo('Periksa masa ' + pplPlan(request), error);
     const first = check();
     if (first) {
       box(first).scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -400,7 +421,7 @@
       return kitToast(KIT_ENFORCE_REQUIRED ? 'Lengkapi field yang wajib diisi' : 'Periksa kembali field yang ditandai', 'error');
     }
     if (!stmtOk()) return;
-    if (val('rencana') === 'Periodic' && val('tahun') && !pplMasaPeriodic({ tahun: val('tahun'), kbo: val('kbo') })) return pplInfo('Masa Periodic sudah berakhir', PPL_MASA_MSG);
+
     // Re-Submit needs changed data and an Alasan Perubahan (UCD-PPL-06); a revision needs its justification (BR-04)
     if (WD && JSON.stringify(form()) === JSON.stringify(before)) return pplInfo('Belum ada perubahan data', 'Belum ada perubahan data. Ubah data terlebih dahulu sebelum Re-Submit.');
     if (WD && !$('ppWhy').value.trim()) return whyErr('Isi alasan perubahan.');

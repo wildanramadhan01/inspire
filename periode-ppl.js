@@ -3,6 +3,7 @@
    Tahun Pengadaan (Over Years or one year) and Action: a toggle (Aktif / Non-Aktif) and a ⋯ menu with Ubah and Hapus.
    Buat Periode PPL / Ubah use one popup form (kit popup-form style). Load after kit.js and app.js. */
 (() => {
+  if (!pplMasterAccess()) return pplDenied();
   const e = K.esc, $ = id => document.getElementById(id);
   // shortcut: STK list is fixed here; replace with the master unit / satuan kerja (STK) and periode API
   const STK = ['ALL', 'PPN', 'KPI', 'PIS', 'RU II', 'RU III', 'RU IV', 'RU V', 'RU VI', 'RU VII'];

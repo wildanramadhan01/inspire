@@ -95,7 +95,7 @@ function kitPopover(btn, panel, { align = 'right', onOpen = () => {} } = {}) {
   return { open, close };
 }
 // Dropdown menu: opts = [[value, label]]; multi = checkbox list; onChange(values). Returns { get, set }.
-function kitDropdown(btn, opts, { multi = false, selected = [], onChange = () => {} } = {}) {
+function kitDropdown(btn, opts, { multi = false, search = false, selected = [], onChange = () => {} } = {}) {
   let sel = [...selected];
   btn.classList.add('ddb');
   btn.setAttribute('aria-haspopup', 'listbox');
@@ -106,6 +106,16 @@ function kitDropdown(btn, opts, { multi = false, selected = [], onChange = () =>
   if (multi) menu.setAttribute('aria-multiselectable', 'true');
   menu.className = 'kit-menu hidden fixed z-50 min-w-[180px] max-h-64 overflow-y-auto p-1 rounded-lg border border-line bg-card text-fg shadow-lg text-[13px]';
   const items = () => { menu.innerHTML = opts.map(([v, l], i) => { const on = sel.includes(v); return `<button type="button" role="option" aria-selected="${on}" data-i="${i}" title="${K.esc(l)}" class="w-full flex items-center gap-2 h-7 px-2 rounded-lg text-left hover:bg-hover ${on && !multi ? 'text-accent font-medium' : 'text-soft hover:text-fg'}">${multi ? `<span class="grid place-items-center shrink-0 w-3.5 h-3.5 rounded-[4px] border ${on ? 'bg-accent border-accent text-white' : 'border-line2'}">${on ? KIT_CHECK.replace('w-3.5 h-3.5', 'w-2.5 h-2.5') : ''}</span>` : ''}<span class="truncate">${K.esc(l)}</span></button>`; }).join(''); };
+  if (search) {
+    const input = document.createElement('input');
+    input.type = 'search'; input.placeholder = 'Cari nama atau email';
+    input.className = 'w-full rounded-lg border border-line bg-field px-2 h-8 mb-1';
+    input.oninput = () => menu.querySelectorAll('[data-i]').forEach(b => {
+      b.classList.toggle('!hidden', !b.title.toLowerCase().includes(input.value.trim().toLowerCase()));
+    });
+    menu.addEventListener('input', e => e.stopPropagation());
+    menu.searchInput = input;
+  }
   paint(); items();
   (btn.closest('dialog') || document.body).appendChild(menu); // inside a modal the menu must live in the dialog (top layer)
   const close = () => { menu.classList.add('hidden'); btn.setAttribute('aria-expanded', 'false'); };
@@ -131,13 +141,14 @@ function kitDropdown(btn, opts, { multi = false, selected = [], onChange = () =>
     Object.assign(menu.style, { width: Math.min(Math.max(r.width, 180), innerWidth - 16) + 'px' });
     document.dispatchEvent(new CustomEvent('kit:popover', { detail: menu }));
     menu.classList.remove('hidden');
+    if (search) { menu.searchInput.value = ''; items(); menu.prepend(menu.searchInput); }
     const top = kitTop(r, menu.offsetHeight), left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)); // up near the bottom of the screen; on screen for long options
     Object.assign(menu.style, { top: top + 'px', left: left + 'px' });
     // a transformed ancestor makes position:fixed relative to it (not the screen): move the menu by the difference so it still lands under the button
     const m = menu.getBoundingClientRect();
     if (Math.abs(m.top - top) > 1 || Math.abs(m.left - left) > 1) Object.assign(menu.style, { top: top + (top - m.top) + 'px', left: left + (left - m.left) + 'px' });
     btn.setAttribute('aria-expanded', 'true');
-    focusOpt(Math.max(0, opts.findIndex(o => o[0] === sel[0])));
+    if (search) menu.searchInput.focus(); else focusOpt(Math.max(0, opts.findIndex(o => o[0] === sel[0])));
   });
   menu.addEventListener('click', e => {
     e.stopPropagation();
@@ -146,7 +157,8 @@ function kitDropdown(btn, opts, { multi = false, selected = [], onChange = () =>
     if (multi) sel = sel.includes(v) ? sel.filter(x => x !== v) : [...sel, v];
     else { sel = [v]; close(); btn.focus(); }
     items(); paint(); onChange(sel);
-    if (multi) focusOpt(+b.dataset.i); // the list re-renders: keep focus on the same option
+    if (search) { menu.prepend(menu.searchInput); menu.searchInput.oninput(); menu.searchInput.focus(); }
+    else if (multi) focusOpt(+b.dataset.i); // the list re-renders: keep focus on the same option
   });
   document.addEventListener('click', close);
   document.addEventListener('kit:popover', e => { if (e.detail !== menu) close(); });
@@ -584,10 +596,11 @@ function kitConfirm({ title, desc = '', ok = 'Yes', cancel = 'Cancel', tone = 'i
     (r || d.querySelector('[data-no]') || yes).focus();
   });
 }
-// Approve / Reject popup: a note field and optional Lampiran (uploaded files). note = its label; required = OK stays disabled until it is filled
+// Approve / Reject popup: a note field and optional Lampiran on Reject. note = its label; required = OK stays disabled until it is filled
 // (Reject: note 'Alasan', required). Resolves { catatan, lampiran: File[] } on OK, null on cancel.
 function kitDecision({ title, desc = '', ok = 'Yes', tone = 'info', note = 'Catatan', required = false } = {}) {
   const t = KIT_TONE[tone];
+  const upload = ok !== 'Approve';
   const d = document.createElement('dialog'), id = 'kd' + Math.random().toString(36).slice(2, 8);
   d.setAttribute('role', 'alertdialog');
   d.setAttribute('aria-labelledby', id + 'h');
@@ -599,20 +612,19 @@ function kitDecision({ title, desc = '', ok = 'Yes', tone = 'info', note = 'Cata
     <p id="${id}p" class="mt-1 text-[13px] leading-5 text-dim">${K.esc(desc)}</p>
     <label for="${id}c" class="block mt-4 mb-1.5 text-[12.5px] text-fg">${K.esc(note)}${required ? '<span class="text-red-500" aria-hidden="true"> *</span>' : ''}</label>
     <textarea id="${id}c" rows="3" ${required ? 'required' : ''} placeholder="${required ? `Tulis ${K.esc(note.toLowerCase())}` : `Tulis ${K.esc(note.toLowerCase())} (opsional)`}" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea>
-    <p class="mt-4 mb-1.5 text-[12.5px] text-fg">Lampiran</p>
-    <div id="${id}u"></div>
+    ${upload ? `<p class="mt-4 mb-1.5 text-[12.5px] text-fg">Lampiran</p><div id="${id}u"></div>` : ''}
     <div class="mt-5 flex justify-end gap-2">
       <button type="button" data-no class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Batal</button>
       <button type="submit" data-yes ${required ? 'disabled' : ''} class="h-9 px-4 rounded-lg text-white font-medium disabled:opacity-40 disabled:pointer-events-none ${t[2]}">${K.esc(ok)}</button>
     </div></form>`;
   document.body.appendChild(d);
-  const up = kitUpload(d.querySelector('#' + id + 'u'), { accept: '.pdf,.docx,.xlsx,.jpg,.png', maxMB: 10, multiple: true });
+  const up = upload ? kitUpload(d.querySelector('#' + id + 'u'), { accept: '.pdf,.docx,.xlsx,.jpg,.png', maxMB: 10, multiple: true }) : null;
   const ta = d.querySelector('textarea'), yes = d.querySelector('[data-yes]');
   if (required) ta.addEventListener('input', () => { yes.disabled = !ta.value.trim(); });
   return new Promise(res => {
     let settled = false;
     const done = v => { if (settled) return; settled = true; if (d.open) d.close(); d.remove(); res(v); };
-    d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); if (required && !ta.value.trim()) return; done({ catatan: ta.value.trim(), lampiran: up.get() }); });
+    d.querySelector('form').addEventListener('submit', e => { e.preventDefault(); if (required && !ta.value.trim()) return; done({ catatan: ta.value.trim(), lampiran: up?.get() || [] }); });
     d.querySelector('[data-no]').addEventListener('click', () => done(null));
     d.addEventListener('click', e => { if (e.target === d) done(null); });
     d.addEventListener('close', () => done(null));
@@ -724,7 +736,8 @@ function kitNotif(btn, panel, items, { onOpenItem = () => {} } = {}) {
     if (e.target.closest('[data-all]')) { items.forEach(x => { x.unread = false; }); render(); }
   });
   render();
-  return { add: x => { items.unshift({ unread: true, ...x }); render(); }, unread: () => items.filter(x => x.unread).length };
+  return { add: x => { items.unshift({ unread: true, ...x }); render(); }, unread: () => items.filter(x => x.unread).length,
+    refresh: render };
 }
 // Navbar app updates: btn holds a <span data-dot hidden>; panel lists versions; a click opens the release-notes popup.
 // versions = [{ v, date, title, unread, items: { new: [], fix: [], ui: [] } }]
@@ -999,14 +1012,14 @@ function kitSuggestField(id, placeholder = 'Cari', { disabled = false } = {}) {
     + `<span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-mute pointer-events-none">${ic('<path d="m7 15 5 5 5-5M7 9l5-5 5 5"/>')}</span>`
     + `<div id="${id}List" role="listbox" class="kit-menu hidden absolute z-30 left-0 right-0 top-full mt-1 max-h-64 overflow-y-auto p-1 rounded-lg border border-line bg-card text-fg shadow-lg text-[13px]"></div></div>`;
 }
-function kitSuggest(inp, list, opts, { html } = {}) {
+function kitSuggest(inp, list, opts, { html, searchText = o => o } = {}) {
   let act = -1;
   const xBtn = inp.parentElement?.querySelector('[data-sclear]');
   if (xBtn && !xBtn.dataset.wired) { // empties the field (value, and any pick it filled in), then back to the input
     xBtn.dataset.wired = '1';
     xBtn.addEventListener('click', ev => { ev.preventDefault(); inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); });
   }
-  const shown = () => { const q = inp.value.trim().toLowerCase(); return opts.filter(o => o.toLowerCase().includes(q)); };
+  const shown = () => { const q = inp.value.trim().toLowerCase(); return opts.filter(o => searchText(o).toLowerCase().includes(q)); };
   const render = () => {
     const v = shown(), q = inp.value.trim().toLowerCase();
     act = Math.min(act, v.length - 1);

@@ -9,7 +9,7 @@ const PPL_BULAN = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli
 // Master pendukung PPL (master-ppl.html, SolDes fitur 24): matriks approval, metode (flag terbuka / Price Agreement), mapping
 // KBUP per Jenis Pembiayaan, parameter reminder. shortcut: kept in sessionStorage 'pplSetting' until there is a master API
 const PPL_SETTING_DEF = {
-  limitIdr: 30000000000, limitUsd: 3000000, remindApproval: 3, remindDp3: 30,
+  limitIdr: 30000000000, limitUsd: 3000000, remindApproval: 3, remindDp3: 30, INTERVAL_SYNC_HRIS: 24,
   metode: [['Tender Terbuka', true, false], ['Tender Terbatas', false, false], ['Pengadaan Langsung', false, false], ['Penunjukan Langsung', false, false], ['Sinergi Pertamina > Penunjukan Langsung', false, false], ['Price Agreement', false, true]], // [nama, terbuka, Price Agreement]
   kbup: [['P.01.04 - Pipeline & Figging Flowline', ['ABI']], ['P.02.01 - Konstruksi Bangunan dan Fasilitas', ['ABI']], ['P.03.02 - Peralatan Keselamatan Kerja', ['ABO']], ['P.05.01 - Jasa Teknologi Informasi', ['ABI', 'ABO']], ['P.06.03 - Jasa Pengamanan', ['ABO']], ['P.07.01 - Jasa Angkutan Laut', ['ABO']], ['P.08.02 - Jasa Laboratorium dan Pengujian', ['ABO']]],
 };
@@ -44,15 +44,18 @@ const PPL_F = { // [key, label, type, required, options | extra]
   berakhir: ['Waktu Berakhir Kontrak', 'month', 1],
   pembebanan: ['Pembebanan Anggaran', 'auto', 1, 'Terisi otomatis dari waktu kontrak'],
   tahunBeban: ['Tahun Pembebanan', 'auto', 1, 'Terisi otomatis dari waktu kontrak'],
-  pic: ['PIC Penanggung Jawab PPL', 'suggest', 1, 'Cari nama PIC'], // from login, Pooler picks
+  pic: ['PIC Penanggung Jawab PPL', 'suggest', 1, 'Cari nama atau email PIC'], // from login, Pooler picks
+  picExtra: ['PIC Tambahan', 'multi', 0, []],
   picEmail: ['Email PIC Penanggung Jawab PPL', 'auto', 1, 'Terisi otomatis dari PIC'],
   direktorat: ['Direktorat', 'auto', 1, 'Terisi otomatis dari HRIS'],
   fungsiOrg: ['Fungsi', 'auto', 1, 'Terisi otomatis dari HRIS'],
   divisi: ['Divisi', 'auto', 1, 'Terisi otomatis dari HRIS'],
-  mgr: ['Approver Manager', 'suggest', 0, 'Cari nama approver Manager'], // required by value (pplApprovalNeed)
-  mgrInfo: ['Jabatan & Email Approver Manager', 'auto', 0, 'Terisi otomatis dari approver'],
-  vp: ['Approver VP/SVP', 'suggest', 0, 'Cari nama approver VP/SVP'],
-  vpInfo: ['Jabatan & Email Approver VP/SVP', 'auto', 0, 'Terisi otomatis dari approver'],
+  mgr: ['Approver Manager', 'suggest', 0, 'Cari nama, jabatan atau email approver'], // required by value (pplApprovalNeed)
+  mgrEmail: ['Email Approver Manager', 'auto', 0, 'Terisi otomatis dari approver'],
+  mgrInfo: ['Jabatan Approver Manager', 'auto', 0, 'Terisi otomatis dari approver'],
+  vp: ['Approver VP/SVP', 'suggest', 0, 'Cari nama, jabatan atau email approver'],
+  vpEmail: ['Email Approver VP/SVP', 'auto', 0, 'Terisi otomatis dari approver'],
+  vpInfo: ['Jabatan Approver VP/SVP', 'auto', 0, 'Terisi otomatis dari approver'],
 };
 // shortcut: KBO master data ([kode, nama, fungsi]) until the master data API is connected
 const PPL_KBO = [
@@ -96,9 +99,9 @@ const PPL_GROUPS = [
   ['Jenis Rencana Pengadaan', ['rencana', 'kondisional']],
   ['Justifikasi PPL Conditional', ['refPpc', 'justDoc', 'justKet'], ['justKet']], // refPpc and the upload side by side
   ['Informasi PPL', ['tahun', 'kbo', 'fungsi']],
-  ['Detail Pengadaan', ['judul', 'jenis', 'sifat', 'kodeStatus', 'pelaksana', 'lokasi', 'purchGroup', 'metode', 'publikasi', 'tkdn', 'kbup', 'ruangLingkup'], ['kbup', 'ruangLingkup']],
+  ['Detail Pengadaan', ['judul', 'jenis', 'sifat', 'kodeStatus', 'pelaksana', 'lokasi', 'purchGroup', 'metode', 'publikasi', 'ruangLingkup', 'kbup', 'tkdn'], ['kbup', 'ruangLingkup']],
   ['Anggaran', ['nilai', 'kimap', 'pembiayaan', 'mulai', 'berakhir', 'pembebanan', 'tahunBeban'], ['pembiayaan']],
-  ['Penanggung Jawab & Approver', ['pic', 'picEmail', 'direktorat', 'fungsiOrg', 'divisi', 'mgr', 'mgrInfo', 'vp', 'vpInfo'], ['divisi']],
+  ['Penanggung Jawab & Approver', ['pic', 'picEmail', 'picExtra', 'direktorat', 'fungsiOrg', 'divisi', 'mgr', 'mgrInfo', 'mgrEmail', 'vp', 'vpInfo', 'vpEmail'], ['picExtra', 'mgr', 'vp']],
 ];
 // fields that apply only for some answers; f = the form's values. The form shows them disabled (and empty) until their rule
 // holds, with PPL_HINT / PPL_GROUP_HINT saying what enables them; Lihat Detail leaves them out
@@ -183,16 +186,46 @@ const pplStmtExtra = () => ({
   mount: (d, check) => d.querySelectorAll('[data-stmt]').forEach(c => c.addEventListener('change', check)),
   valid: d => [...d.querySelectorAll('[data-stmt]')].every(c => c.checked),
 });
-// a Draft Periodic can no longer be submitted once its masa Periodic has ended (fitur 17: Draft does not expire)
+const PPL_COND_MSG = 'Masa Conditional sudah berakhir. PPL tidak dapat di-submit, tetapi masih dapat disimpan sebagai Draft.';
+const pplPlan = r => r.approved ? 'Conditional' : r.rencana;
+function pplPeriodError(r) {
+  const plan = pplPlan(r);
+  if (!pplMasa(plan, r.kbo).on) return plan === 'Conditional' ? PPL_COND_MSG : PPL_MASA_MSG;
+  if (!r.approved && r.tahun !== String(new Date().getFullYear() + (plan === 'Periodic' ? 1 : 0))) return 'Tahun Periode tidak sesuai. Buat PPL baru.';
+  return '';
+}
+const pplMasterAccess = () => ['Procurement','Admin'].includes(CURRENT_USER.role);
+function pplDenied() {
+  document.querySelector('main').innerHTML = '<div class="m-6 rounded-lg border border-line bg-card p-6">Anda tidak memiliki akses ke halaman ini.</div>';
+}
+const pplExtra = r => (r.form?.picExtra ?? r.picExtra ?? '').split(/[;,]/).map(n => n.trim()).filter(Boolean);
+const pplMyFungsi = () => PPL_KBO.find(k => PPL_KBO_LABEL(k) === PPL_LOGIN_KBO)?.[2];
+const pplReadOnly = r => ['Konseptor', 'Pooler'].includes(CURRENT_USER.role) &&
+  r.oleh !== CURRENT_USER.name && r.pic !== CURRENT_USER.name &&
+  !(pplPooler() ? pplEligible(r.kbo) : r.fungsi === pplMyFungsi()) &&
+  pplExtra(r).includes(CURRENT_USER.name);
+// shortcut: contoh penugasan Pooler sampai tersedia mapping KBO.
+const pplEligible = kbo => ['KPI11500','KPI45500','KPI72300'].some(code => (kbo || '').includes(code));
+// Contoh penempatan approver menurut direktorat, fungsi dan divisi PIC.
+const pplTeams = [
+  ['Procurement'], ['Operation'], ['Operation'], ['Procurement'],
+  ['Supply Chain Management'], ['HSSE'], ['Finance'], ['Procurement','HSSE','Finance','Supply Chain Management'],
+  ['Supply Chain Management'], ['Supply Chain Management']
+];
+function pplOptions(pic, key) {
+  const org = pplOrg(pplWorker(pic));
+  return PPL_APPROVERS.filter((a,i) => a[3] === (key === 'mgr' ? 'Manager' : 'VP/SVP') &&
+    a[4] === org.direktorat && pplTeams[i].includes(org.fungsiOrg) && org.divisi === org.fungsiOrg);
+}
 const PPL_MASA_MSG = 'PPL Periodic hanya bisa disubmit selama masa Periodic. Jika kebutuhan ini masih diperlukan, silakan buat PPL Conditional baru.';
 const pplHasDp3 = r => !!r.dp3No; // nomor DP3, synced from the DP3 module (SolDes O15)
 // a popup with one button (eligibility messages)
 const pplInfo = (title, desc) => kitConfirm({ tone: 'warning', title, desc, ok: 'Close', cancel: '' });
 // Withdraw (SolDes UCD-PPL-06): Form Withdraw on a Waiting PPL; Batalkan Revisi / Withdraw on a Revise - Draft (UCD-PPL-04)
-const pplCanWithdraw = r => r.status === 'Waiting' && r.kondisi !== 'Cancel' && pplMaker();
-const pplCanDiscard = r => r.status === 'Draft' && r.kondisi === 'Revise' && pplMaker();
-const pplCanDelete = r => r.status === 'Draft' && r.kondisi === 'New' && pplMaker(); // New - Draft was never submitted
-const pplCanRevise = r => r.status === 'Approved' && pplMaker();
+const pplCanWithdraw = r => r.status === 'Waiting' && r.kondisi !== 'Cancel' && pplMaker() && !pplReadOnly(r);
+const pplCanDiscard = r => r.status === 'Draft' && r.kondisi === 'Revise' && pplMaker() && !pplReadOnly(r);
+const pplCanDelete = r => r.status === 'Draft' && r.kondisi === 'New' && pplMaker() && !pplReadOnly(r); // New - Draft was never submitted
+const pplCanRevise = r => r.status === 'Approved' && pplMaker() && !pplReadOnly(r);
 // pernah_approved: a revision request (Revise on an Approved PPL) keeps the Approved version in .approved until it is
 // approved; Batalkan Revisi, Withdraw and Reject drop the request and bring that version back (BR-14, BR-13)
 const pplDiscard = (r, aksi, catatan = '') => ({ ...r.approved, status: 'Approved', approved: null, revise: null,
@@ -200,7 +233,7 @@ const pplDiscard = (r, aksi, catatan = '') => ({ ...r.approved, status: 'Approve
 // Cancel: the maker asks to cancel an Approved PPL (reason and evidence). While role Approver decides it is Cancel - Waiting
 // (Kondisi Cancel, Status Waiting; the Kondisi it had is kept in cancelFrom). Approve: Canceled, Reject: Approved again;
 // either way the Kondisi goes back to cancelFrom. Only in masa Conditional and without DP3 (BR-17); else a popup says why
-const pplCanCancel = r => r.status === 'Approved' && pplMaker();
+const pplCanCancel = r => r.status === 'Approved' && pplMaker() && !pplReadOnly(r);
 const pplCancelBlock = r => pplHasDp3(r) ? 'PPL ini sudah memiliki DP3 sehingga tidak dapat di-Cancel. Penyesuaian dilakukan di modul DP3.'
     : !pplMasaConditional(r) ? 'Cancel PPL hanya bisa diajukan pada masa Conditional.' : '';
 // The cancel request goes to the PPL's approver ("Disetujui oleh"). Resolves { reason, evidence, approver, approverEmail } or false
@@ -214,13 +247,38 @@ const pplAskCancel = r => {
         <p class="mb-1.5 text-[12.5px] text-fg">Disetujui oleh</p>${card}`,
       mount: (d, check) => { d.ev = kitFileField(d.querySelector('[data-ev]'), { label: 'Dokumen Evidence', maxMB: 10, onChange: check }); }, // any file type (SolDes)
       valid: d => !!d.ev?.get(),
-      value: d => ({ evidence: d.ev.get().name, approver: name, approverEmail: mail || w?.email || '' }),
+      value: d => ({ evidence: d.ev.get().name, evidenceFile: d.ev.get(), approver: name, approverEmail: mail || w?.email || '' }),
     } });
+};
+// shortcut: keep uploaded evidence in this browser until a file API stores it on the server.
+const pplEvidenceDb = () => new Promise((resolve, reject) => {
+  const request = indexedDB.open('pplEvidence', 1);
+  request.onupgradeneeded = () => request.result.createObjectStore('files');
+  request.onsuccess = () => resolve(request.result);
+  request.onerror = () => reject(request.error);
+});
+const pplEvidencePut = async file => {
+  const db = await pplEvidenceDb(), id = crypto.randomUUID();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('files', 'readwrite');
+    tx.objectStore('files').put(file, id);
+    tx.oncomplete = () => { db.close(); resolve(id); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+};
+const pplEvidenceGet = async id => {
+  const db = await pplEvidenceDb();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction('files').objectStore('files').get(id);
+    request.onsuccess = () => { db.close(); resolve(request.result || null); };
+    request.onerror = () => { db.close(); reject(request.error); };
+  });
 };
 // res = pplAskCancel's result. The PPL keeps its approver; the request's own approver is cancelApprover
 const pplCancelPatch = (r, res) => ({ status: 'Waiting', kondisi: 'Cancel', cancelFrom: r.kondisi, cancelWhy: res.reason, cancelDoc: res.evidence,
+  cancelDocId: res.evidenceId,
   cancelApprover: res.approverEmail ? `${res.approver} - ${res.approverEmail}` : res.approver,
-  events: [...(r.events || []), { status: 'Waiting', kondisi: 'Cancel', aksi: 'Pengajuan cancel oleh pembuat', oleh: CURRENT_USER.name, at: pplStamp(), catatan: res.reason, file: res.evidence }] });
+  events: [...(r.events || []), { status: 'Waiting', kondisi: 'Cancel', aksi: 'Pengajuan cancel oleh pembuat', oleh: CURRENT_USER.name, at: pplStamp(), catatan: res.reason, file: res.evidence, fileId: res.evidenceId }] });
 const pplStamp = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; };
 // popup before Withdraw or Batalkan Revisi (SolDes texts; buttons name the action instead of Ya / Tidak); resolves true or false
 const pplAskWithdraw = r => kitConfirm({ tone: 'danger', ok: 'Withdraw', cancel: 'Cancel', ...(r.approved && r.status === 'Draft'
@@ -252,17 +310,32 @@ const pplGrid = (heads, body, empty) => `<div class="rounded-lg bg-card border b
 </table></div>`;
 // every field of a PPL as the form holds it: the saved form, or (sample rows, saved before .form) what the list row has.
 // Approvers: r.approver lists "Nama - email" in approval order (Manager, then VP/SVP); jabatan, email and organisation are looked up
-const pplApprInfo = n => { const a = pplApprover(n); return a ? `${a[1]} · ${a[2]}` : ''; };
+const pplApprInfo = n => { const a = pplApprover(n); return a ? a[1] : ''; };
 const pplFormOf = r => {
   const ap = (r.approver || []).map(a => a.split(' - ')[0]), lv = ap.map((n, i) => [pplLevel(n, i), n]);
   const mgr = lv.find(x => x[0] === 'Manager')?.[1] || '', vp = lv.find(x => x[0] === 'VP/SVP')?.[1] || '';
   const [namaKbo, kode = ''] = (r.kbo || '').split(' - '); // the list shows "Nama - KODE"; the form field is "KODE - Nama"
-  const base = { mgr, mgrInfo: pplApprInfo(mgr), vp, vpInfo: pplApprInfo(vp), ...pplOrg(pplWorker(r.pic)) };
-  if (r.form) return { ...base, ...r.form };
+  const base = { mgr, vp, picExtra: r.picExtra || '', ...pplOrg(pplWorker(r.pic)), ...r.form };
+  for (const key of ['mgr','vp']) {
+    const a = pplApprover(base[key]);
+    const [job, mail] = (base[key+'Info'] || '').split(' · ');
+    base[key+'Info'] = job || a?.[1] || '';
+    base[key+'Email'] ||= mail || a?.[2] || '';
+  }
+  if (r.form) return base;
   return { ...base, rencana: r.rencana, kondisional: r.kondisional, refPpc: r.refPpc, justKet: r.justKet, justDoc: r.justDoc, judul: r.judul, pic: r.pic, picEmail: pplWorker(r.pic)?.email || '', pelaksana: r.pelaksana, fungsi: r.fungsi, jenis: r.jenis, tahun: r.tahun, kbo: kode ? `${kode} - ${namaKbo}` : namaKbo };
 };
 // the change log grouped by save (sid), newest first
 const pplSaves = changes => Object.values(changes.reduce((g, c) => { (g[c.sid ?? c.at + c.oleh] ||= []).push(c); return g; }, {})).reverse();
+// Net change across saves: keep the first before and the last after for each field.
+const pplNetChanges = changes => Object.values(changes.reduce((fields, c) => {
+  if (!fields[c.field]) fields[c.field] = { field: c.field, dari: c.dari, ke: c.ke };
+  else fields[c.field].ke = c.ke;
+  return fields;
+}, {})).filter(c => (c.dari || '') !== (c.ke || ''));
+const pplDiffHTML = changes => pplGrid(['Data', 'Sebelum', 'Sesudah'], changes.map(c => [
+  K.esc(pplFieldName(c.field)), pplShow(c.field, c.dari), pplShow(c.field, c.ke)
+]), 'Tidak ada perubahan data.');
 // Riwayat Perubahan Data: one card per save (who, when, how many fields), newest open; each field before → after
 const pplChangesHTML = changes => { // older saves fold and open with a click (details/summary)
   const saves = pplSaves(changes);
@@ -283,10 +356,9 @@ const pplChangesHTML = changes => { // older saves fold and open with a click (d
   </details></li>`).join('')}</ol>` : `<div class="rounded-lg border border-dashed border-line px-4 py-10 text-center text-mute">Belum ada perubahan data. Setiap kali PPL disimpan, data yang berubah tampil di sini.</div>`;
 };
 // jabatan of the user who did an action (SolDes: "jabatan saat aksi"). shortcut: read from PEKERJA now, until the log stores it
-const pplJabatan = n => pplWorker(n)?.jabatan || '';
-// Riwayat Penolakan: every Reject, newest first
+const pplJabatan = n => pplApprover(n)?.[1] || pplWorker(n)?.jabatan || '';
 // Riwayat Status (Detail PPL and Ubah PPL): every status change, newest first, as a timeline; the newest point is primary
-// every status its own colour; Draft is the only solid one (also "Draft · Returned for Revision", see daftar-ppl.js)
+// every status its own colour; Draft is the only solid one
 const PPL_STATUS_COLOR = { Draft: 'gray', Waiting: 'yellow', Approved: 'green', Rejected: 'red', Withdraw: 'orange', Canceled: 'pink', Expired: 'purple' }, PPL_KONDISI_COLOR = { New: 'blue', Revise: 'yellow', Cancel: 'red' };
 // Draft shows solid (dark gray, like the Revise button that sends a PPL back to Draft); Withdraw stays soft gray
 const pplStatusBadge = (r, text = r.status) => kitBadge(text, { color: PPL_STATUS_COLOR[r.status], variant: r.status === 'Draft' ? 'secondary' : 'default' });
@@ -301,7 +373,15 @@ const pplStatusHTML = H => {
       <p class="mt-0.5 text-[12.5px] text-mute">${e(h.oleh)}${pplJabatan(h.oleh) ? ` (${e(pplJabatan(h.oleh))})` : ''} · ${pplAt(h.at)}</p>${h.catatan ? `<p class="mt-1.5 px-3 py-2 rounded-lg bg-raise/60 text-[12.5px] text-soft whitespace-pre-line">${e(h.catatan)}</p>` : ''}${h.file ? `<p class="mt-1.5 text-[12.5px]">${doc(h.file)}</p>` : ''}
     </li>`).join('')}</ol>`;
 };
-// a Revise - Draft sent back by the approver: the Riwayat Status count turns primary blue (new update) until that tab is opened (UCD-PPL-07)
-const pplMarkNew = (count, tab, on) => { const mark = v => { ['bg-accent', 'text-white'].forEach(c => count.classList.toggle(c, v)); ['bg-hover', 'text-mute'].forEach(c => count.classList.toggle(c, !v)); }; mark(on); tab.onclick = () => mark(false); };
-const pplRejectionsHTML = rej => pplGrid(['No.', 'Waktu', 'Ditolak Oleh', 'Alasan Penolakan'],
-    [...rej].reverse().map((r, i) => [rej.length - i, `<span class="whitespace-nowrap">${pplAt(r.at)}</span>`, `${K.esc(r.oleh)}${pplJabatan(r.oleh) ? `<span class="block text-[12px] text-mute">${K.esc(pplJabatan(r.oleh))}</span>` : ''}`,`<span class="whitespace-pre-line">${K.esc(r.catatan || '-')}</span>`]), 'PPL ini belum pernah ditolak.');
+// a Revise - Draft sent back by the approver: a red dot on the Riwayat Status count (new update, like Design Update) until that tab is opened (UCD-PPL-07);
+// the dot is a pseudo-element so it survives the count's text being re-set
+const PPL_NEW_DOT = ['after:absolute', 'after:-top-0.5', 'after:-right-0.5', 'after:w-2', 'after:h-2', 'after:rounded-full', 'after:bg-red-500', 'after:ring-2', 'after:ring-card', "after:content-['']"];
+const pplMarkNew = (count, tab, on) => { count.classList.add('relative'); const mark = v => PPL_NEW_DOT.forEach(c => count.classList.toggle(c, v)); mark(on); tab.onclick = () => mark(false); };
+// Old session records and sample rows predate the explicit decision field.
+const pplDecisions = history => history.filter(h => h.decision || /^(Disetujui |Dikembalikan ke pembuat|(?:PPL|Permintaan revisi|Pengajuan cancel) (?:disetujui|ditolak))/.test(h.aksi));
+const pplDecisionsHTML = decisions => pplGrid(['No.', 'Waktu', 'Aksi', 'Dilakukan Oleh', 'Catatan Persetujuan'],
+  [...decisions].reverse().map((h, i) => [
+    decisions.length - i, `<span class="whitespace-nowrap">${pplAt(h.at)}</span>`,
+    /pengajuan cancel/i.test(h.aksi) || h.decision === 'cancel' ? 'Cancel' : h.decision === 'revise' || /^Dikembalikan/.test(h.aksi) ? 'Revise' : h.decision === 'reject' || /ditolak/i.test(h.aksi) ? 'Reject' : 'Approve',
+    `${K.esc(h.oleh)}<span class="block text-[12px] text-mute">${K.esc(h.jabatan || pplJabatan(h.oleh))}</span>`, `<span class="whitespace-pre-line break-words">${K.esc(h.catatan || '-')}</span>`
+  ]), 'Belum ada keputusan persetujuan.');

@@ -23,7 +23,15 @@ const CURRENT_USER = { name: 'Wildan Ramadhan', email: 'mk.wildan.ramadhan@mitra
 const VENDOR_USER = { nama: 'PT BINA KARYA ENERGI', no: 'R2106250034', email: 'info@binakaryaenergi.co.id', initials: 'BK' };
 const ROLES = ['Konseptor', 'Pooler', 'Procurement', 'Approver', 'Vendor', 'Admin']; // Pooler: inputs PPL for an eligible PIC/KBO (SolDes fitur 10)
 // Vendor (I-Vendor) only reviews contracts: Rancangan Kontrak is its one menu besides the Dashboard
-const ROLE_HIDE = { Konseptor: ['Periode Input dan Perubahan PPL', 'Master Pendukung PPL', 'Rancangan Kontrak'], Pooler: ['Periode Input dan Perubahan PPL', 'Master Pendukung PPL', 'Rancangan Kontrak'], Vendor: ['Procurement Plan List', 'Master', 'Permintaan Pemilihan Penyedia Barang & Jasa'] }; // menu groups or items a role does not see
+const PPL_MASTER_MENU = ['Periode Input dan Perubahan PPL', 'Master Pendukung PPL', 'Kategorisasi PPL'];
+const ROLE_HIDE = { Konseptor: [...PPL_MASTER_MENU, 'Approval PPL', 'Rancangan Kontrak'], Pooler: [...PPL_MASTER_MENU, 'Rancangan Kontrak'],
+  Vendor: ['Procurement Plan List', 'Master', 'Permintaan Pemilihan Penyedia Barang & Jasa'],
+  Approver: [...PPL_MASTER_MENU, 'Daftar PPL', 'Draft PPL'] };
+const loginUser = { ...CURRENT_USER };
+const applyIdentity = role => {
+  const selected = role === 'Approver' && JSON.parse(sessionStorage.pplActor || 'null');
+  Object.assign(CURRENT_USER, loginUser, selected || { }, { role });
+};
 try { if (localStorage.role === 'View') localStorage.role = 'Approver'; if (ROLES.includes(localStorage.role)) CURRENT_USER.role = localStorage.role; } catch (e) {} // View was renamed Approver
 document.documentElement.dataset.role = CURRENT_USER.role.toLowerCase();
 // WhatsApp help (floating button, bottom right). shortcut: no help-desk number yet, so wa.me opens WhatsApp to pick a contact;
@@ -136,20 +144,52 @@ const MENU = [
   };
   const roleSw = document.getElementById('roleSwitch');
   const setRole = (r, save) => {
-    CURRENT_USER.role = r; html.dataset.role = r.toLowerCase();
+    applyIdentity(r); html.dataset.role = r.toLowerCase();
     roleSw.querySelectorAll('[data-role]').forEach(b => b.setAttribute('aria-checked', b.dataset.role === r));
     document.getElementById('profRole').innerHTML = kitBadge(r, { color: 'info' });
     // role Vendor is one vendor company (VENDOR_USER); the other roles are the signed-in person
     const me = r === 'Vendor' ? { name: VENDOR_USER.nama, email: VENDOR_USER.email, initials: VENDOR_USER.initials } : CURRENT_USER, pb = document.getElementById('profBtn');
     pb.textContent = document.getElementById('profAv').textContent = me.initials; pb.setAttribute('aria-label', 'Profil: ' + me.name);
     document.getElementById('profName').textContent = me.name; const pm = document.getElementById('profMail'); pm.textContent = pm.title = me.email;
-    if (!save) return;
     renderNav();
+    if (!save) return;
     try { localStorage.role = r; } catch (e) {}
     dispatchEvent(new CustomEvent('rolechange', { detail: r }));
     kitToast(`Role diganti ke ${r}`, 'info');
   };
-  roleSw.addEventListener('click', e => { const b = e.target.closest('[data-role]'); if (b && b.dataset.role !== CURRENT_USER.role) setRole(b.dataset.role, true); });
+  roleSw.addEventListener('click', async e => {
+    const role = e.target.closest('[data-role]')?.dataset.role;
+    if (!role) return;
+    if (role === 'Approver') {
+      if (typeof PPL_APPROVERS === 'undefined') {
+        sessionStorage.pickApprover = '1';
+        location.href = 'approval-ppl.html';
+        return;
+      }
+      const choice = await kitConfirm({ title: 'Pilih Approver', desc: 'Pilih pengguna untuk melihat antrean persetujuannya.', ok: 'Gunakan', cancel: 'Kembali',
+        extra: { html: '<div data-users></div>', mount(d, check) {
+          const host = d.querySelector('[data-users]');
+          for (const level of ['Manager', 'VP/SVP']) {
+            host.insertAdjacentHTML('beforeend', '<p class="mt-3 mb-1 font-medium">' + level + '</p>');
+            PPL_APPROVERS.forEach(([name, job, mail, group], i) => {
+              if (level === group) host.insertAdjacentHTML('beforeend', '<label class="flex gap-2 items-center py-1 cursor-pointer"><input type="radio" name="actor" value="'+i+'"><span>'+K.esc(name)+' <span class="text-mute"> · '+K.esc(job)+'</span></span></label>');
+            });
+          }
+          host.onchange = check;
+        }, valid: d => !!d.querySelector('[name=actor]:checked'), value: d => ({ index: d.querySelector('[name=actor]:checked').value }) } });
+      if (!choice) return;
+      const [name, job, email] = PPL_APPROVERS[choice.index];
+      sessionStorage.pplActor = JSON.stringify({ name, job, email, initials: name.split(' ').map(n => n[0]).slice(0,2).join('') });
+    } else if (role === CURRENT_USER.role) return;
+    setRole(role, true);
+    if (role === 'Approver') location.href = 'approval-ppl.html';
+    else if (location.pathname.endsWith('ppl.html') || location.pathname.endsWith('ppl-belum-dikirim.html'))
+      location.href = role === 'Vendor' ? 'index.html' : 'daftar-ppl.html';
+  });
+  if (sessionStorage.pickApprover) {
+    delete sessionStorage.pickApprover;
+    addEventListener('load', () => roleSw.querySelector('[data-role=Approver]').click());
+  }
   q.addEventListener('input', renderNav);
   renderNav();
 
@@ -201,6 +241,8 @@ const MENU = [
   side.addEventListener('mouseover', tipShow); side.addEventListener('focusin', tipShow);
   side.addEventListener('mouseleave', tipHide); side.addEventListener('focusout', tipHide);
   paint();
+  const previewGo = JSON.parse(sessionStorage.duGo || 'null');
+  if (previewGo?.role) localStorage.role = CURRENT_USER.role = previewGo.role;
   setRole(CURRENT_USER.role);
 
   // Navbar: theme, notifications, profile
@@ -306,6 +348,7 @@ const MENU = [
   const duRun = async go => {
     if (go.role && go.role !== CURRENT_USER.role) { setRole(go.role, true); await new Promise(r => setTimeout(r, 300)); }
     for (const s of go.open || []) { const el = await duWait(s); if (!el) break; el.click(); await new Promise(r => setTimeout(r, 300)); }
+    if (!go.target) return;
     const t = await duWait(go.target);
     if (!t) return kitToast('Lokasi perubahan tidak ditemukan', 'error');
     t.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -319,8 +362,14 @@ const MENU = [
     if (!g) return;
     const [di, ii] = g.dataset.duGo.split('-').map(Number), go = DU[di].items[ii].go;
     du.close();
-    if (go.href && !location.pathname.endsWith('/' + go.href)) { try { sessionStorage.duGo = JSON.stringify(go); } catch (e) {} location.href = go.href; }
-    else duRun(go);
+    if (go.role === 'Approver') {
+      const cancel = go.href.includes('26000138');
+      sessionStorage.pplActor = JSON.stringify(cancel ?
+        {name:'Dedi Sugiri',job:'Manager Security',email:'dedi.sugiri@pertamina.com',initials:'DS'} :
+        {name:'Krisna Bayu Segara',job:'VP Procurement',email:'krisna.segara@pertamina.com',initials:'KB'});
+    }
+    if (go.href && (go.role !== CURRENT_USER.role || go.role === 'Approver' || !location.pathname.endsWith('/' + go.href))) { sessionStorage.duGo = JSON.stringify(go); location.href = go.href; return; }
+    duRun(go);
   });
   try { const go = sessionStorage.duGo && JSON.parse(sessionStorage.duGo); if (go) { delete sessionStorage.duGo; addEventListener('load', () => setTimeout(() => duRun(go), 200)); } } catch (e) {}
   document.getElementById('themeBtn').addEventListener('click', () => kitTheme(html.classList.contains('dark') ? 'light' : 'dark'));
@@ -328,15 +377,32 @@ const MENU = [
   // the PPL's Lihat Detail on its page (?ppc=). Read state lasts for the session. shortcut: fixed list matching the sample
   // PPL in daftar-ppl.js; replace with the notification API
   const read = new Set(JSON.parse(sessionStorage.notifRead || '[]'));
-  const NOTIF = [
+  const patches = JSON.parse(sessionStorage.pplPatch || '{}');
+  const assigned = new Map(JSON.parse(sessionStorage.pplNew || '[]').map(r => [r.ppc, r]));
+  Object.entries(patches).forEach(([ppc, patch]) => assigned.set(ppc, { ...assigned.get(ppc), ...patch, ppc }));
+  const extraNotifications = () => [...assigned.values()].filter(r => !r.deleted &&
+    (r.form?.picExtra ?? r.picExtra ?? '').split(/[;,]/).map(n => n.trim()).includes(CURRENT_USER.name))
+    .map(r => {
+      const last = r.events?.at(-1), change = r.changes?.at(-1);
+      const at = last?.at || change?.at || r.waktu || '';
+      const status = r.status || 'Draft';
+      return ['extra-'+r.ppc+'-'+status+'-'+at, 'PPL '+r.ppc+' · '+(r.judul || 'PPL')+' berstatus '+status+'. Anda ditunjuk sebagai PIC Tambahan.',
+        at.replace('T', ', '), 'PIC Tambahan', 'daftar-ppl.html?ppc='+r.ppc];
+    });
+  const userNotifications = () => [
+    ...extraNotifications(),
+    ['n6', 'PPL 26000103 telah direvisi. Anda menerima pemberitahuan sebagai PIC Tambahan.', '23/11/2026, 16:05', 'PIC Tambahan', 'daftar-ppl.html?ppc=26000103'],
     ['n5', 'Siti Rahmawati menunjuk Anda sebagai PIC Penanggung Jawab PPL 26000102 · Jasa Pengamanan Fisik Kantor Pusat 2027', '23/11/2026, 14:40', 'Ditugaskan ke Anda', 'ppl-belum-dikirim.html?ppc=26000102'],
     ['n4', 'Irwan E Hutagalung mengembalikan PPL 26000104 · Pengadaan APD dan Peralatan HSSE RU II untuk direvisi. Periksa alasannya lalu perbaiki.', '22/11/2026, 18:22', 'Update approval', 'daftar-ppl.html?ppc=26000104'],
     ['n3', 'Yohanes Ndapa mengirim PPL 26000106 untuk Anda setujui · Jasa Pemanduan dan Penundaan Kapal', '19/11/2026, 15:30', 'Ditugaskan ke Anda', 'approval-ppl.html?ppc=26000106'],
     ['n2', 'Pandu Setiadi menolak PPL 26000107 · Pengadaan Fender dan Perlengkapan Dermaga', '19/11/2026, 13:15', 'Update approval', 'daftar-ppl.html?ppc=26000107'],
     ['n1', 'Dedi Sugiri menyetujui PPL 26000110 · Pengadaan CCTV dan Access Control', '17/11/2026, 12:20', 'Update approval', 'daftar-ppl.html?ppc=26000110'],
-  ].map(([id, text, time, source, href]) => ({ id, text, time, source, href, unread: !read.has(id) && id >= 'n3' }));
-  const saveRead = () => { sessionStorage.notifRead = JSON.stringify(NOTIF.filter(x => !x.unread).map(x => x.id)); };
-  kitNotif(document.getElementById('notifBtn'), document.getElementById('notifPanel'), NOTIF, { onOpenItem: x => { saveRead(); location.href = x.href; } });
+    ].filter(([id]) => CURRENT_USER.role !== 'Vendor' && (CURRENT_USER.role === 'Approver' ? id === 'n3' && CURRENT_USER.name === 'Hendra Gunawan' : id !== 'n3'))
+    .map(([id, text, time, source, href]) => ({ id, text, time, source, href, unread: !read.has(id) && (id.startsWith('extra-') || id >= 'n3') }));
+  const NOTIF = userNotifications();
+  const saveRead = () => { NOTIF.filter(x => !x.unread).forEach(x => read.add(x.id)); sessionStorage.notifRead = JSON.stringify([...read]); };
+  const notifications = kitNotif(document.getElementById('notifBtn'), document.getElementById('notifPanel'), NOTIF, { onOpenItem: x => { saveRead(); location.href = x.href; } });
+  addEventListener('rolechange', () => { NOTIF.splice(0, NOTIF.length, ...userNotifications()); notifications.refresh(); });
   document.getElementById('notifPanel').addEventListener('click', e => { if (e.target.closest('[data-all]')) saveRead(); });
   const profPanel = document.getElementById('profPanel'), prof = kitPopover(document.getElementById('profBtn'), profPanel);
   profPanel.querySelector('[data-logout]').addEventListener('click', async () => {
