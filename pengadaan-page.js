@@ -339,10 +339,10 @@ function pengadaanPage({ title, noun, rows, split = false }) {
         open(r);
       } else { cur.detail = v; cur.team = team.get(); cur.rksDoc = rks.get(); cur.dok = dok.get(); dirty = false; }
     };
-    save.addEventListener('click', () => { store(); kitToast('Draft tersimpan'); });
+    save.addEventListener('click', () => { store(); kitToast(`Draft ${lower} berhasil disimpan.`); });
     $('dtNewSave').addEventListener('click', async () => {
       if (!(await kitConfirm({ tone: 'info', title: 'Save as Draft?', desc: `${noun} akan menjadi draft dan tersedia di halaman utama ${title}. Pilih ${lower} di Daftar ${noun} untuk melanjutkan mengisi Anggota, RKS, Dokumen Pendukung, dan Persetujuan.`, ok: 'Save as Draft' }))) return;
-      store(); kitToast('Draft tersimpan');
+      store(); kitToast(`${noun} berhasil dibuat sebagai Draft.`);
     });
     // Submit (step Persetujuan): required Detail Pengadaan fields filled, confirm, then the Draft goes to the first Reviewer
     // (In Progress; Lacak Approval: Konseptor done)
@@ -422,6 +422,6 @@ function pengadaanPage({ title, noun, rows, split = false }) {
     const r = { ...v, nama: v.nama || '(Tanpa nama)', rks: $('fRks').value, status: 'Draft' };
     rows.unshift(r);
     view.added(r);
-    kitToast('Data tersimpan');
+    kitToast(`${noun} berhasil dibuat sebagai Draft.`);
   });
 }

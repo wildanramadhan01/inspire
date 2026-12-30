@@ -235,11 +235,12 @@ const KIT_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 // stickyLeft = how many data columns (plus No.) stay on the left while scrolling sideways.
 // actions = row => [{ key, label, icon, danger, tone }] adds a sticky Action column on the right: one action shows its icon button,
 // more than one shows a "⋯" button whose popup lists them; onAction(key, row) runs on a click.
+// actionGroup: true displays action icons together, with disabled supported on grouped buttons.
 const KIT_MORE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-3.5 h-3.5" aria-hidden="true"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>';
 // toolbar = { search, date: key, start, end, maxDays } (search: all columns by default, [keys] to narrow, false to hide) puts the standard table toolbar into [data-toolbar] (created if missing):
 // a search bar over those keys and a "Mulai – Sampai" date range (default today) over the date key ('yyyy-mm-dd'). [data-period] shows the period.
 const KIT_COL_MIN = 40; // narrowest a resized column can get (px)
-function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100], render, numbered = false, empty = 'Belum ada data.', filterLabel, filterOptions = {}, stickyLeft = 0, actions, onAction = () => {}, toolbar = null, resizable = false, footer = true } = {}) {
+function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100], render, numbered = false, empty = 'Belum ada data.', filterLabel, filterOptions = {}, stickyLeft = 0, actions, actionGroup = false, onAction = () => {}, toolbar = null, resizable = false, footer = true } = {}) {
   // footer: false hides the info, the pages and Baris per halaman; every row shows on one page
   const st = { key: null, dir: 0, page: 1, per: footer ? perPage : Number.MAX_SAFE_INTEGER }; // not Infinity: (page - 1) * Infinity is NaN, which empties the slice
   // resizable (as ONE FIS): a small line between header cells; drag or ←/→ moves the boundary of columns i and i+1, double-click restores the content widths
@@ -307,6 +308,7 @@ function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100],
   const actBtn = r => {
     const acts = actions(r), i = data.indexOf(r);
     if (!acts.length) return '';
+    if (actionGroup) return `<div role="group" aria-label="Action" class="flex w-max mx-auto divide-x divide-line rounded-lg border border-line bg-field">${acts.map(a => `<button type="button" data-act="${K.esc(a.key)}" data-row="${i}" aria-label="${K.esc(a.label)}" data-tip="${K.esc(a.label)}" class="grid place-items-center w-8 h-8 text-mute first:rounded-l-lg last:rounded-r-lg hover:bg-hover hover:text-fg disabled:bg-raise disabled:text-mute/40 disabled:cursor-not-allowed" ${a.disabled ? 'disabled' : ''}>${a.icon || K.esc(a.label)}</button>`).join('')}</div>`;
     if (acts.length === 1) { const a = acts[0]; return `<button type="button" data-act="${K.esc(a.key)}" data-row="${i}" aria-label="${K.esc(a.label)}" title="${K.esc(a.label)}" class="${btnCls(a)}">${a.icon || K.esc(a.label)}</button>`; }
     return `<button type="button" data-actmenu="${i}" aria-haspopup="menu" aria-label="More actions" title="More actions" class="${btnCls({})}">${KIT_MORE}</button>`;
   };
@@ -351,7 +353,7 @@ function kitTable(table, cols, rows, { perPage = 10, perOptions = [10, 50, 100],
   table.addEventListener('click', e => {
     const am = e.target.closest('[data-actmenu]'), a1 = e.target.closest('[data-act]');
     if (am) { e.stopPropagation(); if (pop?.dataset.k === 'act' + am.dataset.actmenu) { closePop(); return; } openActions(am, +am.dataset.actmenu); pop.dataset.k = 'act' + am.dataset.actmenu; return; }
-    if (a1) { onAction(a1.dataset.act, data[+a1.dataset.row]); return; }
+    if (a1) { if (!a1.disabled) onAction(a1.dataset.act, data[+a1.dataset.row]); return; }
     const f = e.target.closest('[data-filter]'), c = e.target.closest('[data-fclear]'), s = e.target.closest('[data-sort]');
     if (f) { e.stopPropagation(); const k = f.dataset.filter; if (pop?.dataset.k === k) { closePop(); return; } openFilter(f, k); pop.dataset.k = k; return; }
     if (c) { delete filt[c.dataset.fclear]; closePop(); st.page = 1; ui(); return; }
@@ -435,6 +437,7 @@ function kitDialog(dlg) {
 // Document preview popup (one per page, reused). pages: HTML strings, each on an A4 sheet; with more than one, thumbnails sit on the left
 // and the wheel scrolls through the pages (header and thumbnail follow). body: any HTML instead (iframe, img, table). download: { href, name } or a function.
 // aside: optional el => void that fills a panel on the right (e.g. review inputs); without it the panel is hidden.
+// primaryAction: optional { label, onClick, disabled, leadingIcon, icon } button beside Close; subBadge is badge HTML after the subtitle.
 // View Document: the one button for opening a document in the preview popup (eye icon, secondary). With href (+ name, sub) it
 // wires itself: a click previews the document (kitPreviewDoc). Without href, attrs carry the page's own data-* for its own handler.
 const KIT_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/></svg>';
@@ -453,14 +456,15 @@ const kitPdfLib = () => kitPdfJs ||= new Promise((ok, no) => {
   s.onerror = () => { kitPdfJs = null; s.remove(); no(new Error('pdf.js')); };
   document.head.appendChild(s);
 });
-async function kitPdfPages(url) {
+async function kitPdfPages(url, { dimensions = false } = {}) {
   try {
     const lib = await kitPdfLib(), pdf = await lib.getDocument(url).promise, pages = [];
     for (let i = 1; i <= pdf.numPages; i++) {
       const p = await pdf.getPage(i), v0 = p.getViewport({ scale: 1 }), v = p.getViewport({ scale: 1200 / v0.width });
       const c = document.createElement('canvas'); c.width = v.width; c.height = v.height;
       await p.render({ canvasContext: c.getContext('2d'), viewport: v }).promise;
-      pages.push(`<img src="${c.toDataURL('image/jpeg', 0.92)}" alt="Halaman ${i}" style="display:block;width:600px;max-width:none;margin:-56px -60px">`);
+      const src = c.toDataURL('image/jpeg', 0.92);
+      pages.push(dimensions ? { src, width: v0.width, height: v0.height } : `<img src="${src}" alt="Halaman ${i}" style="display:block;width:600px;max-width:none;margin:-56px -60px">`);
     }
     return pages;
   } catch { return null; }
@@ -481,7 +485,7 @@ async function kitPreviewDoc({ href, name = 'Dokumen', sub = '' }) {
   kitPreview({ title: name, sub, body, download: { href, name } });
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-viewdoc]'); if (b) kitPreviewDoc({ href: b.dataset.viewdoc, name: b.dataset.name, sub: b.dataset.sub }); });
-function kitPreview({ title = '', sub = '', pages = null, body = '', download = null, aside = null } = {}) {
+function kitPreview({ title = '', sub = '', pages = null, body = '', download = null, aside = null, primaryAction = null, subBadge = '' } = {}) {
   const $ = id => document.getElementById(id);
   const ico = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5 shrink-0" aria-hidden="true"><path d="${d}"/></svg>`;
   const sheet = (html, i, n) => `<div style="position:relative;width:600px;min-height:848px;padding:56px 60px;background:#fff;color:#111;font:12px/1.6 Inter,Arial,sans-serif">${html}${n > 1 ? `<span style="position:absolute;bottom:24px;left:0;right:0;text-align:center;font-size:10px;color:#777">${i + 1} / ${n}</span>` : ''}</div>`;
@@ -489,9 +493,10 @@ function kitPreview({ title = '', sub = '', pages = null, body = '', download = 
   if (!$('kitPrev')) {
     document.body.insertAdjacentHTML('beforeend', `<dialog id="kitPrev" aria-labelledby="kitPrevH" class="w-[calc(100vw-24px)] max-w-[1100px] h-[calc(100vh-48px)] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60">
       <div class="flex flex-col h-full">
-        <div class="flex items-center gap-3 px-5 pt-4 pb-3.5 border-b border-line">
-          <div class="min-w-0 flex-1"><h3 id="kitPrevH" class="text-[15px] font-medium [overflow-wrap:anywhere] sm:truncate"></h3><p id="kitPrevSub" class="mt-0.5 text-[12.5px] text-mute [overflow-wrap:anywhere] sm:truncate"></p></div>
+        <div id="kitPrevHeader" class="flex items-center gap-3 px-5 pt-4 pb-3.5 border-b border-line">
+          <div id="kitPrevHeading" class="min-w-0 flex-1"><h3 id="kitPrevH" class="text-[15px] font-medium [overflow-wrap:anywhere] sm:truncate"></h3><div class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1"><p id="kitPrevSub" class="min-w-0 text-[12.5px] text-mute [overflow-wrap:anywhere] sm:truncate"></p><span id="kitPrevBadge" class="hidden shrink-0"></span></div></div>
           <button type="button" id="kitPrevDl" aria-label="Download" class="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover shrink-0">${ico('M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3')}<span class="hidden sm:inline">Download</span></button>
+          <button type="button" id="kitPrevPrimary" class="hidden ml-auto items-center gap-1.5 h-9 px-3 sm:px-4 shrink-0 whitespace-nowrap rounded-lg border border-accent bg-accent text-white font-medium hover:bg-accenthover disabled:border-line disabled:bg-raise disabled:text-mute disabled:cursor-not-allowed"><span id="kitPrevPrimaryLeadingIcon" class="hidden"></span><span id="kitPrevPrimaryLabel"></span><span id="kitPrevPrimaryIcon" class="hidden"></span></button>
           <button type="button" data-close aria-label="Close" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg -mr-1.5">${ico('M18 6 6 18M6 6l12 12')}</button>
         </div>
         <div class="flex flex-1 min-h-0">
@@ -504,6 +509,7 @@ function kitPreview({ title = '', sub = '', pages = null, body = '', download = 
     const dlg = $('kitPrev'); kitDialog(dlg);
     dlg.addEventListener('close', () => { if (!dlg.open) $('kitPrevMain').innerHTML = ''; }); // stops a PDF viewer ('close' arrives late: skip if reopened)
     $('kitPrevDl').addEventListener('click', () => { const d = st.download; if (typeof d === 'function') d(); else if (d) Object.assign(document.createElement('a'), { href: d.href, download: d.name }).click(); });
+    $('kitPrevPrimary').addEventListener('click', () => st.primaryAction?.onClick?.());
     $('kitPrevThumbs').addEventListener('click', e => { const b = e.target.closest('[data-pg]'); if (b) { $('kitPrevMain').querySelector(`[data-page="${b.dataset.pg}"]`).scrollIntoView({ block: 'start' }); st.mark(+b.dataset.pg); } });
     $('kitPrevMain').addEventListener('scroll', () => {
       if (!st.n) return;
@@ -512,7 +518,7 @@ function kitPreview({ title = '', sub = '', pages = null, body = '', download = 
     }, { passive: true });
   }
   const n = pages ? pages.length : 0;
-  Object.assign(st, { download, n, cur: -1, mark: i => {
+  Object.assign(st, { download, primaryAction, n, cur: -1, mark: i => {
     if (i === st.cur) return; st.cur = i;
     $('kitPrevSub').textContent = [sub, n > 1 && `Halaman ${i + 1} dari ${n}`].filter(Boolean).join(' · ');
     $('kitPrevThumbs').querySelectorAll('[data-pg]').forEach((b, j) => { b.setAttribute('aria-current', j === i); if (j === i) b.scrollIntoView({ block: 'nearest' }); });
@@ -520,6 +526,21 @@ function kitPreview({ title = '', sub = '', pages = null, body = '', download = 
   $('kitPrevH').textContent = title; $('kitPrevH').title = title; // wraps on phones; on wider screens it is cut to one line, full title on hover
   $('kitPrevSub').textContent = sub;
   $('kitPrevDl').classList.toggle('hidden', !download);
+  $('kitPrevBadge').innerHTML = subBadge;
+  $('kitPrevBadge').classList.toggle('hidden', !subBadge);
+  $('kitPrevPrimaryLeadingIcon').innerHTML = primaryAction?.leadingIcon || '';
+  $('kitPrevPrimaryLeadingIcon').classList.toggle('hidden', !primaryAction?.leadingIcon);
+  $('kitPrevPrimaryLabel').textContent = primaryAction?.label || '';
+  $('kitPrevPrimaryIcon').innerHTML = primaryAction?.icon || '';
+  $('kitPrevPrimaryIcon').classList.toggle('hidden', !primaryAction?.icon);
+  $('kitPrevPrimary').disabled = !!primaryAction?.disabled;
+  $('kitPrevPrimary').classList.toggle('hidden', !primaryAction);
+  $('kitPrevPrimary').classList.toggle('inline-flex', !!primaryAction);
+  // A long primary label and the close button share a second header row on small screens.
+  $('kitPrevHeader').classList.toggle('flex-wrap', !!primaryAction);
+  $('kitPrevHeader').classList.toggle('sm:flex-nowrap', !!primaryAction);
+  $('kitPrevHeading').classList.toggle('basis-full', !!primaryAction);
+  $('kitPrevHeading').classList.toggle('sm:basis-auto', !!primaryAction);
   const as = $('kitPrevAside'); as.innerHTML = ''; as.classList.toggle('hidden', !aside); as.classList.toggle('flex', !!aside);
   $('kitPrev').classList.toggle('max-w-[1100px]', !aside); $('kitPrev').classList.toggle('max-w-[1360px]', !!aside);
   if (aside) aside(as);
@@ -692,13 +713,14 @@ function kitTabs(el, { onChange = () => {} } = {}) {
 const kitFmt = n => Number(n).toLocaleString('id-ID');
 const kitPct = (n, t) => t ? `${(n / t * 100).toFixed(1).replace('.', ',')}%` : '0%';
 // Stat tile: total = the darker "Total" card; dot = a Tailwind bg class for the status dot; href = the tile is a link (hover, focus ring)
-function kitTile({ label, value, unit = '', sub = '', dot = '', total = false, href = '' }) {
+function kitTile({ label, value, unit = '', sub = '', dot = '', total = false, href = '', info = null }) {
   const tag = href ? 'a' : 'div';
   const chev = href ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute top-1/2 right-3 -translate-y-1/2 w-4 h-4 text-mute transition-transform group-hover:translate-x-0.5 group-hover:text-fg" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>' : '';
   // clickable tiles share one size (the Total tile's): a long label is cut off with the full text on hover, never wraps
   const lab = href ? `<span class="min-w-0 truncate" title="${K.esc(label)}">${K.esc(label)}</span>` : K.esc(label);
+  const infoButton = info && !href ? `<button type="button" aria-label="${K.esc(info.title)} ${K.esc(label)}" data-tip-title="${K.esc(info.title)}" data-tip="${K.esc(info.description)}" class="ml-auto shrink-0 grid place-items-center w-5 h-5 rounded text-mute hover:text-fg hover:bg-hover focus-visible:outline focus-visible:outline-accent"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-3.5 h-3.5" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></button>` : '';
   return `<${tag}${href ? ` href="${K.esc(href)}"` : ''} class="${href ? 'group relative h-[77px] ' : ''}block rounded-lg border border-line ${total ? 'bg-active' : 'bg-card'} px-3.5 pt-3 pb-3${href ? ' pr-9 transition-colors hover:border-line3 hover:bg-hover focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent' : ''}">${chev}
-    <div class="flex items-center gap-1.5 min-w-0 text-[12.5px] ${total ? 'text-soft' : 'text-mute'}">${dot ? `<span class="w-1.5 h-1.5 rounded-full shrink-0 ${dot}"></span>` : ''}${lab}</div>
+    <div class="flex items-center gap-1.5 min-w-0 text-[12.5px] ${total ? 'text-soft' : 'text-mute'}">${dot ? `<span class="w-1.5 h-1.5 rounded-full shrink-0 ${dot}"></span>` : ''}${lab}${infoButton}</div>
     <div class="mt-2.5 text-[22px] leading-none tracking-tight tabular-nums">${kitFmt(value)}${unit ? ` <span class="text-[12.5px] tracking-normal text-mute">${K.esc(unit)}</span>` : ''}</div>
     ${sub ? `<div class="mt-1.5 text-[12.5px] text-dim tabular-nums">${sub}</div>` : ''}
   </${tag}>`;

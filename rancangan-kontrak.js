@@ -558,7 +558,9 @@
   const saveDraft = async () => {
     const desc = creating ? 'Kontrak akan menjadi draft dan tersedia di halaman utama Rancangan Kontrak. Pilih kontrak di Daftar Rancangan Kontrak untuk melanjutkan mengisi kontrak.' : `Perubahan pada ${cur.judul} disimpan dan statusnya tetap Draft.`;
     if (!(await kitConfirm({ tone: 'info', title: 'Save as Draft?', desc, ok: 'Save as Draft' }))) return;
-    store(); kitToast('Draft tersimpan');
+    const wasCreating = creating;
+    store();
+    kitToast(wasCreating ? 'Rancangan kontrak berhasil dibuat sebagai Draft.' : 'Draft rancangan kontrak berhasil disimpan.');
   };
   ['rkDraft', 'rkDraft2'].forEach(id => $(id).addEventListener('click', saveDraft));
   $('rkSubmit').addEventListener('click', async () => {

@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modul E-Meterai · DocGen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>(function(){try{var p=localStorage.getItem('theme')||'light';var d=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches);var h=document.documentElement;if(d)h.classList.add('dark');h.style.colorScheme=d?'dark':'light';if(localStorage.navCollapsed==='1')h.classList.add('nav-collapsed');}catch(e){}})();</script>
+<link rel="stylesheet" href="kit/tokens.css">
+<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="app.css?v=tooltip-soft">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="kit/tailwind.config.js"></script>
+</head>
+<body class="bg-bg text-fg text-[13.5px] antialiased min-h-screen">
+<main class="lg:pl-[232px]">
+  <div id="emList" class="mx-auto max-w-[1500px] px-3 sm:px-4 lg:px-5 py-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <h1 class="text-[17px] sm:text-[19px] font-medium">Modul E-Meterai</h1>
+      <button id="emNew" type="button" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-accent bg-accent text-white font-medium hover:bg-accenthover">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        Buat Dokumen E-Meterai
+      </button>
+    </div>
+    <section id="emSummary" class="min-w-0 mb-4 rounded-lg border border-line bg-card/60 p-1.5 sm:p-2" aria-labelledby="emSummaryTitle">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-2.5 pt-1.5 pb-2">
+        <h2 id="emSummaryTitle" class="text-[14px] font-medium">Ringkasan E-Meterai</h2>
+      </div>
+      <div id="emSummaryTiles" class="grid grid-cols-2 xl:grid-cols-5 gap-1.5 sm:gap-2 [&>*:first-child]:col-span-2 xl:[&>*:first-child]:col-span-1"></div>
+    </section>
+    <section id="emDocuments" data-table class="min-w-0 rounded-lg border border-line bg-card/60 p-1.5 sm:p-2" aria-labelledby="emDocumentsTitle">
+      <h2 id="emDocumentsTitle" class="px-2.5 pt-1.5 pb-2 text-[14px] font-medium">Daftar Dokumen</h2>
+      <div data-toolbar class="flex flex-wrap items-start gap-2 px-1 pb-2"></div>
+      <div class="rounded-lg bg-card border border-line scroll-x"><table id="emTable" class="w-max min-w-full text-[13px]"></table></div>
+      <div data-footer></div>
+    </section>
+  </div>
+  <div id="emEditor" hidden class="mx-auto max-w-[1500px] px-3 sm:px-4 lg:px-5 py-5">
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <h1 id="emEditorTitle" class="text-[17px] sm:text-[19px] font-medium">Bubuhkan E-Meterai</h1>
+      <div id="emEditorActions" class="flex flex-wrap items-center gap-2">
+        <button id="emBackToList" type="button" class="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-line bg-field text-soft font-medium hover:bg-hover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7"/></svg>Kembali</button>
+        <button id="emSaveDraft" type="button" disabled class="inline-flex items-center gap-1.5 h-9 px-4 rounded-lg border border-line bg-field text-soft font-medium enabled:hover:bg-hover disabled:opacity-45 disabled:cursor-not-allowed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2zM7 3v6h10V3M7 21v-8h10v8"/></svg>Simpan sebagai Draft</button>
+        <button id="emPositionSave" type="button" disabled class="h-9 px-4 rounded-lg border border-accent bg-accent text-white font-medium hover:bg-accenthover disabled:border-line disabled:bg-raise disabled:text-mute disabled:cursor-not-allowed">Terapkan E-Meterai</button>
+      </div>
+    </div>
+    <div class="grid gap-3 lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)] lg:h-[calc(100dvh-140px)] lg:min-h-[440px]">
+      <aside id="emEditorAside" class="flex flex-col min-w-0 rounded-lg border border-line bg-card divide-y divide-line lg:min-h-0 lg:overflow-y-auto">
+        <section class="shrink-0 p-3.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="text-[14px] font-medium">E-Meterai</h2>
+            <button id="emUseStamp" type="button" disabled class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-accent bg-accent text-white text-[12px] font-medium enabled:hover:bg-accenthover disabled:border-line disabled:bg-raise disabled:text-mute disabled:cursor-not-allowed">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M5 22h14M5 18h14v-3a2 2 0 0 0-2-2h-3V9a3 3 0 1 0-4 0v4H7a2 2 0 0 0-2 2z"/></svg><span id="emUseLabel">Gunakan E-Meterai</span>
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-2 mb-3 text-[12.5px]">
+            <span class="text-mute">Saldo e-Meterai</span>
+            <span class="text-fg"><strong id="emEditorBalance" class="font-medium tabular-nums"></strong> <span class="text-mute">Keping</span></span>
+          </div>
+          <button id="emStampSource" type="button" disabled style="touch-action:none" aria-describedby="emDragHint" class="w-full flex items-center gap-3 p-3 rounded-lg border border-dashed border-line3 bg-raise/40 enabled:hover:border-accent enabled:hover:bg-accent/5 cursor-grab enabled:active:cursor-grabbing text-left disabled:opacity-50 disabled:cursor-not-allowed">
+            <span class="grid place-items-center w-[88px] h-[88px] bg-white border border-line rounded-md shrink-0"><img src="assets/E-Meterai_10000_HD.png" alt="E-Meterai Rp10.000" draggable="false" class="w-20 h-20 object-contain pointer-events-none"></span>
+            <span class="min-w-0"><span class="flex items-center gap-1.5 font-medium text-fg"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" class="w-4 h-4 shrink-0 text-mute" aria-hidden="true"><path d="M12 3v18M3 12h18m-12-6 3-3 3 3m-6 12 3 3 3-3M6 9l-3 3 3 3m12-6 3 3-3 3"/></svg>Tarik E-Meterai</span><span id="emDragHint" class="block mt-1 text-[12px] text-mute leading-relaxed">Seret ke halaman dokumen atau klik untuk menempatkan.</span></span>
+          </button>
+        </section>
+        <section class="shrink-0 p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-3"><h2 class="text-[14px] font-medium">Status Stamp</h2><button id="emResetStamp" type="button" disabled class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-line bg-field text-soft text-[12px] enabled:hover:bg-hover disabled:opacity-45 disabled:cursor-not-allowed"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5m4-5v5"/></svg>Hapus Posisi</button></div>
+          <dl id="emStampStatus" class="space-y-3 text-[12.5px]" aria-live="polite"></dl>
+        </section>
+        <section class="flex-1 p-3.5">
+          <div class="flex items-center justify-between gap-2 mb-3"><h2 class="text-[14px] font-medium">Informasi Dokumen</h2><button id="emEdit" type="button" class="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg border border-line bg-field text-soft text-[12px] hover:bg-hover"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="m16 3 5 5L8 21H3v-5L16 3Zm-3 3 5 5"/></svg>Ubah</button></div>
+          <dl id="emDocInfo" class="space-y-3 text-[12.5px]"></dl>
+        </section>
+      </aside>
+      <section class="flex flex-col min-w-0 min-h-0 rounded-lg border border-line bg-card overflow-hidden">
+        <div class="flex flex-wrap items-center justify-between gap-3 px-4 py-3 border-b border-line">
+          <div class="min-w-0 flex-1"><h2 class="font-medium text-[14px]">Preview Dokumen</h2><p id="emPreviewFile" class="text-[12px] text-mute mt-0.5 break-words"></p></div>
+        </div>
+        <div class="flex flex-1 min-h-0 bg-raise/40 min-w-0">
+          <nav id="emThumbs" aria-label="Halaman dokumen" class="hidden sm:flex w-[112px] shrink-0 flex-col gap-3 p-3 overflow-y-auto max-h-[75vh] lg:max-h-none"></nav>
+          <div id="emCanvas" class="flex-1 min-w-0 bg-zinc-300 dark:bg-black/60 p-3 sm:p-5 overflow-auto min-h-[420px] max-h-[75vh] lg:min-h-0 lg:max-h-none" tabindex="0" role="region" aria-label="Isi dokumen">
+            <div id="emSheets" class="flex flex-col items-center gap-5"></div>
+            <p id="emPreviewMessage" hidden class="py-12 text-center text-soft"></p>
+          </div>
+        </div>
+        <div id="emStampObject" hidden class="absolute ring-2 ring-accent bg-white z-10" style="touch-action:none">
+          <button id="emPlacedStamp" type="button" style="touch-action:none" aria-label="Geser E-Meterai dengan tombol panah" class="block w-full h-full cursor-grab active:cursor-grabbing">
+            <img src="assets/E-Meterai_10000_HD.png" alt="" draggable="false" class="w-full h-full object-contain pointer-events-none">
+          </button>
+          <button id="emDeleteStamp" type="button" aria-label="Hapus E-Meterai" title="Hapus E-Meterai" class="absolute -top-2.5 -right-2.5 grid place-items-center w-6 h-6 rounded-full border border-line bg-card text-soft shadow-sm hover:bg-red-50 hover:text-red-600">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-3.5 h-3.5" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
+          </button>
+          <button id="emResizeStamp" type="button" style="touch-action:none" aria-label="Ubah ukuran E-Meterai dengan tombol panah" title="Tarik untuk mengubah ukuran" class="absolute -bottom-2 -right-2 grid place-items-center w-5 h-5 rounded border-2 border-accent bg-white text-accent cursor-nwse-resize shadow-sm">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-3 h-3" aria-hidden="true"><path d="m5 19 14-14M13 5h6v6M5 13v6h6"/></svg>
+          </button>
+        </div>
+        <div class="flex items-start gap-2 px-4 py-2.5 border-t border-line text-[12px] text-mute"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-4 h-4 shrink-0" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7h.01"/></svg>Geser meterai untuk memindahkan, tarik sudut untuk mengubah ukuran, atau klik X untuk menghapus.</div>
+      </section>
+    </div>
+  </div>
+</main>
+<dialog id="emCreate" aria-labelledby="emCreateTitle" class="w-[calc(100vw-24px)] max-w-[520px] max-h-[calc(100dvh-48px)] p-0 rounded-lg border border-line bg-card text-fg shadow-lg backdrop:bg-black/60">
+  <form id="emForm" class="flex flex-col max-h-[calc(100dvh-48px)]">
+    <div class="flex items-center justify-between gap-3 px-5 pt-4 pb-3.5 border-b border-line">
+      <h2 id="emCreateTitle" class="text-[15px] font-medium">Buat Dokumen E-Meterai</h2>
+      <button type="button" data-close aria-label="Tutup" class="grid place-items-center w-7 h-7 rounded-lg text-mute hover:bg-hover hover:text-fg">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" class="w-4 h-4" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="min-h-0 overflow-y-auto px-5 py-4 space-y-4">
+      <div>
+        <label for="emNumber" class="block mb-1.5 text-[12.5px]">Nomor Dokumen <span class="text-mute">(Auto-generated)</span></label>
+        <input id="emNumber" type="text" disabled class="w-full h-9 px-3 rounded-lg border border-line bg-raise text-mute">
+      </div>
+      <div>
+        <label for="emName" class="block mb-1.5 text-[12.5px]">Nama Dokumen<span class="text-red-500" aria-hidden="true"> *</span></label>
+        <input id="emName" type="text" required placeholder="Masukkan nama dokumen" class="w-full h-9 px-3 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute">
+      </div>
+      <div>
+        <p id="emUploadLabel" class="mb-1.5 text-[12.5px]">Upload Dokumen<span class="text-red-500" aria-hidden="true"> *</span></p>
+        <div id="emUpload"></div>
+      </div>
+      <div>
+        <label for="emJustification" class="block mb-1.5 text-[12.5px]">Justifikasi Pembubuhan<span class="text-red-500" aria-hidden="true"> *</span></label>
+        <textarea id="emJustification" rows="3" required placeholder="Masukkan alasan pembubuhan e-meterai ini" class="w-full px-3 py-2 rounded-lg border border-line bg-field outline-none focus:border-line3 placeholder:text-mute resize-y"></textarea>
+      </div>
+    </div>
+    <div class="flex justify-end gap-2 px-5 py-3.5 border-t border-line">
+      <button type="button" data-close class="h-9 px-4 rounded-lg border border-line bg-field text-soft hover:bg-hover">Batal</button>
+      <button id="emSave" type="submit" disabled class="h-9 px-4 rounded-lg border border-accent bg-accent text-white font-medium hover:bg-accenthover disabled:border-line disabled:bg-raise disabled:text-mute disabled:cursor-not-allowed">Lanjutkan Pembubuhan</button>
+    </div>
+  </form>
+</dialog>
+<script src="kit/kit.js?v=em-status-info"></script>
+<script src="design-updates.js?v=em-status-info"></script>
+<script src="app.js?v=em-status-info"></script>
+<script src="e-meterai.js?v=em-status-info"></script>
+</body>
+</html>

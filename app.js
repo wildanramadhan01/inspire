@@ -24,9 +24,10 @@ const VENDOR_USER = { nama: 'PT BINA KARYA ENERGI', no: 'R2106250034', email: 'i
 const ROLES = ['Konseptor', 'Pooler', 'Procurement', 'Approver', 'Vendor', 'Admin']; // Pooler: inputs PPL for an eligible PIC/KBO (SolDes fitur 10)
 // Vendor (I-Vendor) only reviews contracts: Rancangan Kontrak is its one menu besides the Dashboard
 const PPL_MASTER_MENU = ['Periode Input dan Perubahan PPL', 'Master Pendukung PPL', 'Kategorisasi PPL'];
-const ROLE_HIDE = { Konseptor: [...PPL_MASTER_MENU, 'Approval PPL', 'Rancangan Kontrak'], Pooler: [...PPL_MASTER_MENU, 'Rancangan Kontrak'],
-  Vendor: ['Procurement Plan List', 'Master', 'Permintaan Pemilihan Penyedia Barang & Jasa'],
-  Approver: [...PPL_MASTER_MENU, 'Daftar PPL', 'Draft PPL'] };
+const ROLE_HIDE = { Konseptor: [...PPL_MASTER_MENU, 'Approval PPL', 'Rancangan Kontrak', 'E-Meterai'], Pooler: [...PPL_MASTER_MENU, 'Rancangan Kontrak', 'E-Meterai'],
+  Vendor: ['Procurement Plan List', 'Master', 'Permintaan Pemilihan Penyedia Barang & Jasa', 'E-Meterai'],
+  Approver: [...PPL_MASTER_MENU, 'Daftar PPL', 'Draft PPL', 'E-Meterai'],
+  Admin: ['E-Meterai'] };
 const loginUser = { ...CURRENT_USER };
 const applyIdentity = role => {
   const selected = role === 'Approver' && JSON.parse(sessionStorage.pplActor || 'null');
@@ -67,7 +68,7 @@ const MENU = [
     item('Document Management', 'M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7ZM14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h8M8 9h2'),
   ] },
   { label: 'E-Meterai', items: [
-    item('Modul E-Meterai', 'M5 22h14M5 18h14v-3a2 2 0 0 0-2-2h-3V9a3 3 0 1 0-4 0v4H7a2 2 0 0 0-2 2z'),
+    item('Modul E-Meterai', 'M5 22h14M5 18h14v-3a2 2 0 0 0-2-2h-3V9a3 3 0 1 0-4 0v4H7a2 2 0 0 0-2 2z', 'e-meterai.html'),
   ] },
   { label: 'Smart Apps', items: [
     item('SMART GEP', 'M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z'),
@@ -140,6 +141,11 @@ const MENU = [
     const menu = MENU.filter(g => !hide.includes(g.label)).map(g => ({ ...g, items: g.items.filter(it => !hide.includes(it.label)) })).filter(g => g.items.length);
     const groups = s ? menu.map(g => ({ ...g, items: g.items.filter(it => it.label.toLowerCase().includes(s)) })).filter(g => g.items.length) : menu;
     kitSidebar(nav, groups, here);
+    nav.querySelectorAll('nav [title]').forEach(a => {
+      a.dataset.tip = a.title;
+      a.setAttribute('aria-label', a.title);
+      a.removeAttribute('title');
+    });
     if (!groups.length) nav.innerHTML = '<p class="px-5 py-3 text-mute">Menu tidak ditemukan</p>';
   };
   const roleSw = document.getElementById('roleSwitch');
@@ -206,14 +212,13 @@ const MENU = [
   const rail = () => lg.matches && html.classList.contains('nav-collapsed');
   const paint = () => {
     side.classList.toggle('kit-rail', rail());
-    // in icon-only mode the names come from our popup, so the native title tooltips are parked in data-tip
     const sq = document.getElementById('sideSearch'); rail() ? sq.dataset.tip = 'Cari menu' : delete sq.dataset.tip;
-    side.querySelectorAll('nav [title], nav [data-tip]').forEach(a => { if (rail() && a.title) { a.dataset.tip = a.title; a.removeAttribute('title'); } else if (!rail() && a.dataset.tip) { a.title = a.dataset.tip; delete a.dataset.tip; } });
     const s = rail() ? 'Lebarkan sidebar' : 'Ringkas sidebar';
     sideToggle.innerHTML = rail() ? PANEL.open : PANEL.close;
-    sideToggle.setAttribute('aria-expanded', !rail()); sideToggle.setAttribute('aria-label', s); sideToggle.title = lg.matches ? s + ' (Ctrl \\)' : 'Close menu';
+    sideToggle.setAttribute('aria-expanded', !rail()); sideToggle.setAttribute('aria-label', s); sideToggle.dataset.tip = lg.matches ? s + ' (Ctrl \\)' : 'Close menu';
     toggle.innerHTML = drawerOpen ? PANEL.close : PANEL.open;
     toggle.setAttribute('aria-expanded', drawerOpen); toggle.setAttribute('aria-label', drawerOpen ? 'Close menu' : 'Open menu');
+    toggle.dataset.tip = toggle.getAttribute('aria-label');
   };
   const drawer = open => { drawerOpen = open; side.classList.toggle('-translate-x-full', !open); scrim.classList.toggle('hidden', !open); paint(); };
   const collapse = on => { html.classList.toggle('nav-collapsed', on); try { localStorage.navCollapsed = on ? '1' : '0'; } catch (e) {} tipHide(); paint(); };
@@ -225,21 +230,64 @@ const MENU = [
     if ((e.ctrlKey || e.metaKey) && e.key === '\\' && lg.matches) { e.preventDefault(); collapse(!html.classList.contains('nav-collapsed')); }
   });
   lg.addEventListener('change', () => drawer(false));
-  // menu-name popup for the icon-only sidebar (hover or keyboard focus), to the right of the icon
-  document.body.insertAdjacentHTML('beforeend', '<div id="railTip" role="tooltip" class="fixed z-[70] hidden px-3 py-2 rounded-lg bg-zinc-900 text-white text-[13px] shadow-lg whitespace-nowrap pointer-events-none"></div>');
+  // Hover and keyboard-focus tooltips share one popup outside the scrolling sidebar and table.
+  document.body.insertAdjacentHTML('beforeend', '<div id="railTip" role="tooltip" aria-hidden="true" data-show="false" class="ui-tip"></div>');
   const tip = document.getElementById('railTip');
-  const tipHide = () => tip.classList.add('hidden');
-  const tipShow = ev => {
-    const a = ev.target.closest?.('[data-tip]');
-    if (!a || !rail()) return tipHide();
-    const r = a.getBoundingClientRect();
-    tip.textContent = a.dataset.tip; tip.classList.remove('hidden');
-    Object.assign(tip.style, { left: r.right + 10 + 'px', top: r.top + r.height / 2 - tip.offsetHeight / 2 + 'px' });
+  const trigger = target => target?.closest?.('#side [data-tip], #navToggle[data-tip], table .kit-stk-r [data-tip], [data-tip][data-tip-title]');
+  let tipAnchor = null;
+  const tipHide = () => {
+    tip.dataset.show = 'false';
+    tip.setAttribute('aria-hidden', 'true');
+    if (tipAnchor?.dataset.tipTitle) tipAnchor.removeAttribute('aria-describedby');
+    tipAnchor = null;
+  };
+  const tipShow = a => {
+    if (!a || !a.dataset.tip) return;
+    if (tipAnchor && tipAnchor !== a && tipAnchor.dataset.tipTitle) tipAnchor.removeAttribute('aria-describedby');
+    tipAnchor = a;
+    const title = a.dataset.tipTitle;
+    tip.style.width = title ? 'min(260px, calc(100vw - 16px))' : '';
+    tip.textContent = a.dataset.tip;
+    if (title) {
+      const heading = document.createElement('strong');
+      heading.className = 'block mb-1 font-medium text-fg';
+      heading.textContent = title;
+      tip.prepend(heading);
+      a.setAttribute('aria-describedby', tip.id);
+    }
+    const r = a.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+    const isSide = !!a.closest('#side');
+    const x = isSide ? r.right + 8 : r.left + (r.width - w) / 2;
+    const y = isSide ? r.top + (r.height - h) / 2 : r.top - h - 8;
+    Object.assign(tip.style, {
+      left: Math.max(8, Math.min(innerWidth - w - 8, x)) + 'px',
+      top: Math.max(8, Math.min(innerHeight - h - 8, y < 8 && !isSide ? r.bottom + 8 : y)) + 'px',
+      transformOrigin: isSide ? 'left center' : 'center bottom',
+    });
+    tip.dataset.show = 'true';
+    tip.setAttribute('aria-hidden', 'false');
   };
   // collapsed: the search box stays (same menu positions) as a search button; clicking it widens the sidebar and focuses it
   document.getElementById('sideSearch').addEventListener('mousedown', ev => { if (!rail()) return; ev.preventDefault(); collapse(false); setTimeout(() => q.focus(), 200); });
-  side.addEventListener('mouseover', tipShow); side.addEventListener('focusin', tipShow);
-  side.addEventListener('mouseleave', tipHide); side.addEventListener('focusout', tipHide);
+  document.addEventListener('pointerover', e => {
+    const a = trigger(e.target);
+    if (a && a !== tipAnchor && e.pointerType !== 'touch') tipShow(a);
+  });
+  document.addEventListener('pointerout', e => {
+    if (tipAnchor && trigger(e.target) === tipAnchor && trigger(e.relatedTarget) !== tipAnchor) tipHide();
+  });
+  document.addEventListener('focusin', e => { const a = trigger(e.target); if (a) tipShow(a); });
+  document.addEventListener('focusout', e => { if (trigger(e.target) === tipAnchor) tipHide(); });
+  document.addEventListener('click', e => {
+    const a = trigger(e.target);
+    if (a?.dataset.tipTitle) tipShow(a);
+    else tipHide();
+  }, true);
+  document.addEventListener('scroll', tipHide, true);
+  addEventListener('resize', tipHide);
+  addEventListener('keydown', e => { if (e.key === 'Escape') tipHide(); });
+  addEventListener('rolechange', tipHide);
+  q.addEventListener('input', tipHide);
   paint();
   const previewGo = JSON.parse(sessionStorage.duGo || 'null');
   if (previewGo?.role) localStorage.role = CURRENT_USER.role = previewGo.role;

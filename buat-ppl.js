@@ -409,7 +409,7 @@
   };
   const apprNames = () => [val('mgr'), val('vp')].filter(Boolean).join(' lalu ') || 'approver';
   const whyErr = msg => { $('ppWhyErr').textContent = msg; $('ppWhyErr').classList.remove('hidden'); $('ppWhy').classList.add('!border-red-500'); $('ppWhy').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('ppWhy').focus({ preventScroll: true }); kitToast(msg.replace(/\.$/, ''), 'error'); };
-  $('ppDraft').addEventListener('click', () => { if (!stmtOk()) return; const r = save('Draft'); kitSaved(); clean = JSON.stringify(form()); kitToast(`Draft PPL ${r.ppc} tersimpan di menu Draft PPL`); });
+  $('ppDraft').addEventListener('click', () => { if (!stmtOk()) return; const r = save('Draft'); kitSaved(); clean = JSON.stringify(form()); kitToast(`Draft PPL ${r.ppc} berhasil disimpan di menu Draft PPL`); });
   $('ppSend').addEventListener('click', async () => {
     const request = { rencana: val('rencana'), tahun: val('tahun'), kbo: val('kbo'), approved: SNAP };
     const error = pplPeriodError(request);
@@ -430,8 +430,8 @@
       : JUST ? { tone: 'info', title: 'Submit revisi PPL?', desc: `Permintaan revisi PPL ${EDIT.ppc} dikirim ke ${apprNames()}. Data PPL baru berubah setelah revisi disetujui.`, ok: 'Submit' }
       : { tone: 'info', title: 'Submit PPL?', desc: `PPL "${val('judul') || 'tanpa judul'}" dikirim ke ${apprNames()} untuk disetujui.`, ok: 'Submit' }))) return;
     const r = save('Waiting');
-    sessionStorage.pplToast = WD ? `PPL ${r.ppc} di-Re-Submit, persetujuan diulang dari awal` : JUST ? `Permintaan revisi PPL ${r.ppc} menunggu persetujuan di menu Approval PPL`
-      : `PPL ${r.ppc} ${EDIT ? 'disubmit ulang' : 'disubmit'} dan menunggu persetujuan di menu Approval PPL`;
+    sessionStorage.pplToast = WD ? `PPL ${r.ppc} berhasil di-Re-Submit, persetujuan diulang dari awal` : JUST ? `Permintaan revisi PPL ${r.ppc} berhasil disubmit dan menunggu persetujuan di menu Approval PPL`
+      : `PPL ${r.ppc} berhasil ${EDIT ? 'disubmit ulang' : 'disubmit'} dan menunggu persetujuan di menu Approval PPL`;
     leave('daftar-ppl.html');
   });
   // Withdraw: ends the PPL, or drops a revision request (the Approved version comes back); unsaved changes are dropped

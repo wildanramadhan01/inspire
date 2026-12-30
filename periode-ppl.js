@@ -183,6 +183,6 @@
     if (first) { ($(first).matches('.ddb, textarea') ? $(first) : $(first).querySelector('.ddb, input')).focus(); return; }
     if (editing) Object.assign(editing, v); else rows.unshift({ id: nextId++, ...v });
     refresh(); dlg.close();
-    kitToast(editing ? 'Periode diperbarui' : 'Periode ditambahkan');
+    kitToast(editing ? 'Periode PPL berhasil diperbarui.' : 'Periode PPL berhasil dibuat.');
   });
 })();

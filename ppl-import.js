@@ -117,7 +117,7 @@ function pplImportPreview(records) {
           approver:[f.mgr,f.vp].filter(Boolean).map(n => n+' - '+pplApprover(n)[2])});
       }
       try { sessionStorage.pplNew = JSON.stringify(list); } catch { return kitToast('Penyimpanan penuh. Kurangi jumlah baris.', 'error'); }
-      sessionStorage.pplToast = count(rows)+' PPL '+(i?'dikirim':'disimpan sebagai Draft')+'. '+failed.length+' baris gagal.';
+      sessionStorage.pplToast = count(rows)+' PPL berhasil '+(i?'dikirim':'disimpan sebagai Draft')+'. '+failed.length+' baris gagal.';
       location.href = i?'daftar-ppl.html':'ppl-belum-dikirim.html';
     };
   }
