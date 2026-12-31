@@ -1,4 +1,4 @@
-/* Rancangan Kontrak: the split layout of Permintaan Pemilihan (card list left, the selected item right) with five tabs. Detail Kontrak = the form: Jenis Kontrak, Judul, Nomor, Eksepsi, Pejabat Berwenang (search by nopek/nama, jabatan fills itself), Keterangan,
+/* Rancangan Kontrak: the split layout of Permintaan Pemilihan (card list left, the selected item right) with Detail Kontrak and a folder tab per vendor. Detail Kontrak = the form: Jenis Kontrak, Judul, Nomor, Eksepsi, Pejabat Berwenang (search by nopek/nama, jabatan fills itself), Keterangan,
    Dokumen Pendukung. Anggota = the member tables per role (teamProyek). Lacak Approval = the flow chart per Eksepsi, then each approver
    (lacakApproval, persetujuan.js). Pratinjau = every contract document with view / download.
    Riwayat = activity log, newest on top. Buat hides the list and the form takes the full width. Role View reads only.
@@ -149,15 +149,10 @@
         </div>
       </div>
       <div id="rkTabs" class="flex flex-col flex-1 min-h-0">
-        <div id="rkTabList" role="tablist" aria-label="Rancangan Kontrak" class="flex gap-1 mb-3 overflow-x-auto shadow-[inset_0_-1px_0_rgb(var(--line))]">
-          ${TABS.map((l, i) => `<button type="button" role="tab" id="rkT${i}" aria-controls="rkP${i}" aria-selected="${!i}" class="flex items-center gap-2 h-9 px-3 sm:px-4 border-b-2 border-transparent whitespace-nowrap text-mute hover:text-fg aria-selected:border-accent aria-selected:text-fg aria-selected:font-medium">${l}</button>`).join('')}
-        </div>
-        <!-- every tab but Detail Kontrak: one tab per vendor in Daftar Vendor; Tambah Anggota on the right (Anggota only) -->
-        <!-- folder tabs: the picked vendor's tab joins the panel below (rkBody), whose content is that vendor's page -->
-        <div id="rkVRow" class="relative hidden flex items-end justify-between gap-3 bg-[linear-gradient(rgb(var(--line)),rgb(var(--line)))] bg-no-repeat bg-bottom bg-[length:100%_1px]">
+        <div id="rkVRow" class="relative flex items-end justify-between gap-3 bg-[linear-gradient(rgb(var(--line)),rgb(var(--line)))] bg-no-repeat bg-bottom bg-[length:100%_1px]">
           <!-- the panel's top-right corner: the line turns down into the rounded right edge (same colour as the panel border) -->
           <span aria-hidden="true" class="absolute right-0 top-full -mt-px w-2 h-2 rounded-tr-lg border-t border-r border-line pointer-events-none"></span>
-          <div id="rkVTabs" aria-label="Vendor" class="flex items-end gap-9 min-w-0 pt-1 pb-px pl-4 pr-[17px] scroll-x"></div>
+          <div id="rkVTabs" role="tablist" aria-label="Rancangan Kontrak" class="flex items-end gap-9 min-w-0 pt-1 pb-px pl-4 pr-[17px] scroll-x"></div>
         </div>
       <div id="rkBody" class="flex-1 min-h-0 overflow-y-auto">
       <div role="tabpanel" id="rkP0" aria-labelledby="rkT0" tabindex="0">
@@ -183,10 +178,15 @@
       <!-- role Approver: the same fields as read-only text -->
       <div id="rkView" class="hidden space-y-3"></div>
       </div>
+      <div id="rkVendorPanel" role="tabpanel" hidden>
+        <div id="rkTabList" role="tablist" aria-label="Detail vendor" class="flex gap-1 mb-3 overflow-x-auto shadow-[inset_0_-1px_0_rgb(var(--line))]">
+          ${TABS.slice(1).map((l, i) => `<button type="button" role="tab" id="rkT${i + 1}" aria-controls="rkP${i + 1}" aria-selected="${!i}" class="flex items-center gap-2 h-9 px-3 sm:px-4 border-b-2 border-transparent whitespace-nowrap text-mute hover:text-fg aria-selected:border-accent aria-selected:text-fg aria-selected:font-medium">${l}</button>`).join('')}
+        </div>
       <div role="tabpanel" id="rkP1" aria-labelledby="rkT1" tabindex="0" hidden><div class="flex flex-wrap items-center gap-3 mb-4"><button id="rkAdd" type="button" class="inline-flex items-center gap-1.5 h-10 px-5 shrink-0 rounded-lg border border-line bg-field text-[14px] text-soft hover:bg-hover hidden">${icon('M12 5v14M5 12h14')}Tambah Anggota</button></div><div id="rkTeam"></div><div id="rkTeamView" class="hidden"></div><div id="rkVLegend" class="mt-3"></div></div>
       <div role="tabpanel" id="rkP2" aria-labelledby="rkT2" tabindex="0" hidden></div>
       <div role="tabpanel" id="rkP3" aria-labelledby="rkT3" tabindex="0" hidden></div>
       <div role="tabpanel" id="rkP4" aria-labelledby="rkT4" tabindex="0" hidden></div>
+      </div>
       </div>
       </div>
     </section>
@@ -373,17 +373,15 @@
     $('rkP3').innerHTML = pratinjauHTML(creating ? {} : { ...cur, status: vs().status }, docs.get());
     $('rkP4').innerHTML = riwayatHTML(logOf());
   };
-  // tabs: Detail Kontrak, Anggota, Lacak Approval, Pratinjau, Riwayat; the vendor tabs show on all but Detail Kontrak, Tambah Anggota on Anggota only
+  // Vendor contents: the existing four tabs are shared by the selected vendor.
   $('rkP3').addEventListener('click', ev => { if (ev.target.closest('[data-rkdoc]')) openDoc(cur); });
   // Lacak Approval sub tabs: click, or arrow keys between the two
   $('rkP2').addEventListener('click', ev => { const b = ev.target.closest('[data-la]'); if (b) { laTab = +b.dataset.la; renderTabs(); $('rkLa' + laTab).focus(); } });
   $('rkP2').addEventListener('keydown', ev => { if (!ev.target.closest('[data-la]') || !['ArrowLeft', 'ArrowRight'].includes(ev.key)) return; laTab = 1 - laTab; renderTabs(); $('rkLa' + laTab).focus(); });
-  // the vendor row and its panel: on every tab but Detail Kontrak, never while creating
-  // the row's bottom line is the panel's top edge; the picked tab covers it, so it opens into the panel
-  // the panel has no top border: the line the folder tabs sit on is the bottom 1px of #rkVTabs, so the picked tab can cover it
   const PANEL = ['rounded-tr-lg', 'rounded-b-lg', 'border', 'border-t-0', 'border-line', 'bg-card', 'p-3'];
-  const vrow = on => { $('rkVRow').classList.toggle('hidden', !on); PANEL.forEach(c => $('rkBody').classList.toggle(c, on)); };
-  const tabs = kitTabs($('rkTabs'), { onChange: t => { vrow(!creating && t.id !== 'rkT0'); $('rkAdd').classList.toggle('hidden', t.id !== 'rkT1' || teamLocked()); if (team) renderTabs(); $('rkBody').scrollTop = 0; } });
+  let vendorMode = false;
+  const tabs = kitTabs($('rkVendorPanel'), { onChange: t => { if (!team) return; $('rkAdd').classList.toggle('hidden', t.id !== 'rkT1' || teamLocked()); renderTabs(); $('rkBody').scrollTop = 0; } });
+  const showDetail = () => { vendorMode = false; renderVTabs(); $('rkBody').scrollTop = 0; };
   $('rkAdd').addEventListener('click', () => { if (!vSel) { kitToast('Tambah vendor terlebih dahulu'); return; } team.add(); });
   // Daftar Vendor: Nomor, Nama, Email; delete per row while editable
   let vendors = [];
@@ -405,17 +403,37 @@
   const renderVTabs = () => {
     if (!vendors.includes(vSel)) { vSel = vendors[0] || null; mountTeam(vSel?.team || []); } // the picked vendor was deleted
     if (!creating && cur) cur.vendor = vSel || undefined;
+    if (!vSel) vendorMode = false;
+    $('rkVRow').classList.toggle('hidden', creating);
+    PANEL.forEach(c => $('rkBody').classList.toggle(c, !creating));
+    $('rkP0').hidden = vendorMode;
+    $('rkVendorPanel').hidden = !vendorMode;
     const box = $('rkVTabs');
-    if (vendors.length) box.setAttribute('role', 'tablist'); else box.removeAttribute('role');
-    box.innerHTML = vendors.length ? vendors.map((v, i) => `<button type="button" role="tab" data-vt="${i}" aria-selected="${v === vSel}" class="group relative shrink-0 aria-selected:-mb-px h-10 px-3 border-t border-line bg-raise text-[13px] text-mute whitespace-nowrap hover:text-fg aria-selected:bg-card aria-selected:text-fg aria-selected:font-medium aria-selected:z-[2]">
+    box.innerHTML = [null, ...vendors].map((v, j) => {
+      const i = j - 1, selected = v ? vendorMode && v === vSel : !vendorMode;
+      const id = v ? `rkVendorT${i}` : 'rkT0';
+      if (selected && v) $('rkVendorPanel').setAttribute('aria-labelledby', id);
+      return `<button type="button" role="tab" id="${id}" data-vt="${i}" aria-controls="${v ? 'rkVendorPanel' : 'rkP0'}" aria-selected="${selected}" tabindex="${selected ? 0 : -1}" class="group relative shrink-0 aria-selected:-mb-px h-10 px-3 border-t border-line bg-raise text-[13px] text-mute whitespace-nowrap hover:text-fg aria-selected:bg-card aria-selected:text-fg aria-selected:font-medium aria-selected:z-[2]">
         <svg viewBox="0 0 18 40" aria-hidden="true" class="absolute -top-px right-full -mr-px w-[18px] h-10 overflow-visible"><path d="M18 0H16Q12.4 0 11.4 4L1.4 40H18Z" class="fill-raise group-aria-selected:fill-card"/><path d="M18 .5H16Q12.4 .5 11.4 4L1.4 40" fill="none" class="stroke-line"/></svg>
         <svg viewBox="0 0 18 40" aria-hidden="true" class="absolute -top-px left-full -ml-px w-[18px] h-10 overflow-visible"><path d="M0 0H2Q5.6 0 6.6 4L16.6 40H0Z" class="fill-raise group-aria-selected:fill-card"/><path d="M0 .5H2Q5.6 .5 6.6 4L16.6 40" fill="none" class="stroke-line"/></svg>
-        <span class="relative inline-flex items-center gap-2">${e(v.nama)}${!creating && v.status ? vstIcon(v) : ''}</span></button>`).join('')
-      : `<div class="pb-2">${none('Belum ada vendor. Tambahkan di Detail Kontrak › Daftar Vendor.')}</div>`;
+        <span class="relative inline-flex items-center gap-2">${v ? e(v.nama) : 'Detail Kontrak'}${v?.status ? vstIcon(v) : ''}</span></button>`;
+    }).join('');
   };
   // picking a vendor: its team (Grup / Anggota) is shown; the team on screen is kept with the vendor it belongs to
   const pickVendor = v => { if (vSel && team && v !== vSel) vSel.team = members(); vSel = v; mountTeam(v?.team || []); renderVTabs(); renderTabs(); };
-  $('rkVTabs').addEventListener('click', ev => { const b = ev.target.closest('[data-vt]'); if (!b) return; pickVendor(vendors[+b.dataset.vt]); });
+  const selectFolder = i => {
+    if (i < 0) showDetail();
+    else { vendorMode = true; pickVendor(vendors[i]); tabs.show(0); paint(); }
+    $('rkVTabs').querySelector(`[data-vt="${i}"]`)?.focus();
+  };
+  $('rkVTabs').addEventListener('click', ev => { const b = ev.target.closest('[data-vt]'); if (b) selectFolder(+b.dataset.vt); });
+  $('rkVTabs').addEventListener('keydown', ev => {
+    const b = ev.target.closest('[data-vt]'); if (!b) return;
+    const i = +b.dataset.vt + 1, n = vendors.length + 1;
+    const next = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[ev.key];
+    if (next == null) return;
+    ev.preventDefault(); selectFolder(next - 1);
+  });
   const renderVend = () => { vendTbl.setRows([...vendors]); renderVTabs(); };
   $('rkVendT').addEventListener('click', async ev => {
     const b = ev.target.closest('[data-vdel]'); if (!b) return;
@@ -533,11 +551,9 @@
     $('rkBack').classList.toggle('hidden', !creating);
     $('rkDraft').classList.toggle('hidden', !creating);
     $('rkHead').classList.toggle('hidden', creating); // the header box is for an existing contract only
-    $('rkTabList').classList.toggle('hidden', creating); // Buat Rancangan Kontrak: the form only, no tabs
-    vrow(!creating && $('rkT0').getAttribute('aria-selected') !== 'true');
   };
   const discardOk = async () => !dirty || kitConfirm({ tone: 'warning', title: 'Buang perubahan?', desc: creating ? 'Rancangan kontrak baru belum disimpan.' : `Perubahan pada ${cur.judul} belum disimpan.`, ok: 'Discard' });
-  const open = r => { cur = r; creating = false; kitSaved(); fill(r); tabs.show(0); renderList(); paint(); };
+  const open = r => { cur = r; creating = false; kitSaved(); vendorMode = false; fill(r); showDetail(); renderList(); paint(); };
   const setCreating = on => {
     creating = on;
     $('rkListBox').classList.toggle('hidden', on);
@@ -553,7 +569,7 @@
 
   list.addEventListener('click', async ev => { const b = ev.target.closest('[data-i]'); if (!b || rows[+b.dataset.i] === cur || !(await discardOk())) return; open(rows[+b.dataset.i]); });
   q.addEventListener('input', () => { renderList(); });
-  $('rkNew').addEventListener('click', async () => { if (!(await discardOk())) return; setCreating(true); kitSaved(undefined, false); fill({ team: [] }); tabs.show(0); paint(); $('rkJenis').focus(); });
+  $('rkNew').addEventListener('click', async () => { if (!(await discardOk())) return; setCreating(true); kitSaved(undefined, false); vendorMode = false; fill({ team: [] }); showDetail(); paint(); $('rkJenis').focus(); });
   $('rkBack').addEventListener('click', async () => { if (!(await discardOk())) return; setCreating(false); open(cur || rows[0]); });
   const saveDraft = async () => {
     const desc = creating ? 'Kontrak akan menjadi draft dan tersedia di halaman utama Rancangan Kontrak. Pilih kontrak di Daftar Rancangan Kontrak untuk melanjutkan mengisi kontrak.' : `Perubahan pada ${cur.judul} disimpan dan statusnya tetap Draft.`;
@@ -564,7 +580,7 @@
   };
   ['rkDraft', 'rkDraft2'].forEach(id => $(id).addEventListener('click', saveDraft));
   $('rkSubmit').addEventListener('click', async () => {
-    if (validate()) { form.querySelector('[aria-invalid=true]')?.focus(); kitToast('Lengkapi field wajib', 'error'); return; }
+    if (validate()) { showDetail(); form.querySelector('[aria-invalid=true]')?.focus(); kitToast('Lengkapi field wajib', 'error'); return; }
     if (!(await kitConfirm({ tone: 'info', title: 'Submit rancangan kontrak?', desc: `${get().judul || 'Rancangan kontrak ini'} akan dikirim untuk direview dan statusnya menjadi In Progress. Setelah disubmit, Save as Draft tidak tersedia lagi dan vendor tidak bisa ditambah.`, ok: 'Submit Kontrak' }))) return;
     store();
     // every vendor still in Draft (new, or returned by a Reject) goes for review; vendors already further keep their progress
@@ -575,7 +591,7 @@
     kitToast('Rancangan kontrak berhasil disubmit');
   });
   $('rkUpdate').addEventListener('click', async () => {
-    if (validate()) { tabs.show(0); form.querySelector('[aria-invalid=true]')?.focus(); kitToast('Lengkapi field wajib', 'error'); return; }
+    if (validate()) { showDetail(); form.querySelector('[aria-invalid=true]')?.focus(); kitToast('Lengkapi field wajib', 'error'); return; }
     if (!(await kitConfirm({ tone: 'info', title: 'Update kontrak?', desc: `Perubahan pada ${get().judul || cur.judul} akan disimpan. Status tetap In Progress.`, ok: 'Update Kontrak' }))) return;
     const upd = { ...who(CURRENT_USER.name), status: ['Diperbarui', 'blue'], at: new Date(), ket: 'Rancangan kontrak diperbarui.' };
     (cur.vendors?.length ? cur.vendors.map(v => v.log) : [cur.log]).forEach(l => l.push({ ...upd })); // the form belongs to every vendor
